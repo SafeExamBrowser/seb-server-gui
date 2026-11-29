@@ -11,16 +11,19 @@ import type {
     StaticClientConnectionData,
 } from "@/models/seb-server/monitoring.ts";
 
-import { notImplemented } from "../../utils/helpers.ts";
 import { getOnly, json } from "./mock-backend.ts";
 import {
     buildMonitoringOverview,
+    CLIENT_EVENTS,
     type MockMonitoringConnection,
     MONITORED_EXAM,
     MONITORED_EXAM_ID,
     MONITORED_EXAM_WITH_SPS_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
+    MONITORING_INDICATORS,
+    MONITORING_NOTIFICATIONS,
+    notification,
     NOTIFICATION_FLAGS,
 } from "./monitoring-mock-data.ts";
 
@@ -119,6 +122,28 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
+        /\/api\/indicator(?:$|\?)/,
+        getOnly((route, url) => {
+            const examId = Number(url.searchParams.get("examId"));
+            if (
+                examId !== MONITORED_EXAM_ID &&
+                examId !== MONITORED_EXAM_WITH_SPS_ID
+            ) {
+                return route.fallback();
+            }
+            return json(route, {
+                number_of_pages: 1,
+                page_number: 1,
+                page_size: MONITORING_INDICATORS.length,
+                content: MONITORING_INDICATORS.map((indicator) => ({
+                    ...indicator,
+                    examId,
+                })),
+            });
+        }),
+    );
+
+    await page.route(
         /\/api\/client-group(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.searchParams.get("examId"));
@@ -206,6 +231,28 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
+        /\/api\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
+        postOnly((route) => {
+            const [token, id] = new URL(route.request().url()).pathname
+                .split("/")
+                .reverse();
+            confirmNotification(state, token, Number(id));
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/seb-client-event\/search(?:$|\?)/,
+        getOnly((route, url) =>
+            json(route, searchClientEvents(url.searchParams)),
+        ),
+    );
+
+    await page.route(/\/api\/sps\/proctoring\/screenshot-data\//, (route) =>
+        json(route, {}, 404),
+    );
+
+    await page.route(
         /\/api\/monitoring\/\d+\/disable-connection(?:$|\?)/,
         postOnly((route) => {
             disableConnections(state, postedTokens(route));
@@ -222,8 +269,28 @@ export function createMonitoringState(): MonitoringMockState {
                 structuredClone(c),
             ]),
         ),
-        notifications: new Map(),
+        notifications: new Map(
+            MONITORING_CONNECTIONS.map((c) => [
+                c.connectionToken,
+                structuredClone(
+                    MONITORING_NOTIFICATIONS.filter(
+                        (n) => n.clientConnectionId === c.id,
+                    ),
+                ),
+            ]),
+        ),
     };
+}
+
+function removeNotifications(
+    state: MonitoringMockState,
+    connectionToken: string,
+    keep: (n: ClientNotification) => boolean,
+) {
+    state.notifications.set(
+        connectionToken,
+        (state.notifications.get(connectionToken) ?? []).filter(keep),
+    );
 }
 
 export function parseFilterHeaders(
@@ -336,6 +403,14 @@ export function applyInstruction(
         }
         if (instruction.type === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
             connection.flags |= NOTIFICATION_FLAGS.LOCK_PENDING;
+            state.notifications.set(token, [
+                ...(state.notifications.get(token) ?? []),
+                notification(
+                    connection.id,
+                    "LOCK_SCREEN",
+                    String(instruction.attributes?.message ?? ""),
+                ),
+            ]);
         }
         // the real backend closes the connection only once SEB has quit
         if (instruction.type === InstructionEnum.SEB_QUIT) {
@@ -352,6 +427,11 @@ export function unlockScreens(
         const connection = state.connections.get(token);
         if (connection) {
             connection.flags &= ~NOTIFICATION_FLAGS.LOCK_PENDING;
+            removeNotifications(
+                state,
+                token,
+                (n) => n.notificationType !== "LOCK_SCREEN",
+            );
         }
     }
 }
@@ -383,11 +463,44 @@ export function confirmNotification(
     connectionToken: string,
     notificationId: number,
 ): void {
-    return notImplemented(state, connectionToken, notificationId);
+    const confirmed = state.notifications
+        .get(connectionToken)
+        ?.find((n) => n.id === notificationId);
+    const connection = state.connections.get(connectionToken);
+    if (!confirmed || !connection) {
+        return;
+    }
+    connection.flags &= ~(
+        NOTIFICATION_FLAG_BY_TYPE[confirmed.notificationType] ?? 0
+    );
+    removeNotifications(state, connectionToken, (n) => n.id !== notificationId);
 }
 
 export function searchClientEvents(
     params: URLSearchParams,
 ): ClientEventResponse {
-    return notImplemented(params);
+    const connectionId = Number(params.get("clientConnectionId"));
+    const type = params.get("type");
+    const text = params.get("text")?.toLowerCase();
+    const pageSize = Number(params.get("page_size") ?? 10);
+    const pageNumber = Number(params.get("page_number") ?? 1);
+
+    // shortcut: always newest first, the sort param is ignored until a spec sorts the logs
+    const events = CLIENT_EVENTS.filter(
+        (e) =>
+            e.clientConnectionId === connectionId &&
+            (!type || e.type === type) &&
+            (!text || e.text.toLowerCase().includes(text)),
+    ).sort((a, b) => b.serverTime - a.serverTime);
+
+    return {
+        number_of_pages: Math.max(1, Math.ceil(events.length / pageSize)),
+        page_number: pageNumber,
+        page_size: pageSize,
+        content: events.slice(
+            (pageNumber - 1) * pageSize,
+            pageNumber * pageSize,
+        ),
+        complete: true,
+    };
 }

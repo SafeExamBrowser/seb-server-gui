@@ -1,9 +1,10 @@
-import { type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { notImplemented } from "../../../../utils/helpers.ts";
 import { BasicPageModel } from "../../generic-models/basic-page.model.ts";
+import { EntityTableModel } from "../../widgets/entity-table.model.ts";
 
 const ROUTE = "/monitoring/:examId/client/:connectionToken";
 const PREFIX = "monitoring-client-detail-page";
@@ -14,42 +15,82 @@ export type ClientAction = "lock" | "quit" | "markCancelled";
 
 export type ClientLogTab = "all" | "info" | "warning" | "error";
 
+const ACTION_LABELS: Record<ClientAction, string> = {
+    lock: en.monitoringDetails.info.lock,
+    quit: en.monitoringDetails.info.quit,
+    markCancelled: en.monitoringDetails.info["mark-cancelled"],
+};
+
+const LOG_TAB_LABELS: Record<ClientLogTab, string> = {
+    all: en.monitoringDetails.logContainer.sortingAndFilter.all,
+    info: en.monitoringDetails.logContainer.sortingAndFilter.info,
+    warning: en.monitoringDetails.logContainer.sortingAndFilter.warning,
+    error: en.monitoringDetails.logContainer.sortingAndFilter.error,
+};
+
+const DIALOG = en.monitoringDialog.instructionConfirm;
+
 export class MonitoringClientModel extends BasicPageModel {
+    readonly logTable: EntityTableModel;
+
     constructor(page: Page) {
         super(page, {
             route: ROUTE,
             testPrefix: PREFIX,
             pageTestId: PAGE_TEST_ID,
         });
+        this.logTable = new EntityTableModel(page, "monitoring-client-logs");
     }
 
     async gotoClient(examId: number, connectionToken: string) {
-        return notImplemented(examId, connectionToken);
+        await this.page.goto(
+            ROUTE.replace(":examId", String(examId)).replace(
+                ":connectionToken",
+                connectionToken,
+            ),
+        );
+        await this.expectVisible();
     }
 
     async expectVisible() {
-        return notImplemented();
+        await expect(this.pageTitle).toBeVisible();
     }
 
     //------------context panel-------------
+    // a section is "<h2 heading> <content>" in the context panel
+    private section(heading: string): Locator {
+        return this.page
+            .getByRole("heading", { name: heading, exact: true })
+            .locator("..");
+    }
+
     async expectClientName(sessionName: string) {
-        return notImplemented(sessionName);
+        await this.expectTitle(sessionName);
     }
 
     async expectStatus(statusLabel: string) {
-        return notImplemented(statusLabel);
+        await expect(
+            this.page.getByTestId("monitoring-client-detail-status"),
+        ).toHaveText(statusLabel);
     }
 
     async expectGroups(groupNames: string[]) {
-        return notImplemented(groupNames);
+        await expect(
+            this.section(en.monitoringDetails.info.groups).locator(".v-chip"),
+        ).toHaveText(groupNames);
     }
 
     async expectSebInfo(chips: string[]) {
-        return notImplemented(chips);
+        await expect(
+            this.section(en.monitoringDetails.info.sebInfo).locator(".v-chip"),
+        ).toHaveText(chips);
     }
 
     async expectIndicator(name: string, value: string) {
-        return notImplemented(name, value);
+        const row = this.section(en.monitoringDetails.info.indicators)
+            .locator("> div")
+            .filter({ hasText: name });
+        await expect(row.locator("span").last()).toHaveText(value);
     }
 
     async expectIndicatorsHidden() {
@@ -58,28 +99,58 @@ export class MonitoringClientModel extends BasicPageModel {
 
     //------------actions-------------
     actionButton(action: ClientAction): Locator {
-        return notImplemented(action);
+        return this.page.getByRole("button", {
+            name: ACTION_LABELS[action],
+            exact: true,
+        });
     }
 
     async expectActionEnabled(action: ClientAction, enabled: boolean) {
-        return notImplemented(action, enabled);
+        await expect(this.actionButton(action)).toBeEnabled({ enabled });
     }
 
     // dialog is labelled by its title (aria-labelledby)
     instructionDialog(title: string): Locator {
-        return notImplemented(title);
+        return this.page.getByRole("dialog", { name: title });
+    }
+
+    // opens the dialog of the action and clicks its confirm button
+    private async confirmInDialog(
+        action: ClientAction,
+        title: string,
+        confirmLabel: string,
+        message?: string,
+    ) {
+        await this.actionButton(action).click();
+        const dialog = this.instructionDialog(title);
+        if (message !== undefined) {
+            await dialog.getByRole("textbox").fill(message);
+        }
+        await dialog
+            .getByRole("button", { name: confirmLabel, exact: true })
+            .click();
+        await expect(dialog).toBeHidden();
     }
 
     async lock(message: string) {
-        return notImplemented(message);
+        await this.confirmInDialog(
+            "lock",
+            DIALOG.lockSeb,
+            DIALOG.lock,
+            message,
+        );
     }
 
     async quit() {
-        return notImplemented();
+        await this.confirmInDialog("quit", DIALOG.quitSeb, DIALOG.quit);
     }
 
     async markCancelled() {
-        return notImplemented();
+        await this.confirmInDialog(
+            "markCancelled",
+            DIALOG.cancelSeb,
+            DIALOG.markCancel,
+        );
     }
 
     async openAndCancelDialog(action: ClientAction) {
@@ -87,50 +158,74 @@ export class MonitoringClientModel extends BasicPageModel {
     }
 
     //------------notifications-------------
+    // the innermost card with the text, not the panels around it
     notificationCard(text: string): Locator {
-        return notImplemented(text);
+        return this.page
+            .locator(".v-card")
+            .filter({ hasText: text })
+            .filter({ hasNot: this.page.locator(".v-card") });
     }
 
     async expectNotificationCard(text: string, visible: boolean) {
-        return notImplemented(text, visible);
+        await expect(this.notificationCard(text)).toHaveCount(visible ? 1 : 0);
     }
 
     async resolveRaiseHand() {
-        return notImplemented();
+        await this.page
+            .getByRole("button", {
+                name: en.monitoringDetails.main.resolveRaiseHand,
+            })
+            .click();
     }
 
     async unlockScreen() {
-        return notImplemented();
+        await this.page
+            .getByRole("button", {
+                name: en.monitoringDetails.main.unlockScreen,
+            })
+            .click();
     }
 
     //------------main area-------------
+    // the main tabs are the first tab row, the log filter tabs come after them
     async expectTabs(tabLabels: string[]) {
-        return notImplemented(tabLabels);
+        await expect(
+            this.page.getByRole("tablist").first().getByRole("tab"),
+        ).toHaveText(tabLabels);
     }
 
     async selectMainTab(label: string) {
-        return notImplemented(label);
+        await this.page.getByRole("tab", { name: label, exact: true }).click();
     }
 
     //------------logs-------------
     logRows(): Locator {
-        return notImplemented();
+        return this.logTable.root.locator("tbody tr");
     }
 
+    // the message column, newest first
     async expectLogRows(texts: string[]) {
-        return notImplemented(texts);
+        await expect(
+            this.logTable.root.locator('[data-testid$="-cell-text"]'),
+        ).toHaveText(texts);
     }
 
     async selectLogTab(tab: ClientLogTab) {
-        return notImplemented(tab);
+        await this.page
+            .getByRole("tab", { name: LOG_TAB_LABELS[tab], exact: true })
+            .click();
     }
 
     async searchLogs(text: string) {
-        return notImplemented(text);
+        const input = this.page.getByPlaceholder(
+            en.monitoringDetails.logContainer.sortingAndFilter.searchForLogs,
+        );
+        await input.fill(text);
+        await input.press("Enter");
     }
 
     async goToLogPage(pageNumber: number) {
-        return notImplemented(pageNumber);
+        await this.logTable.goToPage(pageNumber);
     }
 
     //------------navigation-------------

@@ -67,7 +67,25 @@ export const NOT_RUNNING_EXAM = {
     status: "FINISHED",
 };
 
-export const MONITORING_INDICATORS: MockIndicator[] = [];
+export const BATTERY_INDICATOR_ID = 9801;
+export const WLAN_INDICATOR_ID = 9802;
+
+export const MONITORING_INDICATORS: MockIndicator[] = [
+    {
+        id: BATTERY_INDICATOR_ID,
+        examId: MONITORED_EXAM_ID,
+        name: "Battery",
+        type: "BATTERY_STATUS",
+        thresholds: [],
+    },
+    {
+        id: WLAN_INDICATOR_ID,
+        examId: MONITORED_EXAM_ID,
+        name: "Wifi",
+        type: "WLAN_STATUS",
+        thresholds: [],
+    },
+];
 
 export const ROOM_A_GROUP_ID = 9701;
 
@@ -89,6 +107,7 @@ function connection(
     status: ConnectionStatusEnum,
     flags = 0,
     groupIds: number[] = [],
+    indicatorValues: Record<number, number> = {},
 ): MockMonitoringConnection {
     return {
         id,
@@ -98,7 +117,7 @@ function connection(
         groupIds,
         status,
         flags,
-        indicatorValues: {},
+        indicatorValues,
     };
 }
 
@@ -107,7 +126,10 @@ function connection(
 export const MONITORING_CONNECTIONS = [
     connection(1, ConnectionStatusEnum.CONNECTION_REQUESTED),
     connection(2, ConnectionStatusEnum.READY, 0, [ROOM_A_GROUP_ID]),
-    connection(3, ConnectionStatusEnum.ACTIVE, 0, [ROOM_A_GROUP_ID]),
+    connection(3, ConnectionStatusEnum.ACTIVE, 0, [ROOM_A_GROUP_ID], {
+        [BATTERY_INDICATOR_ID]: 80,
+        [WLAN_INDICATOR_ID]: 3,
+    }),
     connection(4, ConnectionStatusEnum.CLOSED),
     connection(5, ConnectionStatusEnum.DISABLED),
     connection(6, ConnectionStatusEnum.MISSING, NOTIFICATION_FLAGS.MISSING),
@@ -123,10 +145,61 @@ export const MONITORING_CONNECTIONS = [
     connection(11, ConnectionStatusEnum.CLOSED),
 ];
 
-export const MONITORING_NOTIFICATIONS: ClientNotification[] = [];
+export const LOCK_MESSAGE = "Locked by the supervisor";
+export const RAISE_HAND_TEXT = "I need help";
+
+export function notification(
+    connectionId: number,
+    notificationType: "LOCK_SCREEN" | "RAISE_HAND",
+    text: string,
+): ClientNotification {
+    return {
+        // one notification per client and type, so the id can be derived
+        id: connectionId * 10 + (notificationType === "LOCK_SCREEN" ? 1 : 2),
+        clientConnectionId: connectionId,
+        type: "NOTIFICATION",
+        timestamp: 0,
+        serverTime: 0,
+        numericValue: 0,
+        text,
+        notificationType,
+    };
+}
+
+// matches the flags: every pending lock and raised hand has its notification
+export const MONITORING_NOTIFICATIONS = MONITORING_CONNECTIONS.flatMap((c) => [
+    ...(c.flags & NOTIFICATION_FLAGS.LOCK_PENDING
+        ? [notification(c.id, "LOCK_SCREEN", LOCK_MESSAGE)]
+        : []),
+    ...(c.flags & NOTIFICATION_FLAGS.RAISE_HAND
+        ? [notification(c.id, "RAISE_HAND", RAISE_HAND_TEXT)]
+        : []),
+]);
+
+const LOG_TYPES = ["INFO_LOG", "WARN_LOG", "ERROR_LOG"];
 
 // log entries of the first connection, enough for a second page
-export const CLIENT_EVENTS: ClientEvent[] = [];
+// "log entry 1" is the oldest, every third entry is an error
+export const CLIENT_EVENTS: ClientEvent[] = Array.from(
+    { length: 12 },
+    (_, index) => {
+        const time = Date.UTC(2026, 0, 12, 8, index);
+        return {
+            id: 9901 + index,
+            clientConnectionId: 1,
+            institutionId: MONITORED_EXAM.institutionId,
+            examId: MONITORED_EXAM_ID,
+            examUserSessionId: "student-1",
+            type: LOG_TYPES[index % 3],
+            timestamp: time,
+            serverTime: time,
+            text: `log entry ${index + 1}`,
+            value: "",
+            numericValue: 0,
+            notificationType: "",
+        };
+    },
+);
 
 export function connectionBySession(
     examUserSessionId: string,
