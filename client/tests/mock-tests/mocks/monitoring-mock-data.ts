@@ -67,17 +67,139 @@ export const NOT_RUNNING_EXAM = {
     status: "FINISHED",
 };
 
-export const MONITORING_INDICATORS: MockIndicator[] = [];
+export const BATTERY_INDICATOR_ID = 9801;
+export const WLAN_INDICATOR_ID = 9802;
 
-export const MONITORING_CLIENT_GROUPS: OverviewClientGroup[] = [];
+export const MONITORING_INDICATORS: MockIndicator[] = [
+    {
+        id: BATTERY_INDICATOR_ID,
+        examId: MONITORED_EXAM_ID,
+        name: "Battery",
+        type: "BATTERY_STATUS",
+        thresholds: [],
+    },
+    {
+        id: WLAN_INDICATOR_ID,
+        examId: MONITORED_EXAM_ID,
+        name: "Wifi",
+        type: "WLAN_STATUS",
+        thresholds: [],
+    },
+];
 
-// one connection per state, plus one with a pending lock and one with a raised hand
-export const MONITORING_CONNECTIONS: MockMonitoringConnection[] = [];
+export const ROOM_A_GROUP_ID = 9701;
 
-export const MONITORING_NOTIFICATIONS: ClientNotification[] = [];
+// clientAmount and activeClients are counted from the connections in buildMonitoringOverview
+export const MONITORING_CLIENT_GROUPS: Omit<
+    OverviewClientGroup,
+    "clientAmount" | "activeClients"
+>[] = [
+    {
+        id: ROOM_A_GROUP_ID,
+        name: "Room A",
+        type: "IP_V4_RANGE",
+        typeValue: "10.0.0.1 - 10.0.0.50",
+    },
+];
+
+function connection(
+    id: number,
+    status: ConnectionStatusEnum,
+    flags = 0,
+    groupIds: number[] = [],
+    indicatorValues: Record<number, number> = {},
+): MockMonitoringConnection {
+    return {
+        id,
+        connectionToken: `token-${id}`,
+        examUserSessionId: `student-${id}`,
+        sebInfo: "SEB 3.9 (Windows)",
+        groupIds,
+        status,
+        flags,
+        indicatorValues,
+    };
+}
+
+// one connection per state, plus a raised hand (8) and enough extra ones that every
+// bulk action has at least three eligible clients: pending locks (7, 9, 10), closed (4, 11)
+export const MONITORING_CONNECTIONS = [
+    connection(1, ConnectionStatusEnum.CONNECTION_REQUESTED),
+    connection(2, ConnectionStatusEnum.READY, 0, [ROOM_A_GROUP_ID]),
+    connection(3, ConnectionStatusEnum.ACTIVE, 0, [ROOM_A_GROUP_ID], {
+        [BATTERY_INDICATOR_ID]: 80,
+        [WLAN_INDICATOR_ID]: 3,
+    }),
+    connection(4, ConnectionStatusEnum.CLOSED),
+    connection(5, ConnectionStatusEnum.DISABLED),
+    connection(6, ConnectionStatusEnum.MISSING, NOTIFICATION_FLAGS.MISSING),
+    connection(
+        7,
+        ConnectionStatusEnum.ACTIVE,
+        NOTIFICATION_FLAGS.LOCK_PENDING,
+        [ROOM_A_GROUP_ID],
+    ),
+    connection(8, ConnectionStatusEnum.ACTIVE, NOTIFICATION_FLAGS.RAISE_HAND),
+    connection(9, ConnectionStatusEnum.ACTIVE, NOTIFICATION_FLAGS.LOCK_PENDING),
+    connection(10, ConnectionStatusEnum.READY, NOTIFICATION_FLAGS.LOCK_PENDING),
+    connection(11, ConnectionStatusEnum.CLOSED),
+];
+
+export const LOCK_MESSAGE = "Locked by the supervisor";
+export const RAISE_HAND_TEXT = "I need help";
+
+export function notification(
+    connectionId: number,
+    notificationType: "LOCK_SCREEN" | "RAISE_HAND",
+    text: string,
+): ClientNotification {
+    return {
+        // one notification per client and type, so the id can be derived
+        id: connectionId * 10 + (notificationType === "LOCK_SCREEN" ? 1 : 2),
+        clientConnectionId: connectionId,
+        type: "NOTIFICATION",
+        timestamp: 0,
+        serverTime: 0,
+        numericValue: 0,
+        text,
+        notificationType,
+    };
+}
+
+// matches the flags: every pending lock and raised hand has its notification
+export const MONITORING_NOTIFICATIONS = MONITORING_CONNECTIONS.flatMap((c) => [
+    ...(c.flags & NOTIFICATION_FLAGS.LOCK_PENDING
+        ? [notification(c.id, "LOCK_SCREEN", LOCK_MESSAGE)]
+        : []),
+    ...(c.flags & NOTIFICATION_FLAGS.RAISE_HAND
+        ? [notification(c.id, "RAISE_HAND", RAISE_HAND_TEXT)]
+        : []),
+]);
+
+const LOG_TYPES = ["INFO_LOG", "WARN_LOG", "ERROR_LOG"];
 
 // log entries of the first connection, enough for a second page
-export const CLIENT_EVENTS: ClientEvent[] = [];
+// "log entry 1" is the oldest, every third entry is an error
+export const CLIENT_EVENTS: ClientEvent[] = Array.from(
+    { length: 12 },
+    (_, index) => {
+        const time = Date.UTC(2026, 0, 12, 8, index);
+        return {
+            id: 9901 + index,
+            clientConnectionId: 1,
+            institutionId: MONITORED_EXAM.institutionId,
+            examId: MONITORED_EXAM_ID,
+            examUserSessionId: "student-1",
+            type: LOG_TYPES[index % 3],
+            timestamp: time,
+            serverTime: time,
+            text: `log entry ${index + 1}`,
+            value: "",
+            numericValue: 0,
+            notificationType: "",
+        };
+    },
+);
 
 export function connectionBySession(
     examUserSessionId: string,
@@ -89,11 +211,49 @@ export function connectionsInState(
     connections: MockMonitoringConnection[],
     status: ConnectionStatusEnum,
 ): MockMonitoringConnection[] {
-    return notImplemented(connections, status);
+    return connections.filter((c) => c.status === status);
 }
 
 export function buildMonitoringOverview(
     connections: MockMonitoringConnection[],
 ): MonitoringOverview {
-    return notImplemented(connections);
+    const count = (status: ConnectionStatusEnum) =>
+        connectionsInState(connections, status).length;
+    const flagged = (flag: number) =>
+        connections.filter((c) => c.flags & flag).length;
+
+    return {
+        clientStates: {
+            total: connections.length,
+            CONNECTION_REQUESTED: count(
+                ConnectionStatusEnum.CONNECTION_REQUESTED,
+            ),
+            READY: count(ConnectionStatusEnum.READY),
+            ACTIVE: count(ConnectionStatusEnum.ACTIVE),
+            DISABLED: count(ConnectionStatusEnum.DISABLED),
+            MISSING: count(ConnectionStatusEnum.MISSING),
+            CLOSED: count(ConnectionStatusEnum.CLOSED),
+        },
+        clientGroups: MONITORING_CLIENT_GROUPS.map((group) => {
+            const members = connections.filter((c) =>
+                c.groupIds.includes(group.id),
+            );
+            return {
+                ...group,
+                clientAmount: members.length,
+                activeClients: connectionsInState(
+                    members,
+                    ConnectionStatusEnum.ACTIVE,
+                ).length,
+            };
+        }),
+        indicators: {},
+        notifications: {
+            total:
+                flagged(NOTIFICATION_FLAGS.LOCK_PENDING) +
+                flagged(NOTIFICATION_FLAGS.RAISE_HAND),
+            LOCK_SCREEN: flagged(NOTIFICATION_FLAGS.LOCK_PENDING),
+            RAISE_HAND: flagged(NOTIFICATION_FLAGS.RAISE_HAND),
+        },
+    };
 }

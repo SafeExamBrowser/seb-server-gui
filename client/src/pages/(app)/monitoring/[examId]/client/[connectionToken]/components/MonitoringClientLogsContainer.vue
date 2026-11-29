@@ -84,7 +84,7 @@
             :items-per-page="options.itemsPerPage"
             :options="monitoringStore.currentMonitoringDetailPagingOptions"
             :loading="isLoading"
-            data-test-id=""
+            data-test-id="monitoring-client-logs"
             item-key="id"
             @update:options="getClientEvents"
         >
