@@ -102,7 +102,8 @@ function connection(
     };
 }
 
-// one connection per state, plus one with a pending lock and one with a raised hand
+// one connection per state, plus a raised hand (8) and enough extra ones that every
+// bulk action has at least three eligible clients: pending locks (7, 9, 10), closed (4, 11)
 export const MONITORING_CONNECTIONS = [
     connection(1, ConnectionStatusEnum.CONNECTION_REQUESTED),
     connection(2, ConnectionStatusEnum.READY, 0, [ROOM_A_GROUP_ID]),
@@ -117,6 +118,9 @@ export const MONITORING_CONNECTIONS = [
         [ROOM_A_GROUP_ID],
     ),
     connection(8, ConnectionStatusEnum.ACTIVE, NOTIFICATION_FLAGS.RAISE_HAND),
+    connection(9, ConnectionStatusEnum.ACTIVE, NOTIFICATION_FLAGS.LOCK_PENDING),
+    connection(10, ConnectionStatusEnum.READY, NOTIFICATION_FLAGS.LOCK_PENDING),
+    connection(11, ConnectionStatusEnum.CLOSED),
 ];
 
 export const MONITORING_NOTIFICATIONS: ClientNotification[] = [];

@@ -163,7 +163,7 @@ test.describe("07 Monitoring - Overview", () => {
             // the overview polls every 5s
             await expect(async () => {
                 await monitoringOverview.expectStateCount(en.ACTIVE, 0);
-                await monitoringOverview.expectStateCount(en.CLOSED, 4);
+                await monitoringOverview.expectStateCount(en.CLOSED, 6);
             }).toPass({ timeout: 10_000 });
         });
     });

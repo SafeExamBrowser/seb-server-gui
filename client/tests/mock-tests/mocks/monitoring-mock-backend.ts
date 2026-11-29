@@ -1,7 +1,8 @@
-import { type Page } from "@playwright/test";
+import { type Page, type Route } from "@playwright/test";
 
 import type { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
+import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
 import type {
     ClientEventResponse,
     ClientNotification,
@@ -15,12 +16,29 @@ import { getOnly, json } from "./mock-backend.ts";
 import {
     buildMonitoringOverview,
     type MockMonitoringConnection,
+    MONITORED_EXAM,
     MONITORED_EXAM_ID,
     MONITORED_EXAM_WITH_SPS_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
     NOTIFICATION_FLAGS,
 } from "./monitoring-mock-data.ts";
+
+function postOnly(
+    handler: (route: Route) => Promise<void> | void,
+): (route: Route) => Promise<void> | void {
+    return (route) => {
+        if (route.request().method() !== "POST") {
+            return route.fallback();
+        }
+        return handler(route);
+    };
+}
+
+// the bulk actions post { connectionToken: "token-1,token-2" }
+function postedTokens(route: Route): string[] {
+    return String(route.request().postDataJSON().connectionToken).split(",");
+}
 
 const NOTIFICATION_FLAG_BY_TYPE: Record<string, number> = {
     LOCK_SCREEN: NOTIFICATION_FLAGS.LOCK_PENDING,
@@ -58,6 +76,31 @@ export type MonitoringFilterHeaders = {
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
 export async function installMonitoringMocks(page: Page): Promise<void> {
     const state = createMonitoringState();
+
+    // registered first, so the more specific /monitoring/:examId/... routes below win
+    await page.route(
+        /\/api\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
+        getOnly((route, url) => {
+            const connection = state.connections.get(
+                decodeURIComponent(url.pathname.split("/").pop() ?? ""),
+            );
+            if (!connection) {
+                return json(route, {}, 404);
+            }
+            return json(route, toSingleConnection(connection));
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
+        getOnly((route, url) =>
+            json(
+                route,
+                state.notifications.get(url.pathname.split("/").pop() ?? "") ??
+                    [],
+            ),
+        ),
+    );
 
     // the catch-all's {} would crash getAskAndStore, which maps over both lists
     await page.route(
@@ -138,13 +181,37 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
         },
     );
 
-    await page.route(/\/api\/monitoring\/\d+\/quitAll(?:$|\?)/, (route) => {
-        if (route.request().method() !== "POST") {
-            return route.fallback();
-        }
-        quitAll(state);
-        return json(route, {});
-    });
+    await page.route(
+        /\/api\/monitoring\/\d+\/quitAll(?:$|\?)/,
+        postOnly((route) => {
+            quitAll(state);
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/instruction(?:$|\?)/,
+        postOnly((route) => {
+            applyInstruction(state, route.request().postDataJSON());
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/notification\/unlock-screens(?:$|\?)/,
+        postOnly((route) => {
+            unlockScreens(state, postedTokens(route));
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/disable-connection(?:$|\?)/,
+        postOnly((route) => {
+            disableConnections(state, postedTokens(route));
+            return json(route, {});
+        }),
+    );
 }
 
 export function createMonitoringState(): MonitoringMockState {
@@ -232,7 +299,29 @@ export function toStaticClientData(
 export function toSingleConnection(
     connection: MockMonitoringConnection,
 ): SingleConnection {
-    return notImplemented(connection);
+    return {
+        miss: (connection.flags & NOTIFICATION_FLAGS.MISSING) > 0,
+        pnot:
+            (connection.flags &
+                (NOTIFICATION_FLAGS.LOCK_PENDING |
+                    NOTIFICATION_FLAGS.RAISE_HAND)) >
+            0,
+        iVal: Object.entries(connection.indicatorValues).map(([id, val]) => ({
+            id: Number(id),
+            val,
+        })),
+        cg: connection.groupIds,
+        cdat: {
+            clientAddress: `10.0.0.${connection.id}`,
+            connectionToken: connection.connectionToken,
+            examId: MONITORED_EXAM.id,
+            examUserSessionId: connection.examUserSessionId,
+            id: connection.id,
+            institutionId: MONITORED_EXAM.institutionId,
+            seb_info: connection.sebInfo,
+            status: connection.status,
+        },
+    };
 }
 
 // tokens arrive comma-joined, e.g. "token-1,token-2"
@@ -240,21 +329,45 @@ export function applyInstruction(
     state: MonitoringMockState,
     instruction: ClientInstruction,
 ): void {
-    return notImplemented(state, instruction);
+    for (const token of instruction.connectionToken.split(",")) {
+        const connection = state.connections.get(token);
+        if (!connection) {
+            continue;
+        }
+        if (instruction.type === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
+            connection.flags |= NOTIFICATION_FLAGS.LOCK_PENDING;
+        }
+        // the real backend closes the connection only once SEB has quit
+        if (instruction.type === InstructionEnum.SEB_QUIT) {
+            connection.status = ConnectionStatusEnum.CLOSED;
+        }
+    }
 }
 
 export function unlockScreens(
     state: MonitoringMockState,
     connectionTokens: string[],
 ): void {
-    return notImplemented(state, connectionTokens);
+    for (const token of connectionTokens) {
+        const connection = state.connections.get(token);
+        if (connection) {
+            connection.flags &= ~NOTIFICATION_FLAGS.LOCK_PENDING;
+        }
+    }
 }
 
 export function disableConnections(
     state: MonitoringMockState,
     connectionTokens: string[],
 ): void {
-    return notImplemented(state, connectionTokens);
+    for (const token of connectionTokens) {
+        const connection = state.connections.get(token);
+        if (connection) {
+            connection.status = ConnectionStatusEnum.DISABLED;
+            // otherwise the row keeps showing "Missing"
+            connection.flags &= ~NOTIFICATION_FLAGS.MISSING;
+        }
+    }
 }
 
 export function quitAll(state: MonitoringMockState): void {

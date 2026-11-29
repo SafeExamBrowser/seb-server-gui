@@ -1,5 +1,7 @@
 import { type Locator, type Page } from "@playwright/test";
 
+import en from "@/i18n/locales/en.json" with { type: "json" };
+
 import { notImplemented } from "../../../../utils/helpers.ts";
 import { BasicPageModel } from "../../generic-models/basic-page.model.ts";
 
@@ -133,6 +135,10 @@ export class MonitoringClientModel extends BasicPageModel {
 
     //------------navigation-------------
     async backToClientList() {
-        return notImplemented();
+        await this.page
+            .getByRole("button", {
+                name: en.monitoringDetails.info.backToClientList,
+            })
+            .click();
     }
 }

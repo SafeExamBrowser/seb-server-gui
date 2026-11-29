@@ -10,6 +10,11 @@ const ROUTE = "/monitoring/:id/client";
 const PREFIX = "monitoring-clients";
 const PAGE_TEST_ID = "monitoring-detail-clients-page";
 
+// columns before the optional indicator columns, so their position is fixed
+const ICONS_COLUMN = 1;
+const GROUPS_COLUMN = 3;
+const STATUS_COLUMN = 5;
+
 // the testIdSuffix of the filter sections in useMonitoringClientsFilters.ts
 export const MONITORING_CLIENTS_FILTER = {
     groups: "groups",
@@ -35,14 +40,21 @@ export class MonitoringClientsModel extends BasicPageModel {
 
     // query e.g. { "show-states": "ACTIVE,MISSING" }
     async gotoWithQuery(examId: number, query: Record<string, string>) {
-        return notImplemented(examId, query);
+        await this.page.goto(
+            `${this.url(examId)}?${new URLSearchParams(query)}`,
+        );
+        await this.expectVisible();
     }
 
     // the url is on the client list and its query is exactly the given one
     async expectQuery(examId: number, query: Record<string, string>) {
         await expect(this.page).toHaveURL(new RegExp(`${this.url(examId)}\\?`));
-        const params = new URL(this.page.url()).searchParams;
-        expect(Object.fromEntries(params)).toEqual(query);
+        // retried, because the path already matches before a filter click changes the query
+        await expect
+            .poll(() =>
+                Object.fromEntries(new URL(this.page.url()).searchParams),
+            )
+            .toEqual(query);
     }
 
     //------------table-------------
@@ -65,15 +77,27 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async expectRowStatus(sessionName: string, statusLabel: string) {
-        return notImplemented(sessionName, statusLabel);
+        await expect(
+            this.row(sessionName).locator("td").nth(STATUS_COLUMN),
+        ).toHaveText(statusLabel);
     }
 
     async expectRowGroups(sessionName: string, groupNames: string[]) {
-        return notImplemented(sessionName, groupNames);
+        await expect(
+            this.row(sessionName)
+                .locator("td")
+                .nth(GROUPS_COLUMN)
+                .locator(".v-chip"),
+        ).toHaveText(groupNames);
     }
 
     async expectLockPendingIcon(sessionName: string, visible: boolean) {
-        return notImplemented(sessionName, visible);
+        await expect(
+            this.row(sessionName)
+                .locator("td")
+                .nth(ICONS_COLUMN)
+                .locator(".mdi-monitor-lock"),
+        ).toHaveCount(visible ? 1 : 0);
     }
 
     async expectRaiseHandIcon(sessionName: string, visible: boolean) {
@@ -82,25 +106,31 @@ export class MonitoringClientsModel extends BasicPageModel {
 
     // the chevron is the last button of the row
     async openClient(sessionName: string) {
-        return notImplemented(sessionName);
+        await this.row(sessionName)
+            .locator("td")
+            .last()
+            .locator(".mdi-chevron-right")
+            .click();
     }
 
     //------------filters / search-------------
     async toggleFilter(section: MonitoringClientsFilterSection, value: string) {
-        return notImplemented(section, value);
+        await this.searchBar.filters.toggle(section, value);
     }
 
     async clearAllFilters() {
-        return notImplemented();
+        await this.page.getByTestId(`${PREFIX}-clear-all-button`).click();
     }
 
     async search(text: string) {
-        return notImplemented(text);
+        await this.searchBar.search(text);
     }
 
     //------------bulk actions-------------
     actionButton(action: MonitoringBulkActionEnum): Locator {
-        return notImplemented(action);
+        return this.page.getByTestId(
+            `${PREFIX}-action-${action.toLowerCase()}-button`,
+        );
     }
 
     async expectActionButtonVisible(
@@ -111,7 +141,10 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async armAction(action: MonitoringBulkActionEnum) {
-        return notImplemented(action);
+        await this.actionButton(action).click();
+        await expect(
+            this.page.getByTestId(`${PREFIX}-armed-action-panel`),
+        ).toBeVisible();
     }
 
     async expectRowSelectable(sessionName: string, selectable: boolean) {
@@ -119,19 +152,26 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async selectRow(sessionName: string) {
-        return notImplemented(sessionName);
+        await this.row(sessionName).getByRole("checkbox").check();
     }
 
     async setLockMessage(message: string) {
-        return notImplemented(message);
+        await this.page
+            .getByTestId(`${PREFIX}-lock-message-input`)
+            .getByRole("textbox")
+            .fill(message);
+    }
+
+    confirmActionButton(): Locator {
+        return this.page.getByTestId(`${PREFIX}-confirm-action-button`);
     }
 
     async expectConfirmActionEnabled(enabled: boolean) {
-        return notImplemented(enabled);
+        await expect(this.confirmActionButton()).toBeEnabled({ enabled });
     }
 
     async confirmAction() {
-        return notImplemented();
+        await this.confirmActionButton().click();
     }
 
     async cancelAction() {
