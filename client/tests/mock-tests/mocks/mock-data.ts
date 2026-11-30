@@ -105,16 +105,15 @@ export const GUI_ABILITIES = {
 };
 
 // Mirrors the seb-server e2e Flyway seed (V200): institutions 11-13.
+// a 1x1 png, base64 like the backend stores logos
+export const LOGO_PNG_BASE64 =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
 export const INSTITUTIONS = [
     { id: 11, name: "SEB Server", active: true },
     { id: 12, name: "Test Institution", active: false },
-    { id: 13, name: "ETHZ", active: true },
+    { id: 13, name: "ETHZ", active: true, logoImage: LOGO_PNG_BASE64 },
 ];
-
-export const INSTITUTION_NAMES = INSTITUTIONS.map((institution) => ({
-    modelId: String(institution.id),
-    name: institution.name,
-}));
 
 // Mirrors the V240 assessment-tool seed rows the 05 specs reference.
 export const LMS_SETUPS = [true, false, false, false, false, true].map(

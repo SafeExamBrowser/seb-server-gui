@@ -18,6 +18,10 @@ import { ExamsListModel } from "../../shared/page-models/models/exam/exams-list.
 import { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import { ExamTemplateCreateModel } from "../../shared/page-models/models/exam-template/exam-template-create.model.ts";
 import { ExamTemplateListModel } from "../../shared/page-models/models/exam-template/exam-template-list.model.ts";
+import {
+    InstitutionCreateModel,
+    InstitutionEditModel,
+} from "../../shared/page-models/models/institution/institution-form.model.ts";
 import { InstitutionsListModel } from "../../shared/page-models/models/institution/institutions-list.model.ts";
 import { MonitoringClientModel } from "../../shared/page-models/models/monitoring/monitoring-client.model.ts";
 import { MonitoringClientsModel } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
@@ -40,6 +44,8 @@ type Fixtures = {
     profileMenu: ProfileMenuModel;
     notFoundPage: NotFoundPageModel;
     institutions: InstitutionsListModel;
+    institutionCreate: InstitutionCreateModel;
+    institutionEdit: InstitutionEditModel;
     connectionConfigurations: ConnectionConfigurationsListModel;
     connectionConfigurationCreate: ConnectionConfigurationCreateModel;
     connectionConfigurationEdit: ConnectionConfigurationEditModel;
@@ -105,6 +111,12 @@ export const test = base.extend<Fixtures>({
     },
     institutions: async ({ page }, use) => {
         await use(new InstitutionsListModel(page));
+    },
+    institutionCreate: async ({ page }, use) => {
+        await use(new InstitutionCreateModel(page));
+    },
+    institutionEdit: async ({ page }, use) => {
+        await use(new InstitutionEditModel(page));
     },
     connectionConfigurations: async ({ page }, use) => {
         await use(new ConnectionConfigurationsListModel(page));

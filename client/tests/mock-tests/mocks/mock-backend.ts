@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 
+import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
+
 import {
     CLIENT_CONFIGURATIONS,
     CREATED_CONFIGURATION_TEMPLATE,
@@ -14,7 +16,6 @@ import {
     EXAMS,
     FINISHED_EXAMS,
     GUI_ABILITIES,
-    INSTITUTION_NAMES,
     INSTITUTIONS,
     LMS_QUIZZES,
     LMS_SETUPS,
@@ -238,28 +239,122 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     // --- institutions ---------------------------------------------------------
+    // a copy per test, changed by create, edit, status and delete (02-institution)
+    const institutions: {
+        id: number;
+        name: string;
+        active: boolean;
+        logoImage?: string;
+    }[] = structuredClone(INSTITUTIONS);
+    const institutionById = (id: number) =>
+        institutions.find((candidate) => candidate.id === id);
+    // like the backend: a 404 with an api message, which the edit page shows as "not found"
+    const institutionNotFound = (route: Route) =>
+        json(
+            route,
+            [
+                {
+                    messageCode: ErrorCode.RESOURCE_NOT_FOUND,
+                    systemMessage: "institution not found (mock)",
+                },
+            ],
+            404,
+        );
+    const institutionReport = (
+        id: number,
+        bulkActionType: "HARD_DELETE" | "ACTIVATE" | "DEACTIVATE",
+    ) => {
+        const key = { modelId: String(id), entityType: "INSTITUTION" };
+        return { source: [key], results: [key], errors: [], bulkActionType };
+    };
+
     await page.route(
         /\/api\/admin-api\/v1\/info\/institution(?:$|\?)/,
-        (route) => json(route, INSTITUTION_NAMES),
+        (route) =>
+            json(
+                route,
+                institutions.map(({ id, name }) => ({
+                    modelId: String(id),
+                    name,
+                })),
+            ),
+    );
+
+    await page.route(
+        /\/api\/admin-api\/v1\/institution\/\d+\/(active|inactive)(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "POST") {
+                return route.fallback();
+            }
+            const [status, id] = new URL(route.request().url()).pathname
+                .split("/")
+                .reverse();
+            const institution = institutionById(Number(id));
+            if (!institution) {
+                return institutionNotFound(route);
+            }
+            institution.active = status === "active";
+            return json(
+                route,
+                institutionReport(
+                    institution.id,
+                    institution.active ? "ACTIVATE" : "DEACTIVATE",
+                ),
+            );
+        },
     );
 
     await page.route(
         /\/api\/admin-api\/v1\/institution\/\d+(?:$|\?)/,
-        getOnly((route, url) => {
-            const id = Number(url.pathname.split("/").pop());
-            const institution =
-                INSTITUTIONS.find((candidate) => candidate.id === id) ??
-                INSTITUTIONS[0];
+        (route) => {
+            const request = route.request();
+            const id = Number(new URL(request.url()).pathname.split("/").pop());
+            const institution = institutionById(id);
+            if (!institution) {
+                return institutionNotFound(route);
+            }
+            if (request.method() === "DELETE") {
+                institutions.splice(institutions.indexOf(institution), 1);
+                return json(route, institutionReport(id, "HARD_DELETE"));
+            }
+            if (request.method() !== "GET") {
+                return route.fallback();
+            }
             return json(route, institution);
-        }),
+        },
     );
 
-    await page.route(
-        /\/api\/admin-api\/v1\/institution(?:$|\?)/,
-        getOnly((route, url) =>
-            json(route, pagedEnvelope(INSTITUTIONS, url, ["name"])),
-        ),
-    );
+    await page.route(/\/api\/admin-api\/v1\/institution(?:$|\?)/, (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (request.method() === "GET") {
+            return json(route, pagedEnvelope(institutions, url, ["name"]));
+        }
+        // create is posted form-urlencoded
+        if (request.method() === "POST") {
+            const body = new URLSearchParams(request.postData() ?? "");
+            const created = {
+                id: Math.max(...institutions.map((i) => i.id)) + 1,
+                name: body.get("name") ?? "",
+                active: false,
+                logoImage: body.get("logoImage") ?? undefined,
+            };
+            institutions.push(created);
+            return json(route, created);
+        }
+        // edit is sent as json
+        if (request.method() === "PUT") {
+            const body = request.postDataJSON();
+            const institution = institutionById(Number(body.id));
+            if (!institution) {
+                return institutionNotFound(route);
+            }
+            institution.name = body.name;
+            institution.logoImage = body.logoImage;
+            return json(route, institution);
+        }
+        return route.fallback();
+    });
 
     // --- user accounts ---------------------------------------------------------
     const users = userAccountRows(browser);
