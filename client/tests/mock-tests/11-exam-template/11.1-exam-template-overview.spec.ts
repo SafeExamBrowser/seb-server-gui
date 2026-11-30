@@ -4,7 +4,7 @@ import {
 } from "../../shared/page-models/models/exam-template/exam-template-list.model.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-const searchName = "NadimTest1";
+const searchName = "e2e-template-byod";
 
 const templateIdBYOD = "7";
 const EXAM_TYPE_BYOD = "BYOD";

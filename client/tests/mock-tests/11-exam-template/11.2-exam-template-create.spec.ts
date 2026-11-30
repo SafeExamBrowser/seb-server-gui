@@ -3,7 +3,7 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 import { test } from "../fixtures/table-list-fixtures";
 import { CLIENT_CONFIGURATIONS } from "../mocks/mock-data";
 
-const EXAM_TEMPLATE_NAME = "NadimTest5";
+const EXAM_TEMPLATE_NAME = "e2e-created-template-basic";
 
 const examTemplateCreateNamingValid1 = {
     name: EXAM_TEMPLATE_NAME,
@@ -18,7 +18,7 @@ const examTemplateCreateNamingValid1 = {
 const supervisor1 = { username: "jdoe", fullName: "Doe John" };
 const supervisor2 = { username: "msmith", fullName: "Smith Maria" };
 
-const EXAM_TEMPLATE_NAME_2 = "NadimTest6";
+const EXAM_TEMPLATE_NAME_2 = "e2e-created-template-full";
 
 const examTemplateCreateNamingValid2 = {
     name: EXAM_TEMPLATE_NAME_2,

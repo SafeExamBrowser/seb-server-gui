@@ -1,6 +1,6 @@
 import { test } from "../fixtures/table-list-fixtures";
 
-const EXAM_TEMPLATE_NAME = "NadimTest5";
+const EXAM_TEMPLATE_NAME = "e2e-created-template-basic";
 
 const examTemplateCreateNamingValid1 = {
     name: EXAM_TEMPLATE_NAME,

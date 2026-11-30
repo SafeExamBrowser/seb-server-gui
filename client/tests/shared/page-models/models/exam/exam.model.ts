@@ -109,13 +109,13 @@ export class ExamModel extends DetailPageModel {
         const dialog = await this.openEditDialog(
             en.examDetail.boxes.basicSettings.title,
         );
-        await selectVuetifyOptionByName(
-            this.page,
-            dialog
-                .locator(".v-select")
-                .filter({ hasText: en.examDetail.info.type }),
-            typeLabel,
-        );
+        const typeSelect = dialog
+            .locator(".v-select")
+            .filter({ hasText: en.examDetail.info.type });
+        // the helper clicks with force; wait until the dialog stopped animating,
+        // otherwise the click can hit the backdrop and close the dialog
+        await typeSelect.click({ trial: true });
+        await selectVuetifyOptionByName(this.page, typeSelect, typeLabel);
         await this.saveEditDialog(dialog);
     }
 

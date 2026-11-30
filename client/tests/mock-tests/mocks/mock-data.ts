@@ -204,7 +204,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 7,
         institutionId: 11,
-        name: "NadimTest1",
+        name: "e2e-template-byod",
         description: "test",
         examType: "BYOD",
         supporter: ["test-main"],
@@ -224,7 +224,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 6,
         institutionId: 11,
-        name: "NadimTest12341234",
+        name: "e2e-template-managed",
         description: "test",
         examType: "MANAGED",
         supporter: ["test-main"],
@@ -244,7 +244,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 8,
         institutionId: 11,
-        name: "NadimTest2",
+        name: "e2e-template-vdi",
         description: "test",
         examType: "VDI",
         supporter: ["test-main"],
@@ -264,7 +264,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 9,
         institutionId: 11,
-        name: "NadimTest3",
+        name: "e2e-template-undefined-type",
         description: "test",
         examType: "UNDEFINED",
         supporter: ["test-main"],
@@ -284,7 +284,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 10,
         institutionId: 11,
-        name: "NadimTest4",
+        name: "e2e-template-byod-second",
         description: "test",
         examType: "BYOD",
         supporter: ["test-main"],
@@ -304,7 +304,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 11,
         institutionId: 11,
-        name: "NadimTest5",
+        name: "e2e-template-institutional-default",
         description: "test",
         examType: "BYOD",
         supporter: ["test-main"],
@@ -342,7 +342,7 @@ export const EXAM_TEMPLATES = [
     {
         id: 1,
         institutionId: 11,
-        name: "test template nadim",
+        name: "e2e-template-managed-without-lms",
         examType: "MANAGED",
         supporter: ["test-main"],
         configurationTemplateId: 1,
