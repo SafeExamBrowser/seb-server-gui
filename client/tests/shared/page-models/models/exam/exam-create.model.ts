@@ -5,6 +5,8 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
 
 const ROUTE = "/exam/create";
+const ROUTE_WITH_URL = "/exam/create/withURL";
+const URL_FIELDS = en.createExam.steps.withURL.fields;
 const QUIZ_TABLE = "create-exam-quiz-table";
 
 // "Prepare exam": the wizard that imports an exam from an assessment tool
@@ -24,6 +26,11 @@ export class ExamCreateModel {
         await this.page.goto(ROUTE);
     }
 
+    // the wizard without assessment tool: the exam data is entered in an "Exam with URL" step
+    async gotoWithURL() {
+        await this.page.goto(ROUTE_WITH_URL);
+    }
+
     // the steps have no test ids, so they are located by their heading
     async expectStepVisible(title: string) {
         await expect(
@@ -37,6 +44,20 @@ export class ExamCreateModel {
 
     async importExam() {
         await this.stepperSaveButton.click();
+    }
+
+    //-----------exam with url-------------
+    // start and end keep their defaults (now and now + 1 hour), set the browser clock to choose them
+    async fillExamWithURL(exam: {
+        name: string;
+        description: string;
+        url: string;
+    }) {
+        await this.page.getByLabel(URL_FIELDS.examName.label).fill(exam.name);
+        await this.page
+            .getByLabel(URL_FIELDS.examDescription.label)
+            .fill(exam.description);
+        await this.page.getByLabel(URL_FIELDS.examURL.label).fill(exam.url);
     }
 
     //-----------assessment tool-------------

@@ -654,7 +654,29 @@ export async function installMockBackend(page: Page, browser: string) {
         const quiz = LMS_QUIZZES.find(
             (candidate) => candidate.quiz_id === body.get("quiz_id"),
         );
-        if (!quiz) {
+        // an exam with url (06 6.3) sends name, description, times and url itself
+        const timeOf = (key: string) =>
+            new Date(Number(body.get(key))).toISOString();
+        const source = quiz
+            ? {
+                  institutionId: quiz.institutionId,
+                  lmsSetupId: quiz.lms_setup_id,
+                  externalId: quiz.quiz_id,
+                  quizName: quiz.quiz_name,
+                  quiz_description: quiz.quiz_description,
+                  quiz_start_url: quiz.quiz_start_url,
+                  quizStartTime: quiz.quiz_start_time,
+                  quizEndTime: quiz.quiz_end_time,
+              }
+            : {
+                  institutionId: MOCK_CURRENT_USER.institutionId,
+                  quizName: body.get("quizName"),
+                  quiz_description: body.get("quiz_description") ?? "",
+                  quiz_start_url: body.get("quiz_start_url"),
+                  quizStartTime: timeOf("quizStartTime"),
+                  quizEndTime: timeOf("quizEndTime"),
+              };
+        if (!quiz && !body.get("quiz_start_url")) {
             return json(
                 route,
                 [
@@ -667,19 +689,12 @@ export async function installMockBackend(page: Page, browser: string) {
             );
         }
 
-        // like the real backend: name, times and urls come from the assessment tool,
-        // the rest from what the wizard sent
+        // like the real backend: name, times and urls come from the assessment tool
+        // (or the url form), the rest from what the wizard sent
         createdExam = {
             id: CREATED_EXAM_ID,
-            institutionId: quiz.institutionId,
-            lmsSetupId: quiz.lms_setup_id,
-            externalId: quiz.quiz_id,
+            ...source,
             lmsAvailable: true,
-            quizName: quiz.quiz_name,
-            quiz_description: quiz.quiz_description,
-            quiz_start_url: quiz.quiz_start_url,
-            quizStartTime: quiz.quiz_start_time,
-            quizEndTime: quiz.quiz_end_time,
             type: body.get("type"),
             examTemplateId: Number(body.get("examTemplateId")),
             quitPassword: body.get("quitPassword") ?? undefined,
