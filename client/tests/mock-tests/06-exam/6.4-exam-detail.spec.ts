@@ -2,13 +2,19 @@ import type { Request } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
-import { EXAM_TYPE_LABELS, formatDateTimeUTC } from "../../utils/helpers";
+import {
+    EXAM_TYPE_LABELS,
+    formatDateTimeUTC,
+    splitSupervisorName,
+} from "../../utils/helpers";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import {
     CLIENT_CONFIGURATIONS,
     EXAM_TEMPLATE_NAMES,
     EXAMS,
+    SUPERVISORS,
     UPCOMING_EXAM,
+    URL_EXAM,
 } from "../mocks/mock-data";
 import {
     MONITORED_EXAM,
@@ -313,6 +319,183 @@ test.describe("06 Exam - Detail", () => {
                 keys.browserExamKey,
                 "new-browser-exam-key",
             );
+        });
+    });
+
+    test("I editing the supervisors saves the new list", async ({ exam }) => {
+        const [current, added] = [SUPERVISORS[0], SUPERVISORS[1]].map((s) => ({
+            ...splitSupervisorName(s.name),
+            modelId: s.modelId,
+        }));
+        await exam.goto(UPCOMING_EXAM.id);
+        await exam.expectSupervisorRowVisible(
+            current.username,
+            current.fullName,
+        );
+        const request = exam.page.waitForRequest(isRequest("PUT", /\/exam$/));
+
+        await test.step("open the supervisors edit dialog", async () => {
+            await expect(
+                exam.page.getByRole("button", {
+                    name: en.boxSupervisors.dialogTitle,
+                }),
+            ).toBeEnabled();
+        });
+
+        await test.step("add a second supervisor and save", async () => {
+            await exam.addSupervisors([added.username]);
+        });
+
+        await test.step("the request carries both supervisors and the table lists them", async () => {
+            expect((await request).postDataJSON().supporter).toEqual([
+                current.modelId,
+                added.modelId,
+            ]);
+            await exam.expectSupervisorRowVisible(
+                current.username,
+                current.fullName,
+            );
+            await exam.expectSupervisorRowVisible(
+                added.username,
+                added.fullName,
+            );
+        });
+    });
+
+    test("J client groups can be added and deleted", async ({ exam }) => {
+        const group = {
+            name: "Room E 12",
+            ipRangeStart: "10.1.12.1",
+            ipRangeEnd: "10.1.12.200",
+        };
+        const groupType = en.clientGroups.fields.type.types.IP_V4_RANGE;
+        await exam.goto(UPCOMING_EXAM.id);
+        let request = exam.page.waitForRequest(
+            isRequest("POST", /\/client-group$/),
+        );
+
+        await test.step("add an IP range group", async () => {
+            await exam.addIPRangeGroup(group);
+        });
+
+        await test.step("the create request is sent and the group is listed", async () => {
+            const body = new URLSearchParams((await request).postData() ?? "");
+            expect(body.get("examId")).toBe(String(UPCOMING_EXAM.id));
+            expect(body.get("name")).toBe(group.name);
+            expect(body.get("ipRangeStart")).toBe(group.ipRangeStart);
+            expect(body.get("ipRangeEnd")).toBe(group.ipRangeEnd);
+            await exam.expectClientGroupRowVisible(group.name, groupType);
+        });
+
+        await test.step("delete the group and confirm", async () => {
+            request = exam.page.waitForRequest(
+                isRequest("DELETE", /\/client-group\/\d+$/),
+            );
+            await exam.deleteClientGroup(group.name);
+        });
+
+        await test.step("the delete request is sent and the group is gone", async () => {
+            await request;
+            await expect(
+                exam.tableRow(
+                    exam.crudTable(en.clientGroups.entityNamePlural),
+                    group.name,
+                ),
+            ).toHaveCount(0);
+        });
+    });
+
+    test("K an exam with a URL can change its name and URL in the basic settings", async ({
+        exam,
+    }) => {
+        const newName = "e2e URL exam renamed";
+        const newUrl = "https://example.org/e2e-renamed";
+        const request = exam.page.waitForRequest(isRequest("PUT", /\/exam$/));
+
+        await test.step("open the basic settings of an exam without assessment tool", async () => {
+            await exam.goto(URL_EXAM.id);
+            await exam.expectBasicSettingText(
+                en.examDetail.info.url,
+                URL_EXAM.quiz_start_url,
+            );
+        });
+
+        await test.step("change name and URL and save", async () => {
+            await exam.changeNameAndUrl(newName, newUrl);
+        });
+
+        await test.step("the request carries the new values and the box shows them", async () => {
+            const body = (await request).postDataJSON();
+            expect(body.quizName).toBe(newName);
+            expect(body.additionalAttributes.quiz_start_url).toBe(newUrl);
+            await exam.expectBasicSettingText(en.examDetail.info.name, newName);
+            await exam.expectBasicSettingText(en.examDetail.info.url, newUrl);
+        });
+    });
+
+    test("L a finished and an archived exam only offer the actions their status allows", async ({
+        exam,
+    }) => {
+        const finished = EXAMS.find((e) => e.status === "FINISHED");
+        const archived = EXAMS.find((e) => e.status === "ARCHIVED");
+        if (!finished || !archived) {
+            throw new Error(
+                "the mock data needs a finished and an archived exam",
+            );
+        }
+
+        await test.step("the finished exam cannot apply a test run and has no monitor action", async () => {
+            await exam.goto(finished.id);
+            await expect(
+                exam.sidePanelAction(ACTIONS.applyTestRun),
+            ).toBeDisabled();
+            await expect(exam.monitorAction()).toHaveCount(0);
+        });
+
+        await test.step("the archived exam can not edit the basic settings", async () => {
+            // the archived exam of the mock data is excluded from deletion, which M covers
+            await exam.page.route(
+                new RegExp(`/api/exam/${archived.id}(?:$|\\?)`),
+                (route) =>
+                    route.request().method() === "GET"
+                        ? route.fulfill({
+                              json: { ...archived, excludeFromDeletion: false },
+                          })
+                        : route.fallback(),
+            );
+            await exam.goto(archived.id);
+            await exam.expectEditButtonDisabled(
+                en.examDetail.boxes.basicSettings.title,
+            );
+        });
+
+        await test.step("the archived exam can still be deleted", async () => {
+            await expect(
+                exam.sidePanelAction(ACTIONS.deleteExam),
+            ).toBeEnabled();
+        });
+    });
+
+    test("M an exam excluded from deletion can not be deleted", async ({
+        exam,
+    }) => {
+        const excluded = EXAMS.find(
+            (e) => "excludeFromDeletion" in e && e.excludeFromDeletion,
+        );
+        if (!excluded) {
+            throw new Error(
+                "the mock data needs an exam excluded from deletion",
+            );
+        }
+
+        await test.step("open an exam excluded from deletion", async () => {
+            await exam.goto(excluded.id);
+        });
+
+        await test.step("the delete action is disabled", async () => {
+            await expect(
+                exam.sidePanelAction(ACTIONS.deleteExam),
+            ).toBeDisabled();
         });
     });
 });

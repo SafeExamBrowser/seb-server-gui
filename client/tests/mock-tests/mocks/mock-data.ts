@@ -729,22 +729,30 @@ export const UPCOMING_EXAM = {
     lmsSetupId: LMS_SETUPS[0].id,
     quiz_start_url: "https://lms.example.org/quiz/e2e-getall-exam-01",
     examTemplateId: Number(EXAM_TEMPLATE_NAMES[0].modelId),
+    supporter: [SUPERVISORS[0].modelId],
+    additionalAttributes: {},
+};
+
+// no assessment tool, so the exam detail page treats it as an exam with URL (6.4)
+export const URL_EXAM = {
+    id: 9202,
+    institutionId: 11,
+    quizName: "e2e-getall-exam-02",
+    quizStartTime: "2026-01-11T08:00:00.000Z",
+    quizEndTime: "2026-01-11T10:00:00.000Z",
+    type: "MANAGED",
+    status: "TEST_RUN",
+    excludeFromDeletion: false,
+    quiz_start_url: "https://example.org/e2e-getall-exam-02",
+    quiz_description: "",
+    examTemplateId: Number(EXAM_TEMPLATE_NAMES[0].modelId),
     supporter: [],
     additionalAttributes: {},
 };
 
 export const EXAMS = [
     UPCOMING_EXAM,
-    {
-        id: 9202,
-        institutionId: 11,
-        quizName: "e2e-getall-exam-02",
-        quizStartTime: "2026-01-11T08:00:00.000Z",
-        quizEndTime: "2026-01-11T10:00:00.000Z",
-        type: "MANAGED",
-        status: "TEST_RUN",
-        excludeFromDeletion: false,
-    },
+    URL_EXAM,
     {
         id: 9203,
         institutionId: 11,

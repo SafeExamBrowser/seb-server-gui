@@ -98,6 +98,14 @@ export class ExamModel extends DetailPageModel {
         return dialog;
     }
 
+    // the pencil buttons (BoxActionButton) are only disabled by style: they have neither
+    // a disabled attribute nor aria-disabled, so toBeDisabled() can not see it
+    async expectEditButtonDisabled(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toHaveClass(/v-icon-btn--disabled/);
+    }
+
     async saveEditDialog(dialog: Locator) {
         await dialog
             .getByRole("button", { name: en.general.saveButton })
@@ -117,6 +125,85 @@ export class ExamModel extends DetailPageModel {
         await typeSelect.click({ trial: true });
         await selectVuetifyOptionByName(this.page, typeSelect, typeLabel);
         await this.saveEditDialog(dialog);
+    }
+
+    // name and url can only be edited on an exam with URL
+    async changeNameAndUrl(name: string, url: string) {
+        const dialog = await this.openEditDialog(
+            en.examDetail.boxes.basicSettings.title,
+        );
+        await dialog.getByLabel(en.examDetail.info.name).fill(name);
+        await dialog.getByLabel(en.examDetail.info.url).fill(url);
+        await this.saveEditDialog(dialog);
+    }
+
+    // clicks the given supervisors in the "available" list of the picker
+    async addSupervisors(usernames: string[]) {
+        const dialog = await this.openEditDialog(en.boxSupervisors.dialogTitle);
+        for (const username of usernames) {
+            await dialog
+                .getByRole("button")
+                .filter({ hasText: username })
+                .first()
+                .click();
+        }
+        await this.saveEditDialog(dialog);
+    }
+
+    //------------client groups-------------
+    async addIPRangeGroup(group: {
+        name: string;
+        ipRangeStart: string;
+        ipRangeEnd: string;
+    }) {
+        await this.crudTable(en.clientGroups.entityNamePlural)
+            .getByRole("button", { name: en.clientGroups.addDialogTitle })
+            .click();
+        const dialog = this.page.getByRole("dialog", {
+            name: en.clientGroups.addDialogTitle,
+        });
+        await dialog
+            .getByLabel(en.clientGroups.fields.name.label)
+            .fill(group.name);
+        const typeSelect = dialog
+            .locator(".v-select")
+            .filter({ hasText: en.clientGroups.fields.type.label });
+        // the helper clicks with force; wait until the dialog stopped animating
+        await typeSelect.click({ trial: true });
+        await selectVuetifyOptionByName(
+            this.page,
+            typeSelect,
+            en.clientGroups.fields.type.types.IP_V4_RANGE,
+        );
+        await dialog
+            .getByLabel(en.clientGroups.fields.ipRangeStart.label)
+            .fill(group.ipRangeStart);
+        await dialog
+            .getByLabel(en.clientGroups.fields.ipRangeEnd.label)
+            .fill(group.ipRangeEnd);
+        await dialog
+            .getByRole("button", { name: en.general.createButton })
+            .click();
+        await expect(dialog).toBeHidden();
+    }
+
+    async deleteClientGroup(name: string) {
+        await this.tableRow(
+            this.crudTable(en.clientGroups.entityNamePlural),
+            name,
+        )
+            .getByRole("button", { name: en.general.deleteButton })
+            .click();
+        const dialog = this.page.getByRole("dialog", {
+            name: en.clientGroups.deleteDialog.title,
+        });
+        await dialog
+            .getByRole("button", {
+                name: en.clientGroups.deleteDialog.action,
+                exact: true,
+            })
+            .click();
+        await expect(dialog).toBeHidden();
     }
 
     async setBrowserExamKeys(keys: string) {

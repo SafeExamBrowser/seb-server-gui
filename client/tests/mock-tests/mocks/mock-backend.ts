@@ -639,9 +639,19 @@ export async function installMockBackend(page: Page, browser: string) {
                 ),
             );
         }
-        // the detail page saves the whole exam
+        // the detail page saves the whole exam; like the backend, the url and description
+        // of an exam with URL arrive in additionalAttributes and come back at top level
         if (request.method() === "PUT") {
-            const updated = request.postDataJSON();
+            const sent = request.postDataJSON();
+            const updated = {
+                ...sent,
+                quiz_start_url:
+                    sent.additionalAttributes?.quiz_start_url ??
+                    sent.quiz_start_url,
+                quiz_description:
+                    sent.additionalAttributes?.quiz_description ??
+                    sent.quiz_description,
+            };
             examChanges.set(Number(updated.id), updated);
             return json(route, updated);
         }
@@ -729,6 +739,51 @@ export async function installMockBackend(page: Page, browser: string) {
             return json(route, {}, 404);
         }
         return json(route, exam);
+    });
+
+    // client groups of the exams, added and deleted on the exam detail page (6.4);
+    // the monitored exams have their own groups in monitoring-mock-backend.ts
+    const clientGroups: Row[] = [];
+    let nextClientGroupId = 9950;
+
+    await page.route(/\/api\/client-group(?:$|\?)/, (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (request.method() === "GET") {
+            const examId = Number(url.searchParams.get("examId"));
+            const content = clientGroups.filter((g) => g.examId === examId);
+            return json(route, {
+                number_of_pages: 1,
+                page_number: 1,
+                page_size: content.length,
+                content,
+            });
+        }
+        if (request.method() !== "POST") {
+            return route.fallback();
+        }
+        // posted form-urlencoded (apiService.postRequest)
+        const body = new URLSearchParams(request.postData() ?? "");
+        const created: Row = {
+            ...Object.fromEntries(body),
+            id: nextClientGroupId++,
+            examId: Number(body.get("examId")),
+            isSPSGroup: body.get("isSPSGroup") === "true",
+        };
+        clientGroups.push(created);
+        return json(route, created);
+    });
+
+    await page.route(/\/api\/client-group\/\d+(?:$|\?)/, (route) => {
+        if (route.request().method() !== "DELETE") {
+            return route.fallback();
+        }
+        const id = examIdOf(route.request().url());
+        const index = clientGroups.findIndex((g) => g.id === id);
+        if (index >= 0) {
+            clientGroups.splice(index, 1);
+        }
+        return json(route, {});
     });
 
     // the exams offered as "Consecutive Exam" in the basic settings dialog
