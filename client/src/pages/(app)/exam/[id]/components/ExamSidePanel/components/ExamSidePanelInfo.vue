@@ -10,6 +10,7 @@
             :color="statusColor"
             size="small"
             variant="tonal"
+            data-testid="exam-side-panel-status"
         >
             {{ statusLabel }}
         </v-chip>
@@ -24,7 +25,10 @@
         >
             {{ $t("examDetail.sidePanel.createdWithTemplate") }}
         </span>
-        <span class="text-primary font-weight-medium text-decoration-none">
+        <span
+            class="text-primary font-weight-medium text-decoration-none"
+            data-testid="exam-side-panel-template"
+        >
             {{ examTemplateName }}
         </span>
     </div>

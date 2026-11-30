@@ -717,17 +717,25 @@ export function userAccountRows(browser: string) {
 // specs (no upstream Flyway seed to mirror here: exam/monitoring/analyze/
 // archive have no dedicated *ListConfig.ts and instead hit `/exam` and
 // `/monitoring` directly, see examService.ts / monitoringService.ts).
+// an up-coming exam, also opened on the exam detail page (6.3)
+export const UPCOMING_EXAM = {
+    id: 9201,
+    institutionId: 11,
+    quizName: "e2e-getall-exam-01",
+    quizStartTime: "2026-01-10T08:00:00.000Z",
+    quizEndTime: "2026-01-10T10:00:00.000Z",
+    type: "BYOD",
+    status: "UP_COMING",
+    excludeFromDeletion: false,
+    lmsSetupId: LMS_SETUPS[0].id,
+    quiz_start_url: "https://lms.example.org/quiz/e2e-getall-exam-01",
+    examTemplateId: Number(EXAM_TEMPLATE_NAMES[0].modelId),
+    supporter: [],
+    additionalAttributes: {},
+};
+
 export const EXAMS = [
-    {
-        id: 9201,
-        institutionId: 11,
-        quizName: "e2e-getall-exam-01",
-        quizStartTime: "2026-01-10T08:00:00.000Z",
-        quizEndTime: "2026-01-10T10:00:00.000Z",
-        type: "BYOD",
-        status: "UP_COMING",
-        excludeFromDeletion: false,
-    },
+    UPCOMING_EXAM,
     {
         id: 9202,
         institutionId: 11,

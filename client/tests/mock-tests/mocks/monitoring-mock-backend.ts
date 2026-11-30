@@ -157,12 +157,21 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
                 number_of_pages: 1,
                 page_number: 1,
                 page_size: MONITORING_CLIENT_GROUPS.length,
-                content: MONITORING_CLIENT_GROUPS.map(({ id, name, type }) => ({
-                    id,
-                    examId,
-                    name,
-                    type,
-                })),
+                content: MONITORING_CLIENT_GROUPS.map(
+                    ({ id, name, type, typeValue }) => {
+                        // the exam detail page drops IP range groups without their range
+                        const [ipRangeStart, ipRangeEnd] =
+                            typeValue.split(" - ");
+                        return {
+                            id,
+                            examId,
+                            name,
+                            type,
+                            ipRangeStart,
+                            ipRangeEnd,
+                        };
+                    },
+                ),
             });
         }),
     );

@@ -40,6 +40,22 @@ export class DetailPageModel extends BasicPageModel {
             .filter({ hasText: text });
     }
 
+    // the crud tables (indicators, groups) render their title inside the table
+    crudTable(title: string) {
+        return this.page
+            .locator(".v-data-table")
+            .filter({ has: this.page.getByRole("heading", { name: title }) });
+    }
+
+    async expectClientGroupRowVisible(name: string, type: string) {
+        const row = this.tableRow(
+            this.crudTable(en.clientGroups.entityNamePlural),
+            name,
+        );
+        await expect(row).toBeVisible();
+        await expect(row).toContainText(type);
+    }
+
     async expectSupervisorRowVisible(username: string, fullName: string) {
         const row = this.tableRow(this.box(en.boxSupervisors.title), username);
         await expect(row).toBeVisible();

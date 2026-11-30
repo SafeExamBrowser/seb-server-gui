@@ -375,6 +375,18 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
+        /\/api\/lms-setup\/\d+(?:$|\?)/,
+        getOnly((route, url) => {
+            const id = Number(url.pathname.split("/").pop());
+            const setup = LMS_SETUPS.find((candidate) => candidate.id === id);
+            if (!setup) {
+                return json(route, {}, 404);
+            }
+            return json(route, setup);
+        }),
+    );
+
+    await page.route(
         /\/api\/lms-setup\/active(?:$|\?)/,
         getOnly((route, url) =>
             json(
@@ -504,15 +516,39 @@ export async function installMockBackend(page: Page, browser: string) {
     // the exam imported by the create wizard, so the list and its detail page show what was imported
     let createdExam: Row | undefined;
 
+    // changed on the exam detail page (6.3), so the next read shows the change
+    const examChanges = new Map<number, Row>();
+    const deletedExamIds = new Set<number>();
+    const sebLockedExamIds = new Set<number>();
+    const browserExamKeys = new Map<number, string[]>();
+
+    const currentExams = (): Row[] =>
+        (createdExam ? [...EXAMS, createdExam] : EXAMS)
+            .filter((exam) => !deletedExamIds.has(Number(exam.id)))
+            .map((exam) => ({ ...exam, ...examChanges.get(Number(exam.id)) }));
+    const currentExam = (id: number) =>
+        currentExams().find((exam) => Number(exam.id) === id);
+    const examIdOf = (url: string) =>
+        Number(/\/(\d+)(?:\/|$|\?)/.exec(url)?.[1]);
+
     await page.route(/\/api\/exam(?:$|\?)/, (route) => {
         const request = route.request();
 
         if (request.method() === "GET") {
-            const exams = createdExam ? [...EXAMS, createdExam] : EXAMS;
             return json(
                 route,
-                pagedSpecificEnvelope(exams, new URL(request.url()), "exam"),
+                pagedSpecificEnvelope(
+                    currentExams(),
+                    new URL(request.url()),
+                    "exam",
+                ),
             );
+        }
+        // the detail page saves the whole exam
+        if (request.method() === "PUT") {
+            const updated = request.postDataJSON();
+            examChanges.set(Number(updated.id), updated);
+            return json(route, updated);
         }
         if (request.method() !== "POST") {
             return route.fallback();
@@ -568,19 +604,101 @@ export async function installMockBackend(page: Page, browser: string) {
         return json(route, createdExam);
     });
 
+    await page.route(/\/api\/exam\/(\d+)(?:$|\?)/, (route) => {
+        const request = route.request();
+        const id = examIdOf(request.url());
+        if (request.method() === "DELETE") {
+            deletedExamIds.add(id);
+            return json(route, {});
+        }
+        if (request.method() !== "GET") {
+            return route.fallback();
+        }
+        const exam = currentExam(id);
+        if (!exam) {
+            return json(route, {}, 404);
+        }
+        return json(route, exam);
+    });
+
+    // the exams offered as "Consecutive Exam" in the basic settings dialog
     await page.route(
-        /\/api\/exam\/(\d+)(?:$|\?)/,
-        getOnly((route, url) => {
-            const id = Number(url.pathname.split("/").pop());
-            if (createdExam && id === CREATED_EXAM_ID) {
-                return json(route, createdExam);
-            }
-            const exam = EXAMS.find((candidate) => candidate.id === id);
-            if (!exam) {
-                return json(route, {}, 404);
-            }
-            return json(route, exam);
-        }),
+        /\/api\/exam\/\d+\/followup(?:$|\?)/,
+        getOnly((route) => json(route, [])),
+    );
+
+    await page.route(
+        /\/api\/exam\/\d+\/check-seb-restriction(?:$|\?)/,
+        getOnly((route, url) =>
+            json(route, sebLockedExamIds.has(examIdOf(url.pathname))),
+        ),
+    );
+
+    // GET reads the SEB keys, POST saves them, PUT / DELETE apply / release the SEB lock
+    await page.route(/\/api\/exam\/\d+\/seb-restriction(?:$|\?)/, (route) => {
+        const request = route.request();
+        const id = examIdOf(request.url());
+        if (request.method() === "GET") {
+            return json(route, {
+                id,
+                configKeys: [`config-key-${id}`],
+                browserExamKeys: browserExamKeys.get(id) ?? [
+                    `browser-exam-key-${id}`,
+                ],
+                additionalProperties: {},
+            });
+        }
+        if (request.method() === "POST") {
+            browserExamKeys.set(id, request.postDataJSON().browserExamKeys);
+        }
+        if (request.method() === "PUT") {
+            sebLockedExamIds.add(id);
+        }
+        if (request.method() === "DELETE") {
+            sebLockedExamIds.delete(id);
+        }
+        return json(route, currentExam(id) ?? {});
+    });
+
+    // calling it again while the test run is active disables it (see useTestRunAction)
+    await page.route(/\/api\/monitoring\/testrun\/\d+(?:$|\?)/, (route) => {
+        if (route.request().method() !== "POST") {
+            return route.fallback();
+        }
+        const id = examIdOf(route.request().url());
+        const exam = currentExam(id);
+        if (!exam) {
+            return json(route, {}, 404);
+        }
+        const status = exam.status === "TEST_RUN" ? "UP_COMING" : "TEST_RUN";
+        examChanges.set(id, { ...examChanges.get(id), status });
+        return json(route, { ...exam, status });
+    });
+
+    // --- exam connection download (6.3 exam detail) -------------------------------
+    await page.route(
+        /\/api\/client_configuration\/active(?:$|\?)/,
+        getOnly((route, url) =>
+            json(
+                route,
+                pagedEnvelope(
+                    CLIENT_CONFIGURATIONS.filter((c) => c.active),
+                    url,
+                    ["name"],
+                ),
+            ),
+        ),
+    );
+
+    await page.route(
+        /\/api\/client_configuration\/download\/\d+(?:$|\?)/,
+        getOnly((route) =>
+            route.fulfill({
+                status: 200,
+                contentType: "application/octet-stream",
+                body: "mocked seb connection configuration",
+            }),
+        ),
     );
 
     // --- monitoring (07-monitoring) ---------------------------------------------

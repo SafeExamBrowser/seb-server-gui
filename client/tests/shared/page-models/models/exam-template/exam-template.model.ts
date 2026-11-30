@@ -114,15 +114,6 @@ export class ExamTemplateModel extends DetailPageModel {
         }
     }
 
-    async expectClientGroupRowVisible(name: string, type: string) {
-        const row = this.tableRow(
-            this.crudTable(en.clientGroups.entityNamePlural),
-            name,
-        );
-        await expect(row).toBeVisible();
-        await expect(row).toContainText(type);
-    }
-
     //---------client groups---------
     async expectClientGroupRowCount(count: number) {
         await expect(
@@ -135,14 +126,6 @@ export class ExamTemplateModel extends DetailPageModel {
     //---------connection configuration---------
     async expectConnectionConfiguration(name: string) {
         await expect(this.page.getByText(name)).toBeVisible();
-    }
-
-    //---------------basic ui elements------
-    // the crud tables (indicators, groups) render their title inside the table
-    crudTable(title: string) {
-        return this.page
-            .locator(".v-data-table")
-            .filter({ has: this.page.getByRole("heading", { name: title }) });
     }
 
     async clickBreadCrumb(label: string) {
