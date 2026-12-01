@@ -745,20 +745,26 @@ export const zEntityProcessingReport = z.object({
     ])
 });
 
+/**
+ * A student session: a SEB client connection on SEB Server or a session on the screen proctoring service.
+ */
 export const zSessionInfo = z.object({
-    uuid: z.string().optional(),
-    clientName: z.string().optional(),
+    uuid: z.string(),
+    clientName: z.string(),
     clientIp: z.string().optional(),
     clientMachineName: z.string().optional(),
     clientOsName: z.string().optional(),
     clientVersion: z.string().optional(),
-    creationTime: z.int().optional(),
+    creationTime: z.int(),
     terminationTime: z.int().optional(),
     error: z.string().optional()
 });
 
+/**
+ * A session on the screen proctoring service, with the exam it belongs to.
+ */
 export const zSessionDeletionInfo = z.object({
-    session: zSessionInfo.optional(),
+    session: zSessionInfo,
     groupName: z.string().optional(),
     examName: z.string().optional(),
     examUUID: z.string().optional(),
@@ -766,11 +772,14 @@ export const zSessionDeletionInfo = z.object({
     numberOfScreenshots: z.int().optional()
 });
 
+/**
+ * The sessions matching a search name: the ones a deletion would delete, or, as the result of a deletion, the ones it deleted.
+ */
 export const zSessionDeletionReport = z.object({
-    searchName: z.string().optional(),
+    searchName: z.string(),
     deleteDueTime: z.int().optional(),
-    sebServerDeletions: z.array(zSessionInfo).optional(),
-    spsDeletions: z.array(zSessionDeletionInfo).optional()
+    sebServerDeletions: z.array(zSessionInfo),
+    spsDeletions: z.array(zSessionDeletionInfo)
 });
 
 export const zGroupInfo = z.object({
@@ -1318,9 +1327,9 @@ export const zClientMonitoringDataView = z.object({
         'CLOSED',
         'DISABLED'
     ]).optional(),
-    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     lat: z.int().optional(),
     iv: z.record(z.string(), z.string()).optional(),
+    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     id: z.int().optional()
 });
 

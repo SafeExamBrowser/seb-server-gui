@@ -641,31 +641,73 @@ export type EntityProcessingReport = {
     bulkActionType: 'HARD_DELETE' | 'DEACTIVATE' | 'ACTIVATE';
 };
 
+/**
+ * A session on the screen proctoring service, with the exam it belongs to.
+ */
 export type SessionDeletionInfo = {
-    session?: SessionInfo;
+    /**
+     * The screen proctoring session.
+     */
+    session: SessionInfo;
     groupName?: string;
+    /**
+     * Name of the exam the session belongs to; absent if the screen proctoring service does not know the exam.
+     */
     examName?: string;
     examUUID?: string;
     institutionId?: number;
+    /**
+     * Number of screenshots of the session; absent if they could not be counted.
+     */
     numberOfScreenshots?: number;
 };
 
+/**
+ * The sessions matching a search name: the ones a deletion would delete, or, as the result of a deletion, the ones it deleted.
+ */
 export type SessionDeletionReport = {
-    searchName?: string;
+    /**
+     * Search name the report was made for.
+     */
+    searchName: string;
+    /**
+     * Only sessions older than this time are included; unix timestamp in milliseconds.
+     */
     deleteDueTime?: number;
-    sebServerDeletions?: Array<SessionInfo>;
-    spsDeletions?: Array<SessionDeletionInfo>;
+    /**
+     * SEB client connections on SEB Server.
+     */
+    sebServerDeletions: Array<SessionInfo>;
+    /**
+     * Sessions on the screen proctoring service.
+     */
+    spsDeletions: Array<SessionDeletionInfo>;
 };
 
+/**
+ * A student session: a SEB client connection on SEB Server or a session on the screen proctoring service.
+ */
 export type SessionInfo = {
-    uuid?: string;
-    clientName?: string;
+    /**
+     * Session identifier: the connection token on SEB Server, the session UUID on the screen proctoring service.
+     */
+    uuid: string;
+    /**
+     * Session name, usually the student's username. The search name is matched against it.
+     */
+    clientName: string;
     clientIp?: string;
     clientMachineName?: string;
     clientOsName?: string;
     clientVersion?: string;
-    creationTime?: number;
+    /**
+     * Creation time of the session; unix timestamp in milliseconds.
+     */
+    creationTime: number;
     terminationTime?: number;
+    /**
+     * Why the session could not be deleted; only set in the result of a deletion.
+     */
     error?: string;
 };
 
@@ -1339,11 +1381,11 @@ export type ClientMonitoringDataView = {
     grantDenied?: boolean;
     sebversionDenied?: boolean;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
-    nf?: number;
     lat?: number;
     iv?: {
         [key: string]: string;
     };
+    nf?: number;
     id?: number;
 };
 
@@ -7650,7 +7692,13 @@ export type GetDeletionReportData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * Session name to search for, usually a student's username. Matches every session whose name contains it (SQL LIKE '%searchName%').
+         */
         searchName: string;
+        /**
+         * Only include sessions older than this time; unix timestamp in milliseconds, aligned to the day in the user's time zone. Omit to include sessions of any age.
+         */
         deleteDueTime?: number;
     };
     url: '/admin-api/v1/session-delete';
@@ -7698,8 +7746,17 @@ export type DeleteSessionsData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * Session name to search for, usually a student's username. Matches every session whose name contains it (SQL LIKE '%searchName%').
+         */
         searchName: string;
+        /**
+         * Only include sessions older than this time; unix timestamp in milliseconds, aligned to the day in the user's time zone. Omit to include sessions of any age.
+         */
         deleteDueTime?: number;
+        /**
+         * Sessions to keep, given by the uuid they have in the deletion report (connection token or screen proctoring session UUID). Repeat the parameter for several sessions.
+         */
         excludes?: Array<string>;
     };
     url: '/admin-api/v1/session-delete';

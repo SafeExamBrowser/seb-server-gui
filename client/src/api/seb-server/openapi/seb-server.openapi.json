@@ -18,6 +18,10 @@
             "description": "Exam template administration endpoints."
         },
         {
+            "name": "SessionDeletion",
+            "description": "Deletion of all session data of a student, on SEB Server and on the screen proctoring service."
+        },
+        {
             "name": "ScheduledDelete",
             "description": "Scheduled exam deletion administration endpoints."
         },
@@ -6088,18 +6092,21 @@
         },
         "/admin-api/v1/session-delete": {
             "get": {
-                "tags": ["session-deletion-controller"],
+                "tags": ["SessionDeletion"],
+                "summary": "Reports which sessions a deletion for the given search name would delete, without deleting anything.",
                 "operationId": "getDeletionReport",
                 "parameters": [
                     {
                         "name": "searchName",
                         "in": "query",
+                        "description": "Session name to search for, usually a student's username. Matches every session whose name contains it (SQL LIKE '%searchName%').",
                         "required": true,
                         "schema": { "type": "string" }
                     },
                     {
                         "name": "deleteDueTime",
                         "in": "query",
+                        "description": "Only include sessions older than this time; unix timestamp in milliseconds, aligned to the day in the user's time zone. Omit to include sessions of any age.",
                         "required": false,
                         "schema": { "type": "integer" }
                     }
@@ -6137,24 +6144,29 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["session-deletion-controller"],
+                "tags": ["SessionDeletion"],
+                "summary": "Immediately deletes all sessions matching the given search name and reports what was deleted.",
+                "description": "Sessions that could not be deleted are still listed, with the cause in their error field.",
                 "operationId": "deleteSessions",
                 "parameters": [
                     {
                         "name": "searchName",
                         "in": "query",
+                        "description": "Session name to search for, usually a student's username. Matches every session whose name contains it (SQL LIKE '%searchName%').",
                         "required": true,
                         "schema": { "type": "string" }
                     },
                     {
                         "name": "deleteDueTime",
                         "in": "query",
+                        "description": "Only include sessions older than this time; unix timestamp in milliseconds, aligned to the day in the user's time zone. Omit to include sessions of any age.",
                         "required": false,
                         "schema": { "type": "integer" }
                     },
                     {
                         "name": "excludes",
                         "in": "query",
+                        "description": "Sessions to keep, given by the uuid they have in the deletion report (connection token or screen proctoring session UUID). Repeat the parameter for several sessions.",
                         "required": false,
                         "schema": {
                             "type": "array",
@@ -20544,45 +20556,80 @@
             },
             "SessionDeletionInfo": {
                 "type": "object",
+                "description": "A session on the screen proctoring service, with the exam it belongs to.",
                 "properties": {
-                    "session": { "$ref": "#/components/schemas/SessionInfo" },
+                    "session": {
+                        "$ref": "#/components/schemas/SessionInfo",
+                        "description": "The screen proctoring session."
+                    },
                     "groupName": { "type": "string" },
-                    "examName": { "type": "string" },
+                    "examName": {
+                        "type": "string",
+                        "description": "Name of the exam the session belongs to; absent if the screen proctoring service does not know the exam."
+                    },
                     "examUUID": { "type": "string" },
                     "institutionId": { "type": "integer" },
-                    "numberOfScreenshots": { "type": "integer" }
-                }
+                    "numberOfScreenshots": {
+                        "type": "integer",
+                        "description": "Number of screenshots of the session; absent if they could not be counted."
+                    }
+                },
+                "required": ["session"]
             },
             "SessionDeletionReport": {
                 "type": "object",
+                "description": "The sessions matching a search name: the ones a deletion would delete, or, as the result of a deletion, the ones it deleted.",
                 "properties": {
-                    "searchName": { "type": "string" },
-                    "deleteDueTime": { "type": "integer" },
+                    "searchName": {
+                        "type": "string",
+                        "description": "Search name the report was made for."
+                    },
+                    "deleteDueTime": {
+                        "type": "integer",
+                        "description": "Only sessions older than this time are included; unix timestamp in milliseconds."
+                    },
                     "sebServerDeletions": {
                         "type": "array",
+                        "description": "SEB client connections on SEB Server.",
                         "items": { "$ref": "#/components/schemas/SessionInfo" }
                     },
                     "spsDeletions": {
                         "type": "array",
+                        "description": "Sessions on the screen proctoring service.",
                         "items": {
                             "$ref": "#/components/schemas/SessionDeletionInfo"
                         }
                     }
-                }
+                },
+                "required": ["searchName", "sebServerDeletions", "spsDeletions"]
             },
             "SessionInfo": {
                 "type": "object",
+                "description": "A student session: a SEB client connection on SEB Server or a session on the screen proctoring service.",
                 "properties": {
-                    "uuid": { "type": "string" },
-                    "clientName": { "type": "string" },
+                    "uuid": {
+                        "type": "string",
+                        "description": "Session identifier: the connection token on SEB Server, the session UUID on the screen proctoring service."
+                    },
+                    "clientName": {
+                        "type": "string",
+                        "description": "Session name, usually the student's username. The search name is matched against it."
+                    },
                     "clientIp": { "type": "string" },
                     "clientMachineName": { "type": "string" },
                     "clientOsName": { "type": "string" },
                     "clientVersion": { "type": "string" },
-                    "creationTime": { "type": "integer" },
+                    "creationTime": {
+                        "type": "integer",
+                        "description": "Creation time of the session; unix timestamp in milliseconds."
+                    },
                     "terminationTime": { "type": "integer" },
-                    "error": { "type": "string" }
-                }
+                    "error": {
+                        "type": "string",
+                        "description": "Why the session could not be deleted; only set in the result of a deletion."
+                    }
+                },
+                "required": ["clientName", "creationTime", "uuid"]
             },
             "GroupInfo": {
                 "type": "object",
@@ -21786,12 +21833,12 @@
                             "DISABLED"
                         ]
                     },
-                    "nf": { "type": "integer", "format": "int32" },
                     "lat": { "type": "integer" },
                     "iv": {
                         "type": "object",
                         "additionalProperties": { "type": "string" }
                     },
+                    "nf": { "type": "integer", "format": "int32" },
                     "id": { "type": "integer" }
                 }
             },

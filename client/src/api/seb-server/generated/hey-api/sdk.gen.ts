@@ -1990,6 +1990,9 @@ export const logUserAccountLogout = <ThrowOnError extends boolean = true>(option
     ...options
 });
 
+/**
+ * Reports which sessions a deletion for the given search name would delete, without deleting anything.
+ */
 export const getDeletionReport = <ThrowOnError extends boolean = true>(options: Options<GetDeletionReportData, ThrowOnError>): RequestResult<GetDeletionReportResponses, GetDeletionReportErrors, ThrowOnError> => (options.client ?? client).get<GetDeletionReportResponses, GetDeletionReportErrors, ThrowOnError>({
     responseType: 'json',
     security: [{
@@ -2001,6 +2004,11 @@ export const getDeletionReport = <ThrowOnError extends boolean = true>(options: 
     ...options
 });
 
+/**
+ * Immediately deletes all sessions matching the given search name and reports what was deleted.
+ *
+ * Sessions that could not be deleted are still listed, with the cause in their error field.
+ */
 export const deleteSessions = <ThrowOnError extends boolean = true>(options: Options<DeleteSessionsData, ThrowOnError>): RequestResult<DeleteSessionsResponses, DeleteSessionsErrors, ThrowOnError> => (options.client ?? client).post<DeleteSessionsResponses, DeleteSessionsErrors, ThrowOnError>({
     responseType: 'json',
     security: [{

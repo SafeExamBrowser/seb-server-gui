@@ -2605,8 +2605,11 @@ export const logUserAccountLogoutMutation = (options?: Partial<Options<LogUserAc
     return mutationOptions;
 };
 
-export const getDeletionReportQueryKey = (options: Options<GetDeletionReportData>) => createQueryKey('getDeletionReport', options, false, ['session-deletion-controller']);
+export const getDeletionReportQueryKey = (options: Options<GetDeletionReportData>) => createQueryKey('getDeletionReport', options, false, ['SessionDeletion']);
 
+/**
+ * Reports which sessions a deletion for the given search name would delete, without deleting anything.
+ */
 export const getDeletionReportOptions = (options: Options<GetDeletionReportData>) => queryOptions<GetDeletionReportResponse, AxiosError<GetDeletionReportError>, GetDeletionReportResponse, ReturnType<typeof getDeletionReportQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await getDeletionReport({
@@ -2620,10 +2623,21 @@ export const getDeletionReportOptions = (options: Options<GetDeletionReportData>
     queryKey: getDeletionReportQueryKey(options)
 });
 
+/**
+ * Reports which sessions a deletion for the given search name would delete, without deleting anything.
+ */
 export const getDeletionReportGetQueryData = (queryClient: QueryClient, options: Options<GetDeletionReportData>) => queryClient.getQueryData<GetDeletionReportResponse>(getDeletionReportOptions(options).queryKey);
 
+/**
+ * Reports which sessions a deletion for the given search name would delete, without deleting anything.
+ */
 export const getDeletionReportSetQueryData = (queryClient: QueryClient, options: Options<GetDeletionReportData>, updater: GetDeletionReportResponse | undefined | ((old: GetDeletionReportResponse | undefined) => GetDeletionReportResponse | undefined)) => queryClient.setQueryData(getDeletionReportOptions(options).queryKey, updater);
 
+/**
+ * Immediately deletes all sessions matching the given search name and reports what was deleted.
+ *
+ * Sessions that could not be deleted are still listed, with the cause in their error field.
+ */
 export const deleteSessionsMutation = (options?: Partial<Options<DeleteSessionsData>>): UseMutationOptions<DeleteSessionsResponse, AxiosError<DeleteSessionsError>, Options<DeleteSessionsData>> => {
     const mutationOptions: UseMutationOptions<DeleteSessionsResponse, AxiosError<DeleteSessionsError>, Options<DeleteSessionsData>> = {
         mutationFn: async (fnOptions) => {
