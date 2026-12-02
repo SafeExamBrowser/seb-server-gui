@@ -153,7 +153,8 @@ starts_on_tags() {
 # A tag pushed by the release App starts every workflow of the tagged commit that listens to tag
 # pushes. The legacy ones rebuild from source and publish to the official image under the tag's
 # name, so each of them has to be disabled (Actions › the workflow › ⋯ › Disable workflow).
-# Deleting its file isn't enough: the tagged commit still has it.
+# Deleting its file isn't enough: the tagged commit still has it, and GitHub then calls the
+# workflow deleted (or forgets it) and won't disable it any more. Such a commit can't be released.
 check_tag_workflows() {
   local f state blocking=()
   for f in $(git ls-tree --name-only "$revision" .github/workflows/); do
@@ -167,7 +168,8 @@ check_tag_workflows() {
   done
   if ((${#blocking[@]})); then
     fail "The git tags would start ${blocking[*]}, which can publish to $(official_image)." \
-      "Disable it first: Actions › the workflow › ⋯ › Disable workflow."
+      "If it's active, disable it first: Actions › the workflow › ⋯ › Disable workflow. A deleted" \
+      "or unknown one can't be disabled: wait until $line-tested is a newer commit without it."
   fi
 }
 
