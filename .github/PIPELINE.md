@@ -3,36 +3,38 @@
 How images of the GUI are built, tested and released. In short: **pushes build, nights test,
 buttons publish.** Every push to `development` or a release line (`dev-x.y`) builds one image.
 Testing and releasing only add names to that image; it's never rebuilt, so what was tested is
-byte for byte what gets released.
+byte for byte what gets released. The one exception is **Build test image**: it builds any branch
+for a test server outside the pipeline, and nothing in the pipeline ever uses that image.
 
 The pipeline is being built in stages. Rows marked **placeholder** exist but wait for the
-servers; **legacy** is the old way: disabled, and deleted once the new one has released for real.
+servers. The old tag-driven workflows are deleted (see "Legacy").
 
 ## Workflows
 
-| File                                       | Runs on                               | Does                                                                                                                            |
-| ------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `workflows/pr.yml`                         | PRs into `development` and `dev-x.y`  | Required checks `client`, `server`, `e2e` (mocked suite)                                                                        |
-| `workflows/allowed-source.yml`             | every PR                              | Required check: which branch may be merged into which                                                                           |
-| `workflows/build.yml`                      | push to `development` and `dev-x.y`   | Scan, build, push `ghcr…:<branch>`; delete old untagged versions                                                                |
-| `workflows/nightly-e2e.yml`                | every night at 01:23 UTC, and by hand | One line after the other: test the newest image, ✓/✗ on its commit; if green, move `<branch>-tested` to it                      |
-| `workflows/release-latest.yml`             | button, run from a `dev-x.y`          | Give `dev-x.y-tested` a version `vX.Y.Z` (its own or the next free one), publish it, move `vX.Y-latest` there; git tag `vX.Y.Z` |
-| `workflows/release-stable.yml`             | button, run from a `dev-x.y`          | The same, but moves `vX.Y-stable` and `vX.Y-latest`; git tags `vX.Y.Z` and `vX.Y-stable`                                        |
-| `workflows/legacy-tag-build.yml`           | **legacy**: any tag push              | **Disabled.** Rebuilds from the tagged commit and pushes `sebadmin/seb-server-gui:<tag>` to Docker Hub                          |
-| `workflows/legacy-auto-testing-deploy.yml` | **legacy**: tag `auto-testing-deploy` | **Disabled.** Rebuilds `sebadmin/seb-server-gui-auto-testing`                                                                   |
+| File                           | Runs on                               | Does                                                                                                                                        |
+| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workflows/pr.yml`             | PRs into `development` and `dev-x.y`  | Required checks `client`, `server`, `e2e` (mocked suite)                                                                                    |
+| `workflows/allowed-source.yml` | every PR                              | Required check: which branch may be merged into which                                                                                       |
+| `workflows/build.yml`          | push to `development` and `dev-x.y`   | Scan, build, push `ghcr…:<branch>`; delete old untagged versions                                                                            |
+| `workflows/nightly-e2e.yml`    | every night at 01:23 UTC, and by hand | One line after the other: test the newest image, ✓/✗ on its commit; if green, move `<branch>-tested` to it                                  |
+| `workflows/release-latest.yml` | button, run from a `dev-x.y`          | Give `dev-x.y-tested` a version `vX.Y.Z` (its own or the next free one), publish it, move `vX.Y-latest` there; git tag `vX.Y.Z`             |
+| `workflows/release-stable.yml` | button, run from a `dev-x.y`          | The same, but moves `vX.Y-stable` and `vX.Y-latest`; git tags `vX.Y.Z` and `vX.Y-stable`                                                    |
+| `workflows/test-image.yml`     | button, any branch                    | Scan and build the branch typed in, push `sebadmin/seb-server-gui:dev-testing` (or the name typed in) to Docker Hub. No git tag, no version |
 
 ## Images
 
 Builds and tested builds are private, on ghcr. Releases are public, on Docker Hub, where the
-servers and the institutions running the GUI on Kubernetes pull them from.
+servers and the institutions running the GUI on Kubernetes pull them from. Test images are on
+Docker Hub too, so a test server outside the pipeline can pull them without a ghcr login.
 
-| Name                                   | Where                                             | Moved by                                                 | Used by                                                                        |
-| -------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `development`, `dev-x.y`               | `ghcr.io/safeexambrowser/seb-server-gui`, private | every push (`build.yml`)                                 | dev (playground), nightly e2e                                                  |
-| `development-tested`, `dev-x.y-tested` | `ghcr.io/safeexambrowser/seb-server-gui`, private | a green nightly e2e                                      | uat                                                                            |
-| `vX.Y.Z`                               | `docker.io/sebadmin/seb-server-gui`, public       | the button that gives the image its version; never moves | prod, institutions pinning a version                                           |
-| `vX.Y-stable`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release stable                                           | institutions following the newest stable release                               |
-| `vX.Y-latest`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release latest and Release stable                        | institutions following the newest release (uat may not have signed it off yet) |
+| Name                                   | Where                                             | Moved by                                                            | Used by                                                                        |
+| -------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `development`, `dev-x.y`               | `ghcr.io/safeexambrowser/seb-server-gui`, private | every push (`build.yml`)                                            | dev (playground), nightly e2e                                                  |
+| `development-tested`, `dev-x.y-tested` | `ghcr.io/safeexambrowser/seb-server-gui`, private | a green nightly e2e                                                 | uat                                                                            |
+| `vX.Y.Z`                               | `docker.io/sebadmin/seb-server-gui`, public       | the button that gives the image its version; never moves            | prod, institutions pinning a version                                           |
+| `vX.Y-stable`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release stable                                                      | institutions following the newest stable release                               |
+| `vX.Y-latest`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release latest and Release stable                                   | institutions following the newest release (uat may not have signed it off yet) |
+| `dev-testing` or a name typed in       | `docker.io/sebadmin/seb-server-gui`, public       | Build test image, rebuilt from source; each run overwrites the name | test servers outside the pipeline; not tested, not a release                   |
 
 There's deliberately no plain `latest`, so pulling without a tag never gets a test build.
 
@@ -103,8 +105,9 @@ API too.
   delete the old key there. Each run gets a token that ends with the job.
 - Unlike `GITHUB_TOKEN`'s, the App's tags start workflows: every workflow of the tagged commit
   that listens to tag pushes. The legacy ones would rebuild from source and publish under the
-  tag's name, so they're disabled (see "Legacy"), and the buttons refuse while any such workflow
-  is enabled.
+  tag's name, so the buttons refuse while any such workflow isn't disabled (see "Legacy").
+- Only the App may create, move or delete tags (ruleset `rulesets/tags.json`). A tag pushed by
+  hand is refused.
 
 Afterwards, as before: a PR `dev-x.y` → `main` as the archive (merge commit).
 
@@ -139,8 +142,8 @@ pull. For them nothing changes: the names stay the same, only what puts the imag
 - Agreed that every button press gives the image a version, so a version number alone no longer
   means stable (see "Releasing").
 - The secrets `DOCKERHUB_ADMIN_USERNAME` and `DOCKERHUB_ADMIN_TOKEN` still work and may push to
-  `sebadmin/seb-server-gui`. The old release path uses them: its last run is under Actions ›
-  "Legacy · any tag → Docker Hub".
+  `sebadmin/seb-server-gui`. Build test image uses them too, and so did the old release path:
+  its last run is under Actions › "Legacy · any tag → Docker Hub".
 - The legacy workflows are still disabled (Actions lists them as disabled), and the rehearsal's
   git tags were pushed by `seb-server-gui-release[bot]` (see "The release App").
 - uat has signed off the commit `dev-x.y-tested` is on. Note it for the commit field.
@@ -167,7 +170,27 @@ pull. For them nothing changes: the names stay the same, only what puts the imag
    tags `vX.Y.Z` and `vX.Y-stable` are on the commit. On hub.docker.com, `sebadmin/seb-server-gui`
    › Tags shows the three names with the same digest.
 8. A PR `dev-x.y` → `main` as the archive (merge commit).
-9. Then the legacy cleanup below.
+9. Then what's left of the legacy cleanup below.
+
+## Test images (any branch)
+
+For a test server outside the pipeline, e.g. to try a feature branch before it's merged: Actions ›
+**Build test image** › Run workflow, from `development`.
+
+- **Branch**: the branch to build, a feature branch too (a tag or a commit works as well).
+- **Name**: `dev-testing` by default. The image becomes `sebadmin/seb-server-gui:<name>` on
+  Docker Hub, and the next run with the same name overwrites it. Type another one (e.g.
+  `dev-<feature>`) to keep two side by side.
+
+It scans the branch like `build.yml`, builds it from source and pushes it. No git tag, no version:
+the nightly e2e and the release buttons never look at it, so it's neither tested nor a release.
+Like everything on Docker Hub it's public. The names of the release pipeline (`v…`, `latest`,
+`stable`, `development`, `dev-x.y`, `…-tested`) are refused, so a test build can't overwrite a
+release. The run's summary shows the branch, commit and digest; the label
+`org.opencontainers.image.revision` has the commit too.
+
+To refresh `sprint-testing` (still referenced by `seb-server-setup`), build `development` under
+that name.
 
 ## Scripts
 
@@ -176,6 +199,7 @@ pull. For them nothing changes: the names stay the same, only what puts the imag
 | `scripts/images.sh`        | The image names, in one place (sourced by the workflows and scripts)                   |
 | `scripts/nightly-e2e.sh`   | The nightly e2e, per line: pin, skip, test, report, move `-tested`                     |
 | `scripts/release.sh`       | The release buttons: pin, version, publish, git tags                                   |
+| `scripts/test-image.sh`    | Build test image: checks the name, refuses those of the release pipeline               |
 | `scripts/ghcr-cleanup.sh`  | Deletes old untagged ghcr versions, keeps the newest 20; tagged ones are never touched |
 | `scripts/e2e-on-server.sh` | **Placeholder**: deploy one image to the e2e server and run the full suite against it  |
 
@@ -193,28 +217,33 @@ Until `E2E_MODE=server`, the nightly e2e starts the image inside the GitHub runn
 mocked suite against it (commit status `e2e/image`). With the server it runs the full suite
 (commit status `e2e/full`).
 
-## Legacy: what gets deleted, and when
+## Legacy: what's left
 
-`legacy-tag-build.yml`, `legacy-auto-testing-deploy.yml` and `docker-build-push.yml` (the first
-one's old name, still in older commits) are disabled (Actions › the workflow › ⋯ › Disable
-workflow): they'd rebuild and publish on every tag the release App pushes. Never enable them
-again. A tag pushed by hand doesn't build anything any more either.
+The old way was tag-driven: every git tag rebuilt the image from the tagged commit and pushed it
+to Docker Hub under the tag's name. Its files are deleted; Build test image covers what it was
+still used for.
 
-The files are kept until the first release has gone through the Release stable button. Then:
+Older commits still have its workflow files, and a tag on such a commit would start them. Only
+`docker-build-push.yml` (the old name of `legacy-tag-build.yml`, in commits before 20 Nov 2026)
+is still disabled. Deleting the files on 2 Dec 2026 made GitHub call `legacy-tag-build.yml`
+deleted and forget `legacy-auto-testing-deploy.yml`; it won't disable either any more. Commits
+from 20 Nov to 2 Dec 2026 still have both. Two things keep them from running:
+
+- **Nobody can push a tag by hand** (ruleset `rulesets/tags.json`); only the release App can.
+- **The buttons refuse** to tag a commit with a workflow that listens to tag pushes and isn't
+  disabled. They only ever tag `dev-x.y-tested`, which moves forward, so this only matters until
+  it's a commit from after 2 Dec 2026.
+
+Never enable `docker-build-push.yml` again, and never switch the tag ruleset off for more than a
+quick fix by hand.
+
+Still to do, by hand:
 
 1. Tell whoever maintains `seb-server-setup`: it references the Docker Hub names `demo` and
-   `sprint-testing`, which nothing updates any more.
-2. Delete `workflows/legacy-tag-build.yml`, `workflows/legacy-auto-testing-deploy.yml` and
-   `legacy/`, on `development` and every `dev-x.y`. The workflows stay disabled: older commits
-   still have the files, and a tag on one of them would start them.
-3. Add a tag ruleset to `rulesets/`: version tags `vX.Y.Z` can't be moved or deleted
-   (`vX.Y-stable` still moves).
-4. Delete the unused secret `DOCKERHUB_PASSWORD`.
-5. Delete the git tag `vX.Y-latest` (`v3.0-latest`): nothing moves it any more. The Docker Hub
-   name `vX.Y-latest` stays; the buttons move it.
-6. Update this file.
-
-Don't push release tags by hand: the buttons make them.
+   `sprint-testing`, which nothing updates by itself any more (Build test image can, see above).
+2. Delete the unused secret `DOCKERHUB_PASSWORD`.
+3. `sebadmin/seb-server-gui-auto-testing` on Docker Hub isn't built any more (last in May 2026):
+   delete it once nobody pulls it.
 
 ## Rules for files in `.github/`
 

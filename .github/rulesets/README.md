@@ -18,6 +18,12 @@ gh api -X POST repos/$R/rulesets      --input .github/rulesets/<file>.json # cre
 
 All three: PR required, no force push, no deletion, conversations resolved, empty bypass list.
 
+`tags.json` covers every tag: only the release App `seb-server-gui-release` may create, move
+or delete one (the bypass, actor id 5933761). The release buttons push their tags with it. A tag
+pushed by hand is refused ("Cannot create ref due to creations being restricted"), so it can't
+start a workflow of an older commit (`PIPELINE.md` › Legacy). To move or delete a tag by hand
+anyway, set `enforcement` to `disabled` first and back to `active` afterwards.
+
 Why some settings are the way they are:
 
 - **0 required approvals** while only one dev is active (nobody can approve their own PR).
