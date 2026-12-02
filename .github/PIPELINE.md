@@ -7,7 +7,7 @@ byte for byte what gets released. The one exception is **Build test image**: it 
 for a test server outside the pipeline, and nothing in the pipeline ever uses that image.
 
 The pipeline is being built in stages. Rows marked **placeholder** exist but wait for the
-servers. The old tag-driven workflows are deleted and stay disabled (see "Legacy").
+servers. The old tag-driven workflows are deleted (see "Legacy").
 
 ## Workflows
 
@@ -105,8 +105,9 @@ API too.
   delete the old key there. Each run gets a token that ends with the job.
 - Unlike `GITHUB_TOKEN`'s, the App's tags start workflows: every workflow of the tagged commit
   that listens to tag pushes. The legacy ones would rebuild from source and publish under the
-  tag's name, so they're disabled (see "Legacy"), and the buttons refuse while any such workflow
-  is enabled.
+  tag's name, so the buttons refuse while any such workflow isn't disabled (see "Legacy").
+- Only the App may create, move or delete tags (ruleset `rulesets/tags.json`). A tag pushed by
+  hand is refused.
 
 Afterwards, as before: a PR `dev-x.y` → `main` as the archive (merge commit).
 
@@ -222,25 +223,27 @@ The old way was tag-driven: every git tag rebuilt the image from the tagged comm
 to Docker Hub under the tag's name. Its files are deleted; Build test image covers what it was
 still used for.
 
-Its workflows `legacy-tag-build.yml`, `legacy-auto-testing-deploy.yml` and `docker-build-push.yml`
-(the first one's old name) stay **disabled** (Actions › the workflow › ⋯ › Disable workflow).
-Never enable them again: older commits still have the files, and a tag on such a commit would
-start them, by hand or from the release buttons on a commit from before the deletion. The buttons
-refuse while any workflow of the tagged commit that listens to tag pushes is enabled.
+Older commits still have its workflow files, and a tag on such a commit would start them. Only
+`docker-build-push.yml` (the old name of `legacy-tag-build.yml`, in commits before 20 Nov 2026)
+is still disabled. Deleting the files on 2 Dec 2026 made GitHub call `legacy-tag-build.yml`
+deleted and forget `legacy-auto-testing-deploy.yml`; it won't disable either any more. Commits
+from 20 Nov to 2 Dec 2026 still have both. Two things keep them from running:
+
+- **Nobody can push a tag by hand** (ruleset `rulesets/tags.json`); only the release App can.
+- **The buttons refuse** to tag a commit with a workflow that listens to tag pushes and isn't
+  disabled. They only ever tag `dev-x.y-tested`, which moves forward, so this only matters until
+  it's a commit from after 2 Dec 2026.
+
+Never enable `docker-build-push.yml` again, and never switch the tag ruleset off for more than a
+quick fix by hand.
 
 Still to do, by hand:
 
 1. Tell whoever maintains `seb-server-setup`: it references the Docker Hub names `demo` and
    `sprint-testing`, which nothing updates by itself any more (Build test image can, see above).
-2. Add a tag ruleset to `rulesets/`: version tags `vX.Y.Z` can't be moved or deleted
-   (`vX.Y-stable` still moves).
-3. Delete the unused secret `DOCKERHUB_PASSWORD`.
-4. Delete the git tag `vX.Y-latest` (`v3.0-latest`): nothing moves it any more. The Docker Hub
-   name `vX.Y-latest` stays; the buttons move it.
-5. `sebadmin/seb-server-gui-auto-testing` on Docker Hub isn't built any more (last in May 2026):
+2. Delete the unused secret `DOCKERHUB_PASSWORD`.
+3. `sebadmin/seb-server-gui-auto-testing` on Docker Hub isn't built any more (last in May 2026):
    delete it once nobody pulls it.
-
-Don't push release tags by hand: the buttons make them.
 
 ## Rules for files in `.github/`
 
