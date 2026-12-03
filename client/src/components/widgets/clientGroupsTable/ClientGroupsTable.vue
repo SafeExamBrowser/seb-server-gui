@@ -7,6 +7,7 @@
             <FieldScreenProctoringEnabled
                 :item="item"
                 :show="showScreenProctoring(item)"
+                :data-testid="`${clientGroupsTableConfig.testIdBase}-screen-proctoring`"
             />
         </template>
     </CrudTable>
@@ -17,6 +18,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRules } from "vuetify";
 
+import { clientGroupsTableConfig } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import FieldScreenProctoringEnabled from "@/components/widgets/clientGroupsTable/components/FieldScreenProctoringEnabled.vue";
 import { useTable } from "@/components/widgets/clientGroupsTable/composables/useTable.ts";
 import {

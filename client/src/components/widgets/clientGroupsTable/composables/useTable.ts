@@ -1,5 +1,6 @@
 import { computed, Ref } from "vue";
 
+import { clientGroupsTableConfig } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import {
     ClientGroupForTable,
     ClientGroupsTableDeps,
@@ -99,7 +100,7 @@ export const useTable = (
     const hasActions = (item: ClientGroupForTable) => !isFallbackGroup(item);
 
     return {
-        name: "client-groups",
+        name: clientGroupsTableConfig.testIdBase,
         title: i18n.global.t("clientGroups.entityNamePlural"),
         headers,
         access: deps.access,

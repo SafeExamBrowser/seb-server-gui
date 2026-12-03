@@ -1,9 +1,10 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
+import { waitForRequest } from "../../utils/networkAssertions.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import { getOnly, json } from "../mocks/mock-backend.ts";
 import { EXAM_TEMPLATE_1 } from "../mocks/mock-data";
@@ -14,9 +15,6 @@ const CLIENT_GROUP_URL =
     /\/api\/admin-api\/v1\/exam-template\/client-group(?:$|\?)/i;
 const CLIENT_GROUP_DELETE_URL =
     /\/api\/admin-api\/v1\/exam-template\/\d+\/client-group\/\d+(?:$|\?)/i;
-
-const isRequest = (method: string, url: RegExp) => (request: Request) =>
-    request.method() === method && url.test(request.url());
 
 // EXAM_TEMPLATE_1 has screen proctoring enabled with the APPLY_SEB_GROUPS strategy,
 // so the group dialogs show the screen proctoring switch
@@ -54,15 +52,17 @@ const EXISTING_GROUPS = [
 const [EXISTING_IP_GROUP, EXISTING_OS_GROUP, EXISTING_NAME_GROUP] =
     EXISTING_GROUPS;
 
-type Row = Record<string, unknown>;
+type WireClientGroup = Record<string, unknown>;
 
 // the template is served from this state, so the detail page shows what the mutations changed
 async function mockClientGroups(page: Page) {
     const template = {
         ...EXAM_TEMPLATE_1,
-        CLIENT_GROUP_TEMPLATES: EXISTING_GROUPS.map((group): Row => ({
-            ...group,
-        })),
+        CLIENT_GROUP_TEMPLATES: EXISTING_GROUPS.map(
+            (group): WireClientGroup => ({
+                ...group,
+            }),
+        ),
     };
     let nextId = 100;
 
@@ -89,7 +89,7 @@ async function mockClientGroups(page: Page) {
         }
 
         if (request.method() === "PUT") {
-            const saved: Row = request.postDataJSON();
+            const saved: WireClientGroup = request.postDataJSON();
             template.CLIENT_GROUP_TEMPLATES =
                 template.CLIENT_GROUP_TEMPLATES.map((group) =>
                     group.id === saved.id ? saved : group,
@@ -129,9 +129,8 @@ test.describe("11 Exam Template - Client Groups", () => {
         }
 
         //screen proctoring applies the groups, so the fallback group is listed as well
-        await examTemplate.expectClientGroupRowVisible(
+        await examTemplate.clientGroups.expectFallbackRow(
             EXAM_TEMPLATE_1.EXAM_ATTRIBUTES.spsCollectingGroupName,
-            en.clientGroups.fields.type.types.SCREEN_PROCTORING_FALLBACK,
         );
         await examTemplate.clientGroups.expectRowCount(
             EXISTING_GROUPS.length + 1,
@@ -194,9 +193,7 @@ test.describe("11 Exam Template - Client Groups", () => {
 
         for (const { group, body } of newGroups) {
             await test.step(`add ${group.type} group "${group.name}"`, async () => {
-                const request = page.waitForRequest(
-                    isRequest("POST", CLIENT_GROUP_URL),
-                );
+                const request = waitForRequest(page, "POST", CLIENT_GROUP_URL);
 
                 await examTemplate.clientGroups.add(group);
 
@@ -275,15 +272,13 @@ test.describe("11 Exam Template - Client Groups", () => {
             },
         ] satisfies {
             group: ClientGroupInput;
-            body: Row;
+            body: WireClientGroup;
             before: (typeof EXISTING_GROUPS)[number];
         }[];
 
         for (const { group, body, before } of edits) {
             await test.step(`edit ${group.type} group "${before.name}"`, async () => {
-                const request = page.waitForRequest(
-                    isRequest("PUT", CLIENT_GROUP_URL),
-                );
+                const request = waitForRequest(page, "PUT", CLIENT_GROUP_URL);
 
                 await examTemplate.clientGroups.edit(before.name, group);
 
@@ -306,8 +301,10 @@ test.describe("11 Exam Template - Client Groups", () => {
 
         for (const group of EXISTING_GROUPS) {
             await test.step(`delete ${group.type} group "${group.name}"`, async () => {
-                const request = page.waitForRequest(
-                    isRequest("DELETE", CLIENT_GROUP_DELETE_URL),
+                const request = waitForRequest(
+                    page,
+                    "DELETE",
+                    CLIENT_GROUP_DELETE_URL,
                 );
 
                 await examTemplate.clientGroups.delete(group.name);

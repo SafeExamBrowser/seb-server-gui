@@ -1,8 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import {
+    CLIENT_GROUP_FIELD,
+    clientGroupsTableConfig,
+} from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
-import { selectVuetifyOptionByName } from "../../../utils/helpers.ts";
+import { ConfirmDialogModel } from "./confirm-dialog.model.ts";
+import { FormDialogModel } from "./form-dialog.model.ts";
+import { FormFieldModel, type FormFieldType } from "./form-field.model.ts";
 
 type ClientOS = keyof typeof en.clientGroups.fields.clientOS.types;
 
@@ -20,15 +26,65 @@ export type ClientGroupInput = {
       }
 );
 
+type ClientGroupField = keyof typeof CLIENT_GROUP_FIELD;
+
+type FieldValue = {
+    field: ClientGroupField;
+    type: FormFieldType;
+    value: string;
+};
+
+// the fields of the group's type, with the value the dialog shows in each
+const typeFieldValues = (group: ClientGroupInput): FieldValue[] => {
+    if (group.type === "IP_V4_RANGE") {
+        return [
+            { field: "ipRangeStart", type: "text", value: group.ipRangeStart },
+            { field: "ipRangeEnd", type: "text", value: group.ipRangeEnd },
+        ];
+    }
+
+    if (group.type === "CLIENT_OS") {
+        return [
+            {
+                field: "clientOS",
+                type: "select",
+                value: en.clientGroups.fields.clientOS.types[group.clientOS],
+            },
+        ];
+    }
+
+    return [
+        {
+            field: "nameRangeStartLetter",
+            type: "text",
+            value: group.nameRangeStartLetter,
+        },
+        {
+            field: "nameRangeEndLetter",
+            type: "text",
+            value: group.nameRangeEndLetter,
+        },
+    ];
+};
+
+const { testIdBase } = clientGroupsTableConfig;
+
 // Mirrors the reusable ClientGroupsTable widget (a CrudTable): rows, the add / edit form dialogs
-// and the delete confirmation. `root` is the element the table is rendered in.
+// and the delete confirmation.
 export class ClientGroupsTableModel {
     readonly page: Page;
     readonly root: Locator;
+    readonly addDialog: FormDialogModel;
+    // one per row, so it is opened from the row
+    readonly editDialog: FormDialogModel;
+    readonly deleteDialog: ConfirmDialogModel;
 
-    constructor(page: Page, root: Locator) {
+    constructor(page: Page) {
         this.page = page;
-        this.root = root;
+        this.root = page.getByTestId(`${testIdBase}-table`);
+        this.addDialog = new FormDialogModel(page, testIdBase);
+        this.editDialog = new FormDialogModel(page, `${testIdBase}-edit`);
+        this.deleteDialog = new ConfirmDialogModel(page, testIdBase, "delete");
     }
 
     //only body rows, the header row can contain the same text
@@ -40,52 +96,42 @@ export class ClientGroupsTableModel {
     }
 
     async add(group: ClientGroupInput) {
-        const dialog = await this.fillAddDialog(group);
-        await this.submit(dialog, en.general.createButton);
+        await this.fillAddDialog(group);
+        await this.addDialog.submit();
+        await this.addDialog.expectHidden();
     }
 
     // submits the add dialog, expects it to stay open with the given error and cancels it
     async addFailing(group: ClientGroupInput, error: string) {
-        const dialog = await this.fillAddDialog(group);
-        await dialog
-            .getByRole("button", { name: en.general.createButton })
-            .click();
+        await this.fillAddDialog(group);
+        await this.addDialog.submit();
 
-        //the inputs' message areas are alerts as well
-        await expect(
-            dialog.getByRole("alert").filter({ hasText: error }),
-        ).toBeVisible();
+        await expect(this.addDialog.error).toContainText(error);
 
-        await dialog
-            .getByRole("button", { name: en.general.cancelButton })
-            .click();
-        await expect(dialog).toBeHidden();
+        await this.addDialog.cancel();
+        await this.addDialog.expectHidden();
     }
 
     // changes the values of the group, not its type
     async edit(name: string, group: ClientGroupInput) {
-        const dialog = await this.openEditDialog(name);
+        await this.editDialog.open(this.row(name));
 
-        await this.fillName(dialog, group.name);
-        await this.fillTypeFields(dialog, group);
-        await this.setScreenProctoring(dialog, group.screenProctoringEnabled);
+        await this.fillName(this.editDialog, group.name);
+        await this.fillTypeFields(this.editDialog, group);
+        await this.setScreenProctoring(
+            this.editDialog,
+            group.screenProctoringEnabled,
+        );
 
-        await this.submit(dialog, en.general.saveButton);
+        await this.editDialog.submit();
+        await this.editDialog.expectHidden();
     }
 
     async delete(name: string) {
-        await this.row(name)
-            .getByRole("button", { name: en.general.deleteButton })
-            .click();
-
-        const dialog = this.dialog(en.clientGroups.deleteDialog.title);
-        await dialog
-            .getByRole("button", {
-                name: en.clientGroups.deleteDialog.action,
-                exact: true,
-            })
-            .click();
-        await expect(dialog).toBeHidden();
+        await this.row(name).getByTestId(`${testIdBase}-delete-button`).click();
+        await this.deleteDialog.expectVisible();
+        await this.deleteDialog.confirm();
+        await this.deleteDialog.expectHidden();
     }
 
     async expectRow(group: ClientGroupInput) {
@@ -96,14 +142,24 @@ export class ClientGroupsTableModel {
         );
 
         if (group.screenProctoringEnabled !== undefined) {
+            // the flag reads "Yes" / "No" for screen readers
             await expect(
-                await this.screenProctoringCell(group.name),
+                row.getByTestId(`${testIdBase}-screen-proctoring`),
             ).toHaveText(
                 group.screenProctoringEnabled
                     ? en.general.true
                     : en.general.false,
             );
         }
+    }
+
+    // the group screen proctoring falls back to when it applies the client groups
+    async expectFallbackRow(name: string) {
+        const row = this.row(name);
+        await expect(row).toBeVisible();
+        await expect(row).toContainText(
+            en.clientGroups.fields.type.types.SCREEN_PROCTORING_FALLBACK,
+        );
     }
 
     async expectRowAbsent(name: string) {
@@ -118,160 +174,91 @@ export class ClientGroupsTableModel {
 
     // opens the edit dialog of the group, checks the values it is prefilled with and cancels
     async expectEditDialogValues(group: ClientGroupInput) {
-        const dialog = await this.openEditDialog(group.name);
+        await this.editDialog.open(this.row(group.name));
 
-        await expect(
-            dialog.getByLabel(en.clientGroups.fields.name.label),
-        ).toHaveValue(group.name);
+        await this.field(this.editDialog, "name", "text").expectValue(
+            group.name,
+        );
 
-        if (group.type === "IP_V4_RANGE") {
-            await expect(
-                dialog.getByLabel(en.clientGroups.fields.ipRangeStart.label),
-            ).toHaveValue(group.ipRangeStart);
-            await expect(
-                dialog.getByLabel(en.clientGroups.fields.ipRangeEnd.label),
-            ).toHaveValue(group.ipRangeEnd);
-        }
-
-        if (group.type === "CLIENT_OS") {
-            //the selected value is rendered in the outer combobox, the labelled one is only the input
-            await expect(
-                dialog.getByRole("combobox").filter({
-                    has: this.page.getByRole("combobox", {
-                        name: en.clientGroups.fields.clientOS.label,
-                    }),
-                }),
-            ).toContainText(
-                en.clientGroups.fields.clientOS.types[group.clientOS],
-            );
-        }
-
-        if (group.type === "NAME_ALPHABETICAL_RANGE") {
-            await expect(
-                dialog.getByLabel(
-                    en.clientGroups.fields.nameRangeStartLetter.label,
-                ),
-            ).toHaveValue(group.nameRangeStartLetter);
-            await expect(
-                dialog.getByLabel(
-                    en.clientGroups.fields.nameRangeEndLetter.label,
-                ),
-            ).toHaveValue(group.nameRangeEndLetter);
+        for (const { field, type, value } of typeFieldValues(group)) {
+            const fieldModel = this.field(this.editDialog, field, type);
+            if (type === "select") {
+                //the selected option is rendered as text, the select's input holds no value
+                await expect(fieldModel.root).toContainText(value);
+                continue;
+            }
+            await fieldModel.expectValue(value);
         }
 
         if (group.screenProctoringEnabled !== undefined) {
-            await expect(this.screenProctoringSwitch(dialog)).toBeChecked({
-                checked: group.screenProctoringEnabled,
-            });
+            await expect(
+                this.screenProctoringSwitch(this.editDialog),
+            ).toBeChecked({ checked: group.screenProctoringEnabled });
         }
 
-        await dialog
-            .getByRole("button", { name: en.general.cancelButton })
-            .click();
-        await expect(dialog).toBeHidden();
+        await this.editDialog.cancel();
+        await this.editDialog.expectHidden();
     }
 
-    private dialog(title: string) {
-        return this.page.getByRole("dialog", { name: title });
+    private field(
+        dialog: FormDialogModel,
+        field: ClientGroupField,
+        type: FormFieldType,
+    ) {
+        return new FormFieldModel(
+            this.page,
+            `${dialog.formTestId}-field-${CLIENT_GROUP_FIELD[field]}`,
+            type,
+        );
     }
 
     private async fillAddDialog(group: ClientGroupInput) {
-        await this.root
-            .getByRole("button", { name: en.clientGroups.addDialogTitle })
-            .click();
-        const dialog = this.dialog(en.clientGroups.addDialogTitle);
-        await expect(dialog).toBeVisible();
+        await this.addDialog.open(this.root);
 
-        await this.fillName(dialog, group.name);
-        await selectVuetifyOptionByName(
-            this.page,
-            dialog.getByRole("combobox", {
-                name: en.clientGroups.fields.type.label,
-            }),
+        await this.fillName(this.addDialog, group.name);
+        await this.field(this.addDialog, "type", "select").select(
             en.clientGroups.fields.type.types[group.type],
         );
-        await this.fillTypeFields(dialog, group);
-        await this.setScreenProctoring(dialog, group.screenProctoringEnabled);
-
-        return dialog;
-    }
-
-    private async openEditDialog(name: string) {
-        await this.row(name)
-            .getByRole("button", { name: en.clientGroups.editDialogTitle })
-            .click();
-        const dialog = this.dialog(en.clientGroups.editDialogTitle);
-        await expect(dialog).toBeVisible();
-        return dialog;
+        await this.fillTypeFields(this.addDialog, group);
+        await this.setScreenProctoring(
+            this.addDialog,
+            group.screenProctoringEnabled,
+        );
     }
 
     // the regular click waits until the dialog's open transition has settled; otherwise
     // the force click of the select helper that follows can hit the scrim and close the dialog
-    private async fillName(dialog: Locator, name: string) {
-        const nameField = dialog.getByLabel(en.clientGroups.fields.name.label);
-        await nameField.click();
+    private async fillName(dialog: FormDialogModel, name: string) {
+        const nameField = this.field(dialog, "name", "text");
+        await nameField.input.click();
         await nameField.fill(name);
     }
 
-    private async fillTypeFields(dialog: Locator, group: ClientGroupInput) {
-        if (group.type === "IP_V4_RANGE") {
-            await dialog
-                .getByLabel(en.clientGroups.fields.ipRangeStart.label)
-                .fill(group.ipRangeStart);
-            await dialog
-                .getByLabel(en.clientGroups.fields.ipRangeEnd.label)
-                .fill(group.ipRangeEnd);
-            return;
+    private async fillTypeFields(
+        dialog: FormDialogModel,
+        group: ClientGroupInput,
+    ) {
+        for (const { field, type, value } of typeFieldValues(group)) {
+            await this.field(dialog, field, type).set(value);
         }
-
-        if (group.type === "CLIENT_OS") {
-            await selectVuetifyOptionByName(
-                this.page,
-                dialog.getByRole("combobox", {
-                    name: en.clientGroups.fields.clientOS.label,
-                }),
-                en.clientGroups.fields.clientOS.types[group.clientOS],
-            );
-            return;
-        }
-
-        await dialog
-            .getByLabel(en.clientGroups.fields.nameRangeStartLetter.label)
-            .fill(group.nameRangeStartLetter);
-        await dialog
-            .getByLabel(en.clientGroups.fields.nameRangeEndLetter.label)
-            .fill(group.nameRangeEndLetter);
     }
 
     //vuetify renders v-switch as a checkbox
-    private screenProctoringSwitch(dialog: Locator) {
-        return dialog.getByRole("checkbox", {
-            name: en.clientGroups.fields.screenProctoringEnabled.label,
-            exact: true,
-        });
+    private screenProctoringSwitch(dialog: FormDialogModel) {
+        return this.field(
+            dialog,
+            "screenProctoringEnabled",
+            "switch",
+        ).root.getByRole("checkbox");
     }
 
-    private async setScreenProctoring(dialog: Locator, enabled?: boolean) {
+    private async setScreenProctoring(
+        dialog: FormDialogModel,
+        enabled?: boolean,
+    ) {
         if (enabled === undefined) {
             return;
         }
         await this.screenProctoringSwitch(dialog).setChecked(enabled);
-    }
-
-    private async submit(dialog: Locator, submitLabel: string) {
-        await dialog.getByRole("button", { name: submitLabel }).click();
-        await expect(dialog).toBeHidden();
-    }
-
-    // the cell of the "Screen Proctoring" column, which reads "True" / "False" for screen readers
-    private async screenProctoringCell(name: string) {
-        const headers = await this.root.locator("thead th").allInnerTexts();
-        const column = headers.findIndex(
-            (header) =>
-                header.trim() ===
-                en.clientGroups.fields.screenProctoringEnabled.label,
-        );
-        expect(column).toBeGreaterThanOrEqual(0);
-        return this.row(name).locator("td").nth(column);
     }
 }

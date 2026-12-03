@@ -15,7 +15,6 @@ const PREFIX = "";
 const STEP1_NAMING_FORM = "exam-template-step1";
 const STEP2_SEB_SETTINGS = "exam-template-step2";
 const STEP4_INDICATORS_TABLE = "exam-template-step4";
-const STEP5_GROUPS_TABLE = "exam-template-step5";
 const STEP6_SUMMARY = "exam-template-step6";
 
 const fields: FormFieldSpec[] = [
@@ -66,10 +65,7 @@ export class ExamTemplateCreateModel extends FormPageModel {
         this.stepperPreviousButton = page.getByTestId("stepper-previous");
         this.stepperNextButton = page.getByTestId("stepper-next");
         this.stepperSaveButton = page.getByTestId("stepper-save");
-        this.clientGroups = new ClientGroupsTableModel(
-            page,
-            page.getByTestId(STEP5_GROUPS_TABLE),
-        );
+        this.clientGroups = new ClientGroupsTableModel(page);
     }
 
     //----------general----------

@@ -1,5 +1,6 @@
 import { computed, Ref } from "vue";
 
+import { CLIENT_GROUP_FIELD } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import { ClientGroupTransient } from "@/components/widgets/clientGroupsTable/types.ts";
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
@@ -22,7 +23,7 @@ export const useFormFieldsTypeClientOS = (
     return [
         {
             type: "select" as const,
-            name: "clientOS",
+            name: CLIENT_GROUP_FIELD.clientOS,
             model: clientOS,
             options: CLIENT_OS_VALUES.map((value) => ({
                 value,

@@ -3,6 +3,7 @@
         <CrudUpdate
             :label="updateConfig.title"
             :form-id="`form-${name}-update`"
+            :data-test-id="`${name}-edit`"
             :disabled="disabled"
             :get-form-fields="getFormFields"
             :get-item="() => updateConfig.getItem(item)"
@@ -13,6 +14,7 @@
             :disabled="disabled"
             :delete-item="deleteConfig.deleteItem"
             :confirm="deleteConfig.confirm"
+            :data-test-id="name"
         />
     </div>
 </template>

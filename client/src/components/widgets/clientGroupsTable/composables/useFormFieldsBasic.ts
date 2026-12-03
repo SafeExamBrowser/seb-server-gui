@@ -1,5 +1,6 @@
 import { computed, Ref } from "vue";
 
+import { CLIENT_GROUP_FIELD } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import {
     ClientGroupTransient,
     RuleAliases,
@@ -37,7 +38,7 @@ export const useFormFieldsBasic = (
     return [
         {
             type: "text" as const,
-            name: "name",
+            name: CLIENT_GROUP_FIELD.name,
             model: name,
             label: i18n.global.t("clientGroups.fields.name.label"),
             placeholder: i18n.global.t("clientGroups.fields.name.placeholder"),
@@ -63,7 +64,7 @@ export const useFormFieldsBasic = (
         },
         {
             type: "select" as const,
-            name: "type",
+            name: CLIENT_GROUP_FIELD.type,
             model: type,
             options: CLIENT_GROUP_TYPES.map((value) => ({
                 value,

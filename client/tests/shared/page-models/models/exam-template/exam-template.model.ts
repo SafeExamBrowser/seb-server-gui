@@ -24,10 +24,7 @@ export class ExamTemplateModel extends DetailPageModel {
         });
         this.errorState = new ErrorStateModel(page);
         this.breadCrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-        this.clientGroups = new ClientGroupsTableModel(
-            page,
-            this.crudTable(en.clientGroups.entityNamePlural),
-        );
+        this.clientGroups = new ClientGroupsTableModel(page);
     }
 
     // goto() waits for the page title, which is not rendered on the 404 / error pages

@@ -1,5 +1,3 @@
-import en from "@/i18n/locales/en.json" with { type: "json" };
-
 import type { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import { loginAsTestAdmin } from "../../utils/authenticate.ts";
@@ -91,9 +89,8 @@ test.describe("03 Exam Template - Client Groups", () => {
                 await examTemplate.clientGroups.expectEditDialogValues(group);
             }
             //screen proctoring applies the groups, so the fallback group is listed as well
-            await examTemplate.expectClientGroupRowVisible(
+            await examTemplate.clientGroups.expectFallbackRow(
                 FALLBACK_GROUP_NAME,
-                en.clientGroups.fields.type.types.SCREEN_PROCTORING_FALLBACK,
             );
         });
     });
