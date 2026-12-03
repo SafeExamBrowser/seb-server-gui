@@ -94,6 +94,12 @@ export class TableListPageModel {
         await this.searchBar.search(value);
     }
 
+    // opens the list fresh from the backend and narrows it to the rows matching `value`
+    async gotoAndSearch(value: string) {
+        await this.goto();
+        await this.expectListRequestSucceeded(() => this.search(value));
+    }
+
     async clearSearchAndFilters() {
         await this.searchBar.clearAll();
     }
