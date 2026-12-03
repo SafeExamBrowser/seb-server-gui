@@ -20,10 +20,7 @@ const KEY_DERIVATION_ITERATIONS = 10000;
 
 // SEB's password protected format: the header "pswd", then the settings encrypted in the RNCryptor
 // v3 format (AES-256-CBC, HMAC-SHA256, both keys derived from the password with PBKDF2-SHA1).
-export function passwordProtected(
-    file: FormFieldFile,
-    password: string,
-): FormFieldFile {
+export function passwordProtected(file: FormFieldFile, password: string) {
     const encryptionSalt = randomBytes(8);
     const hmacSalt = randomBytes(8);
     const iv = randomBytes(16);

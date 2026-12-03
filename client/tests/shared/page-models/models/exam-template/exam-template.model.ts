@@ -1,9 +1,4 @@
-import {
-    type Download,
-    expect,
-    type Locator,
-    type Page,
-} from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
@@ -99,7 +94,7 @@ export class ExamTemplateModel extends DetailPageModel {
     }
 
     // resolves with the download the export starts
-    async exportSEBSettings(): Promise<Download> {
+    async exportSEBSettings() {
         const download = this.page.waitForEvent("download");
         await this.page
             .getByRole("button", {
