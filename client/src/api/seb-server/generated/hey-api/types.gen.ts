@@ -1339,11 +1339,11 @@ export type ClientMonitoringDataView = {
     grantDenied?: boolean;
     sebversionDenied?: boolean;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
-    nf?: number;
     lat?: number;
     iv?: {
         [key: string]: string;
     };
+    nf?: number;
     id?: number;
 };
 
