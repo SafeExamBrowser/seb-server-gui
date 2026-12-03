@@ -34,6 +34,13 @@ edits or deletions on either side never affect the other.
 _Avoid_: group (alone), SEB group, client group template (the backend wire
 name `CLIENT_GROUP_TEMPLATES` notwithstanding — it's not a distinct concept)
 
+**Screen-Proctored Client Group**:
+A Client Group whose SEB clients are recorded by screen proctoring. Being
+screen-proctored is a property of the group, and it means the same on an exam
+template as on an exam.
+_Avoid_: SPS group (the backend wire names `isSPSGroup` / `spsgroup`
+notwithstanding)
+
 **Screen Proctoring Fallback Group**:
 A synthetic, display-only group that exists whenever screen proctoring is
 enabled: SEB clients that match no screen-proctored client group are collected

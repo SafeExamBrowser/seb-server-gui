@@ -9,7 +9,7 @@ This project is in a transition phase. Not all code is organised in the way we w
 on the filesystem if they clash:
 
 - We build self contained components. Each component can contain its own `types.ts`, `components` folder for subcomponents, `composables` etc.
-  `client/src/components/views/seb-server/exam-template/wizard/` is a good example.
+  `client/src/pages/(app)/exam-template/create/` is a good example.
 - Components / composables that are used in several places are stored globally (see `client/src/components` / `client/src/composables`).
   `client/src/components/widgets/breadCrumb/BreadCrumb.vue` is a good example.
 - Components / composables should be stored as local as possible, but as global as necessary.
@@ -34,15 +34,16 @@ on the filesystem if they clash:
 - Prefer the "Vue composition API" over the "Vue options API".
 - Routing: when generating urls for Vuetify components with a `to` property (e.g. `v-list-item`, `v-btn`, ...), you
   must always use the `typedTo` helper function so type safety is ensured.
-- Use `client/src/composables/useFetch.ts` and `client/src/composables/useMutation.ts` and the abstracted API services stored in
-  `client/src/services` for data fetching.
+- Server state goes through TanStack Query: one `use<X>Query` / `use<X>Mutation` hook per backend operation in the page's `api/`
+  folder, calling the domain service in `client/src/services`. Nothing else calls the service. The legacy
+  `client/src/composables/useFetch.ts` / `useMutation.ts` belong only to code that is not migrated yet; don't use them in new code.
 - Avoid writing custom CSS. Use Vuetify utility classes whenever possible.
 - Comments:
   - Make sure, existing comments are updated when the underlying code is updated
   - Only delete existing comments if they became irrelevant by a code change
   - Only add new comments if _absolutely_ needed. The code must be easy to read and self documenting and if it is, we need no comments.
 - When writing Pinia Stores, prefer "Setup Stores" over "Option Stores".
-  `client/src/components/views/seb-server/exam-template/wizard/composables/store/useScreenProctoringStore.ts` is a good example.
+  `client/src/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts` is a good example.
 - i18n:
   - Use `i18n.global.t`; only `<script setup>` may use `useI18n()`; templates use `$t`.
   - Every en.json key must appear verbatim in `client/src` — grep-based unused-key sweeps delete
