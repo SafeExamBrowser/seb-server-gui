@@ -1,7 +1,7 @@
 import { SummarySectionData } from "@/components/widgets/wizardSummary/types.ts";
 import i18n from "@/i18n";
+import { ConnectionConfigurationName } from "@/models/connectionConfiguration.ts";
 import { ExamTemplateCreate } from "@/models/examTemplate.ts";
-import { ConnectionConfigurationName } from "@/models/seb-server/connectionConfiguration.ts";
 import {
     ExamTypeEnum,
     toSelectableExamType,

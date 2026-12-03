@@ -1,4 +1,5 @@
 import * as apiService from "@/services/apiService";
+import { logUserAccountLogout } from "@/services/seb-server/userAccountService";
 import { type AuthData, authDataSchema, AutoLoginData } from "@/services/types";
 
 export const authorize = async ({
@@ -65,10 +66,7 @@ export const refresh = async ({
 
 export const logout = async () => {
     await Promise.all([
-        apiService.postRequest({
-            url: "/useraccount/logout",
-            options: { _authType: "seb" },
-        }),
+        logUserAccountLogout(),
         apiService.postRequest({
             url: "/sps/useraccount/logout",
             options: { _authType: "sps" },

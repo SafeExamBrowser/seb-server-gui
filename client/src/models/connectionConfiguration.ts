@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+    zEntityName,
     zPageSebClientConfig,
     zSebClientConfig,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
@@ -81,6 +82,14 @@ export const connectionConfigurationPageSchema = zPageSebClientConfig
     });
 export type ConnectionConfigurationPage = z.infer<
     typeof connectionConfigurationPageSchema
+>;
+
+export const connectionConfigurationNameSchema = zEntityName.pick({
+    modelId: true,
+    name: true,
+});
+export type ConnectionConfigurationName = z.infer<
+    typeof connectionConfigurationNameSchema
 >;
 
 // Create/edit body is the SebClientConfig entity (T == M). Pick the writable fields;

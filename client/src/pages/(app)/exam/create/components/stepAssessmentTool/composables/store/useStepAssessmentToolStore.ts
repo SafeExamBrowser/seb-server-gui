@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref, watchEffect } from "vue";
 
 import { useAssessmentTools } from "@/composables/useAssessmentTools.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 const getInitialState = () => ({
     selectedAssessmentToolId: undefined,
@@ -10,21 +11,26 @@ const getInitialState = () => ({
 export const useStepAssessmentToolStore = defineStore(
     "createExam_stepAssessmentTool",
     () => {
-        // the fetch is triggered by the create exam page on every navigation,
-        // so the list stays fresh across visits, consider invalidating once migration to openapi/tanstack is done
         const {
             data: assessmentTools,
-            loading,
-            error,
-            fetchData: fetchAssessmentTools,
-        } = useAssessmentTools({ immediate: false });
+            isLoading: loading,
+            error: assessmentToolsQueryError,
+            refetch,
+        } = useAssessmentTools();
+        const error = computed(() =>
+            toAppErrorOrUndefined(assessmentToolsQueryError.value),
+        );
+
+        // the create exam page refetches on every navigation, so the list stays fresh across
+        // visits; a fetch that is still running (e.g. the first one) is joined, not restarted
+        const fetchAssessmentTools = () => refetch({ cancelRefetch: false });
 
         const selectedAssessmentToolId = ref<number | undefined>(
             getInitialState().selectedAssessmentToolId,
         );
 
         watchEffect(() => {
-            const tools = assessmentTools.value?.content;
+            const tools = assessmentTools.value;
             if (!tools) {
                 return;
             }

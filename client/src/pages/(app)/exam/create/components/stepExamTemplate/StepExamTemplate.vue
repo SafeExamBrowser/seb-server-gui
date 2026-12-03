@@ -116,7 +116,7 @@ const { fetch: fetchTemplateDetail } = useExamTemplateDetail();
 // user is actually allowed to grant. Without this filter, copying
 // `template.supporter` verbatim can include IDs the backend rejects with
 // `grantDenied`, causing a 400 at submit.
-const { data: grantableSupervisors, fetchData: fetchSupervisors } =
+const { data: grantableSupervisors, refetch: refetchSupervisors } =
     useSupervisors();
 
 const errors = computed(() =>
@@ -139,7 +139,7 @@ const handleSelect = async (template: ExamTemplateSelection) => {
     ];
 
     if (!grantableSupervisors.value) {
-        await fetchSupervisors();
+        await refetchSupervisors({ cancelRefetch: false });
     }
     if (
         grantableSupervisors.value &&

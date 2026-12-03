@@ -5,13 +5,13 @@ import {
     deleteSebClientConfig as deleteSebClientConfigSdk,
     editSebClientConfig as editSebClientConfigSdk,
     getSebClientConfigById as getSebClientConfigByIdSdk,
+    getSebClientConfigNames as getSebClientConfigNamesSdk,
     getSebClientConfigs as getSebClientConfigsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
-    EntityProcessingReport,
+    GetSebClientConfigNamesData,
     GetSebClientConfigsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type ConnectionConfiguration,
@@ -19,10 +19,13 @@ import {
     connectionConfigurationCreateSchema,
     type ConnectionConfigurationEditRequest,
     connectionConfigurationEditSchema,
+    type ConnectionConfigurationName,
+    connectionConfigurationNameSchema,
     type ConnectionConfigurationPage,
     connectionConfigurationPageSchema,
     connectionConfigurationSchema,
 } from "@/models/connectionConfiguration.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
 export const getConnectionConfigurations = (
@@ -40,6 +43,15 @@ export const getConnectionConfigurationById = (
         path: { modelId },
     }).then(({ data }) => decodeWire(connectionConfigurationSchema, data));
 
+export const getConnectionConfigurationNames = (
+    query?: GetSebClientConfigNamesData["query"],
+): Promise<ConnectionConfigurationName[]> =>
+    getSebClientConfigNamesSdk({ client, query }).then(({ data }) =>
+        (data ?? []).map((name) =>
+            decodeWire(connectionConfigurationNameSchema, name),
+        ),
+    );
+
 export const createConnectionConfiguration = (
     body: ConnectionConfigurationCreateRequest,
 ): Promise<ConnectionConfiguration> =>
@@ -56,23 +68,21 @@ export const editConnectionConfiguration = (
         body: encodeWire(connectionConfigurationEditSchema, body),
     }).then(({ data }) => decodeWire(connectionConfigurationSchema, data));
 
-export const deleteConnectionConfiguration = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deleteConnectionConfiguration = (modelId: string): Promise<void> =>
     deleteSebClientConfigSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
 export const activateConnectionConfiguration = (
     modelId: string,
-): Promise<EntityProcessingReport> =>
+): Promise<void> =>
     activateSebClientConfigSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
 export const deactivateConnectionConfiguration = (
     modelId: string,
-): Promise<EntityProcessingReport> =>
+): Promise<void> =>
     deactivateSebClientConfigSdk({ client, path: { modelId } }).then(
-        ({ data }) => decodeWire(zEntityProcessingReport, data),
+        ({ data }) => throwOnEntityProcessingErrors(data),
     );

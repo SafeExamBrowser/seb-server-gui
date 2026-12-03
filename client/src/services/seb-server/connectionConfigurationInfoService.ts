@@ -1,24 +1,7 @@
-import {
-    ConnectionConfiguration,
-    ConnectionConfigurationName,
-    ConnectionConfigurations,
-} from "@/models/seb-server/connectionConfiguration";
+import { ConnectionConfigurations } from "@/models/seb-server/connectionConfiguration";
 import * as apiService from "@/services/apiService";
 
 const baseUrl = "/client_configuration" as const;
-
-export const getConnectionConfigurationNamesActive = async (): Promise<
-    ConnectionConfigurationName[]
-> =>
-    (
-        await apiService.getRequest({
-            url: baseUrl + "/names",
-            options: {
-                _authType: "seb",
-                params: { active: "true" },
-            },
-        })
-    ).data;
 
 export const getConnectionConfigurationsActive =
     async (): Promise<ConnectionConfigurations> =>
@@ -43,19 +26,6 @@ export const downloadExamConfig = async (
                 headers: {
                     accept: "application/octet-stream",
                 },
-            },
-        })
-    ).data;
-
-export const getConnectionConfiguration = async (
-    connectionId: number,
-): Promise<ConnectionConfiguration> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${connectionId}`,
-            options: {
-                _authType: "seb",
-                params: { active: "true" },
             },
         })
     ).data;

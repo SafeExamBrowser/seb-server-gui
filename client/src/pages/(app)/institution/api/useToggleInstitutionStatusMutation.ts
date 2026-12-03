@@ -5,11 +5,8 @@ import {
     getInstitutionInfoQueryKey,
     getInstitutionsQueryKey,
 } from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
-import type { EntityProcessingReport } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
 import type { InstitutionPage } from "@/models/institution.ts";
-import { entityProcessingReportToAppError } from "@/services/errors/toAppError.ts";
-import type { AppError } from "@/services/errors/types.ts";
 import {
     activateInstitution,
     deactivateInstitution,
@@ -33,27 +30,11 @@ const flipActiveInList =
               }
             : page;
 
-const throwOnReportErrors = async (
-    report: Promise<EntityProcessingReport>,
-): Promise<EntityProcessingReport> => {
-    const resolved = await report;
-    const reportError = entityProcessingReportToAppError(resolved);
-    if (reportError) {
-        throw reportError;
-    }
-    return resolved;
-};
-
 export const useToggleInstitutionStatusMutation = () => {
     const queryClient = useQueryClient();
 
-    const activate = useMutation<
-        EntityProcessingReport,
-        AppError | Error,
-        string
-    >({
-        mutationFn: (modelId: string) =>
-            throwOnReportErrors(activateInstitution(modelId)),
+    const activate = useMutation({
+        mutationFn: (modelId: string) => activateInstitution(modelId),
         onSuccess: (_data, modelId) => {
             queryClient.setQueriesData<InstitutionPage>(
                 { queryKey: listKey() },
@@ -64,13 +45,8 @@ export const useToggleInstitutionStatusMutation = () => {
         },
     });
 
-    const deactivate = useMutation<
-        EntityProcessingReport,
-        AppError | Error,
-        string
-    >({
-        mutationFn: (modelId: string) =>
-            throwOnReportErrors(deactivateInstitution(modelId)),
+    const deactivate = useMutation({
+        mutationFn: (modelId: string) => deactivateInstitution(modelId),
         onSuccess: (_data, modelId) => {
             queryClient.setQueriesData<InstitutionPage>(
                 { queryKey: listKey() },

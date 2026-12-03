@@ -1,7 +1,16 @@
-import { useFetch } from "@/composables/useFetch";
-import { getConnectionConfigurationNamesActive } from "@/services/seb-server/connectionConfigurationInfoService.ts";
+import { useQuery } from "@tanstack/vue-query";
+
+import { getSebClientConfigNamesQueryKey } from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
+import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
+import { getConnectionConfigurationNames } from "@/services/seb-server/connectionConfigurationService.ts";
+
+const query = { active: true };
 
 export const useClientConfigurationNames = () =>
-    useFetch(() => getConnectionConfigurationNamesActive(), {
-        immediate: true,
+    useQuery({
+        queryKey: getSebClientConfigNamesQueryKey({
+            client: heySebServerClient,
+            query,
+        }),
+        queryFn: () => getConnectionConfigurationNames(query),
     });

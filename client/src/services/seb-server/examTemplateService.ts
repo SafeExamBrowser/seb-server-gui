@@ -12,14 +12,8 @@ import {
     getExamTemplateScreenProctoringSettings as getExamTemplateScreenProctoringSettingsSdk,
     saveIndicatorTemplate as saveIndicatorTemplateSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
-import type {
-    EntityProcessingReport,
-    GetExamTemplatesData,
-} from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import {
-    zEntityProcessingReport,
-    zIndicatorTemplate,
-} from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import type { GetExamTemplatesData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
+import { zIndicatorTemplate } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type ConfigurationTemplateKey,
@@ -45,6 +39,7 @@ import {
     indicatorExistingSchema,
     indicatorSchema,
 } from "@/models/examTemplate.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
 export const getExamTemplatePage = (
@@ -73,11 +68,9 @@ export const editExamTemplate = (body: ExamTemplate): Promise<ExamTemplate> =>
         body: encodeWire(examTemplateSchema, body),
     }).then(({ data }) => decodeWire(examTemplateSchema, data));
 
-export const deleteExamTemplate = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deleteExamTemplate = (modelId: string): Promise<void> =>
     deleteExamTemplateSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
 export const copyExamTemplate = (

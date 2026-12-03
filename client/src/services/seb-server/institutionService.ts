@@ -7,11 +7,7 @@ import {
     getInstitutionById as getInstitutionByIdSdk,
     getInstitutions as getInstitutionsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
-import type {
-    EntityProcessingReport,
-    GetInstitutionsData,
-} from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import type { GetInstitutionsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type Institution,
@@ -22,6 +18,7 @@ import {
     institutionPageSchema,
     institutionSchema,
 } from "@/models/institution.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
 const RAW_LOGO_MIME = "image/png";
@@ -140,23 +137,17 @@ export const editInstitution = async (
     );
 };
 
-export const deleteInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deleteInstitution = (modelId: string): Promise<void> =>
     deleteInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const activateInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const activateInstitution = (modelId: string): Promise<void> =>
     activateInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const deactivateInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deactivateInstitution = (modelId: string): Promise<void> =>
     deactivateInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );

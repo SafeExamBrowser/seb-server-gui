@@ -223,8 +223,9 @@ export async function installMockBackend(page: Page, browser: string) {
         return json(route, { error: "invalid_grant" }, 401);
     });
 
-    await page.route(/\/api(?:\/sps)?\/useraccount\/logout(?:$|\?)/, (route) =>
-        json(route, {}),
+    await page.route(
+        /\/api(?:\/sps|\/admin-api\/v1)\/useraccount\/logout(?:$|\?)/,
+        (route) => json(route, {}),
     );
 
     // --- session bootstrap ---------------------------------------------------
@@ -451,7 +452,7 @@ export async function installMockBackend(page: Page, browser: string) {
     // action stays enabled; without these the catch-all's empty object would
     // read as "nothing exists" and disable them.
     await page.route(
-        /\/api\/client_configuration\/names(?:$|\?)/,
+        /\/api\/admin-api\/v1\/client_configuration\/names(?:$|\?)/,
         getOnly((route, url) =>
             json(
                 route,
@@ -482,7 +483,7 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
-        /\/api\/lms-setup\/active(?:$|\?)/,
+        /\/api\/admin-api\/v1\/lms-setup\/active(?:$|\?)/,
         getOnly((route, url) =>
             json(
                 route,

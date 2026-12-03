@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 // The SEB Server logout the menu's logout posts (next to the screen proctoring one).
-export const LOGOUT_REQUEST = /\/api\/useraccount\/logout(?:$|\?)/;
+export const LOGOUT_REQUEST =
+    /\/api\/admin-api\/v1\/useraccount\/logout(?:$|\?)/;
 
 // The top-right current-user chip lives in the app shell, so it is reusable
 // across every authenticated domain. It reads the current user (GET /useraccount/me)

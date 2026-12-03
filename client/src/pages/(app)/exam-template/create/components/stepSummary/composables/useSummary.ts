@@ -8,20 +8,21 @@ import { getSummaryIndicators } from "@/pages/(app)/exam-template/create/compone
 import { getSummaryNaming } from "@/pages/(app)/exam-template/create/components/stepSummary/helpers/getSummaryNaming.ts";
 import { getSummarySupervisors } from "@/pages/(app)/exam-template/create/components/stepSummary/helpers/getSummarySupervisors.ts";
 import { useCreateExamTemplateStore } from "@/pages/(app)/exam-template/create/composables/store/useCreateExamTemplateStore.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export const useSummary = () => {
     const examTemplate = useCreateExamTemplateStore().examTemplate;
 
     const {
         data: supervisors,
-        loading: loadingSupervisors,
-        error: errorSupervisors,
+        isLoading: loadingSupervisors,
+        error: supervisorsQueryError,
     } = useSupervisors();
 
     const {
         data: clientConfigurationNames,
-        loading: loadingClientConfigurationNames,
-        error: errorClientConfigurationNames,
+        isLoading: loadingClientConfigurationNames,
+        error: clientConfigurationNamesQueryError,
     } = useClientConfigurationNames();
 
     const loading = computed(
@@ -29,9 +30,10 @@ export const useSummary = () => {
     );
 
     const errors = computed(() =>
-        [errorSupervisors.value, errorClientConfigurationNames.value].filter(
-            (error) => error !== undefined,
-        ),
+        [
+            toAppErrorOrUndefined(supervisorsQueryError.value),
+            toAppErrorOrUndefined(clientConfigurationNamesQueryError.value),
+        ].filter((error) => error !== undefined),
     );
 
     const summarySections = computed<SummarySectionData[]>(() => {

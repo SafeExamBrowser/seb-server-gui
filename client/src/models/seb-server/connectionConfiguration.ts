@@ -35,11 +35,6 @@ export type ConnectionConfigurations = {
     content: ConnectionConfiguration[];
 };
 
-export type ConnectionConfigurationName = {
-    modelId: string;
-    name: string;
-};
-
 // TODO @andrei: once ExamTemplate has a zod schema, this can be done with a zod codec
 // 0 is the API's "no connection configuration" sentinel; sending undefined omits the
 // field from the PUT and leaves the stored value unchanged, so clearing must send 0.

@@ -104,7 +104,7 @@ export const useCreateExamStore = defineStore("createExam", () => {
             stepExamTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES
                 .length ?? 0;
         const assessmentToolCount =
-            stepAssessmentToolStore.assessmentTools?.content.length ?? 0;
+            stepAssessmentToolStore.assessmentTools?.length ?? 0;
         const withURL = createWithURL.value;
 
         return staticStepData.filter((step) => {
