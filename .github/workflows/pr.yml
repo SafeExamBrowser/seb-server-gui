@@ -5,7 +5,9 @@ on:
     # client, server and e2e are required checks on these branches (rulesets in .github/rulesets/).
     # main only requires allowed-source. Don't add paths: filters: a skipped required check
     # stays pending and blocks the merge.
-    branches: [development, "dev-[0-9]*"]
+    # hey-api-migrations has no ruleset: there the checks only inform the step PRs of the HeyAPI
+    # migration. Remove it once that branch is merged into development.
+    branches: [development, "dev-[0-9]*", hey-api-migrations]
 
 permissions:
   contents: read
