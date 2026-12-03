@@ -3,7 +3,7 @@
 How images of the GUI are built, tested and released. In short: **pushes build, nights test,
 buttons publish.** Every push to `development` or a release line (`dev-x.y`) builds one image.
 Testing and releasing only add names to that image; it's never rebuilt, so what was tested is
-byte for byte what gets released. The one exception is **Build test image**: it builds any branch
+byte for byte what gets released. The one exception is **Release dev image**: it builds a branch
 for a test server outside the pipeline, and nothing in the pipeline ever uses that image.
 
 The pipeline is being built in stages. Rows marked **placeholder** exist but wait for the
@@ -19,12 +19,12 @@ servers. The old tag-driven workflows are deleted (see "Legacy").
 | `workflows/nightly-e2e.yml`    | every night at 01:23 UTC, and by hand | One line after the other: test the newest image, ✓/✗ on its commit; if green, move `<branch>-tested` to it                                  |
 | `workflows/release-latest.yml` | button, run from a `dev-x.y`          | Give `dev-x.y-tested` a version `vX.Y.Z` (its own or the next free one), publish it, move `vX.Y-latest` there; git tag `vX.Y.Z`             |
 | `workflows/release-stable.yml` | button, run from a `dev-x.y`          | The same, but moves `vX.Y-stable` and `vX.Y-latest`; git tags `vX.Y.Z` and `vX.Y-stable`                                                    |
-| `workflows/test-image.yml`     | button, any branch                    | Scan and build the branch typed in, push `sebadmin/seb-server-gui:dev-testing` (or the name typed in) to Docker Hub. No git tag, no version |
+| `workflows/dev-image.yml`      | button, any branch                    | Scan and build the selected branch, push `sebadmin/seb-server-gui:dev-testing` (or the name typed in) to Docker Hub. No git tag, no version |
 
 ## Images
 
 Builds and tested builds are private, on ghcr. Releases are public, on Docker Hub, where the
-servers and the institutions running the GUI on Kubernetes pull them from. Test images are on
+servers and the institutions running the GUI on Kubernetes pull them from. Dev images are on
 Docker Hub too, so a test server outside the pipeline can pull them without a ghcr login.
 
 | Name                                   | Where                                             | Moved by                                                            | Used by                                                                        |
@@ -34,9 +34,9 @@ Docker Hub too, so a test server outside the pipeline can pull them without a gh
 | `vX.Y.Z`                               | `docker.io/sebadmin/seb-server-gui`, public       | the button that gives the image its version; never moves            | prod, institutions pinning a version                                           |
 | `vX.Y-stable`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release stable                                                      | institutions following the newest stable release                               |
 | `vX.Y-latest`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release latest and Release stable                                   | institutions following the newest release (uat may not have signed it off yet) |
-| `dev-testing` or a name typed in       | `docker.io/sebadmin/seb-server-gui`, public       | Build test image, rebuilt from source; each run overwrites the name | test servers outside the pipeline; not tested, not a release                   |
+| `dev-testing` or a name typed in       | `docker.io/sebadmin/seb-server-gui`, public       | Release dev image, rebuilt from source; every run replaces the name | test servers outside the pipeline; not tested, not a release                   |
 
-There's deliberately no plain `latest`, so pulling without a tag never gets a test build.
+There's deliberately no plain `latest`, so pulling without a tag never gets a dev image.
 
 Every image built by `build.yml` records the commit it was built from in the label
 `org.opencontainers.image.revision`. To see it (ghcr is private: log in with a token that has
@@ -142,7 +142,7 @@ pull. For them nothing changes: the names stay the same, only what puts the imag
 - Agreed that every button press gives the image a version, so a version number alone no longer
   means stable (see "Releasing").
 - The secrets `DOCKERHUB_ADMIN_USERNAME` and `DOCKERHUB_ADMIN_TOKEN` still work and may push to
-  `sebadmin/seb-server-gui`. Build test image uses them too, and so did the old release path:
+  `sebadmin/seb-server-gui`. Release dev image uses them too, and so did the old release path:
   its last run is under Actions › "Legacy · any tag → Docker Hub".
 - The legacy workflows are still disabled (Actions lists them as disabled), and the rehearsal's
   git tags were pushed by `seb-server-gui-release[bot]` (see "The release App").
@@ -172,25 +172,27 @@ pull. For them nothing changes: the names stay the same, only what puts the imag
 8. A PR `dev-x.y` → `main` as the archive (merge commit).
 9. Then what's left of the legacy cleanup below.
 
-## Test images (any branch)
+## Dev images (any branch)
 
 For a test server outside the pipeline, e.g. to try a feature branch before it's merged: Actions ›
-**Build test image** › Run workflow, from `development`.
+**Release dev image** › Run workflow.
 
-- **Branch**: the branch to build, a feature branch too (a tag or a commit works as well).
+- **Use workflow from**: the branch to build. Every branch made from `development` or a
+  `dev-x.y` has the button; one made before the button existed gets it by merging `development`
+  into it.
 - **Name**: `dev-testing` by default. The image becomes `sebadmin/seb-server-gui:<name>` on
   Docker Hub, and the next run with the same name overwrites it. Type another one (e.g.
   `dev-<feature>`) to keep two side by side.
 
 It scans the branch like `build.yml`, builds it from source and pushes it. No git tag, no version:
-the nightly e2e and the release buttons never look at it, so it's neither tested nor a release.
-Like everything on Docker Hub it's public. The names of the release pipeline (`v…`, `latest`,
-`stable`, `development`, `dev-x.y`, `…-tested`) are refused, so a test build can't overwrite a
-release. The run's summary shows the branch, commit and digest; the label
+the nightly e2e and the release buttons never look at it, so it's neither tested nor a real
+release. Like everything on Docker Hub it's public. The names of the release pipeline (`v…`,
+`latest`, `stable`, `development`, `dev-x.y`, `…-tested`) are refused, so a dev image can't
+overwrite a release. The run's summary shows the branch, commit and digest; the label
 `org.opencontainers.image.revision` has the commit too.
 
-To refresh `sprint-testing` (still referenced by `seb-server-setup`), build `development` under
-that name.
+To refresh `sprint-testing` (still referenced by `seb-server-setup`), run it from `development`
+with that name.
 
 ## Scripts
 
@@ -199,7 +201,7 @@ that name.
 | `scripts/images.sh`        | The image names, in one place (sourced by the workflows and scripts)                   |
 | `scripts/nightly-e2e.sh`   | The nightly e2e, per line: pin, skip, test, report, move `-tested`                     |
 | `scripts/release.sh`       | The release buttons: pin, version, publish, git tags                                   |
-| `scripts/test-image.sh`    | Build test image: checks the name, refuses those of the release pipeline               |
+| `scripts/dev-image.sh`     | Release dev image: checks the name, refuses those of the release pipeline              |
 | `scripts/ghcr-cleanup.sh`  | Deletes old untagged ghcr versions, keeps the newest 20; tagged ones are never touched |
 | `scripts/e2e-on-server.sh` | **Placeholder**: deploy one image to the e2e server and run the full suite against it  |
 
@@ -220,7 +222,7 @@ mocked suite against it (commit status `e2e/image`). With the server it runs the
 ## Legacy: what's left
 
 The old way was tag-driven: every git tag rebuilt the image from the tagged commit and pushed it
-to Docker Hub under the tag's name. Its files are deleted; Build test image covers what it was
+to Docker Hub under the tag's name. Its files are deleted; Release dev image covers what it was
 still used for.
 
 Older commits still have its workflow files, and a tag on such a commit would start them. Only
@@ -240,7 +242,7 @@ quick fix by hand.
 Still to do, by hand:
 
 1. Tell whoever maintains `seb-server-setup`: it references the Docker Hub names `demo` and
-   `sprint-testing`, which nothing updates by itself any more (Build test image can, see above).
+   `sprint-testing`, which nothing updates by itself any more (Release dev image can, see above).
 2. Delete the unused secret `DOCKERHUB_PASSWORD`.
 3. `sebadmin/seb-server-gui-auto-testing` on Docker Hub isn't built any more (last in May 2026):
    delete it once nobody pulls it.
