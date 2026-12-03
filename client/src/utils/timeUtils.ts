@@ -39,7 +39,13 @@ export function calendarDateToUtcMillis(date: Date): number {
 export function formatIsoToReadableDateTime(dateStr?: string | null): string {
     if (!dateStr) return "";
 
-    const date = new Date(dateStr);
+    return formatDateToReadableDateTime(new Date(dateStr));
+}
+
+export function formatDateToReadableDateTime(date?: Date): string {
+    if (!date) {
+        return "";
+    }
 
     const datePart = date.toLocaleDateString("en-US", {
         year: "numeric",

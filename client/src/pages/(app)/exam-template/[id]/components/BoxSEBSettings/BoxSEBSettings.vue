@@ -65,7 +65,7 @@ import { useExportSEBSettingsMutation } from "@/pages/(app)/exam-template/api/us
 import { useSEBSettingsImportForm } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/composables/useSEBSettingsImportForm";
 import { notify } from "@/services/notifications/notify.ts";
 import { downloadBlob } from "@/utils/downloadUtils.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
 const { t } = useI18n();
 
@@ -106,9 +106,7 @@ const info = computed<KeyValueItem[]>(() => {
         const value =
             configTemplate.value.lastUpdateUserName +
             " - " +
-            formatIsoToReadableDateTime(
-                configTemplate.value.lastUpdateTime?.toISOString(),
-            );
+            formatDateToReadableDateTime(configTemplate.value.lastUpdateTime);
         return [
             {
                 key: "lastModified",

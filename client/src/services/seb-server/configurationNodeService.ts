@@ -19,7 +19,6 @@ export const getConfigurationNode = (
         path: { modelId: String(configurationNodeId) },
     }).then(({ data }) => decodeWire(configurationNodeSchema, data));
 
-// The SEB settings of the configuration node as a plain XML SEB settings file.
 export const exportSEBSettings = (configurationNodeId: number): Promise<Blob> =>
     downloadPlainXmlConfigSdk({
         client,

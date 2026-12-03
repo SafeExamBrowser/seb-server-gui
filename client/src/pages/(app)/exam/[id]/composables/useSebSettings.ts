@@ -7,7 +7,7 @@ import { ConfigurationExamMapping } from "@/models/seb-server/configurationNode"
 import { Exam } from "@/models/seb-server/exam.ts";
 import { GUIAction } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
@@ -57,7 +57,7 @@ export const useSebSettings = (
                 label: i18n.global.t("examDetail.boxes.lastModifiedBy"),
                 value: {
                     type: "string",
-                    value: `${node.lastUpdateUserName} - ${formatIsoToReadableDateTime(node.lastUpdateTime.toISOString())}`,
+                    value: `${node.lastUpdateUserName} - ${formatDateToReadableDateTime(node.lastUpdateTime)}`,
                 },
             },
         ];

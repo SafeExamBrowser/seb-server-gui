@@ -8,6 +8,7 @@ import {
     SEBSettingsImportItemTransient,
     toCSEBSettingsImportItem,
 } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/types";
+import { markErrorHandled } from "@/services/errors/handledErrors.ts";
 
 export const useSEBSettingsImportForm = (
     configurationTemplateId: number,
@@ -95,9 +96,12 @@ export const useSEBSettingsImportForm = (
                 password: item.password,
                 quitPassword: item.quitPassword,
             });
-        } catch {
+        } catch (error) {
+            // the dialog shows the generic message instead of the backend's
+            markErrorHandled(error);
             throw new Error(
                 i18n.global.t("sebSettings.importDialog.errors.generic"),
+                { cause: error },
             );
         }
 

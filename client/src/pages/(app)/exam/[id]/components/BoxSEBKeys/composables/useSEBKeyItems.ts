@@ -5,7 +5,7 @@ import i18n from "@/i18n";
 import type { ConfigurationNode } from "@/models/configurationNode.ts";
 import { useFetchSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useFetchSEBKeys";
 import { getSEBKeys } from "@/services/seb-server/examService";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils";
 
 export const useSEBKeyItems = (
     hasBEK: boolean,
@@ -33,7 +33,7 @@ export const useSEBKeyItems = (
                 label: i18n.global.t("examDetail.boxes.lastModifiedBy"),
                 value: {
                     type: "string",
-                    value: `${node.lastUpdateUserName} - ${formatIsoToReadableDateTime(node.lastUpdateTime.toISOString())}`,
+                    value: `${node.lastUpdateUserName} - ${formatDateToReadableDateTime(node.lastUpdateTime)}`,
                 },
             });
         }

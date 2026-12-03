@@ -27,10 +27,12 @@ export const useSEBSettings = () => {
         createTemporaryConfigTemplateMutation.mutate();
     }
 
-    const temporaryConfigTemplateKey = computed(
+    const configurationTemplateId = computed(
         () =>
-            existingTemplateQuery.data.value ??
-            createTemporaryConfigTemplateMutation.data.value,
+            (
+                existingTemplateQuery.data.value ??
+                createTemporaryConfigTemplateMutation.data.value
+            )?.id,
     );
 
     const errors = computed(() =>
@@ -46,12 +48,12 @@ export const useSEBSettings = () => {
     // (and fetches) without it
     const loading = computed(
         () =>
-            temporaryConfigTemplateKey.value === undefined &&
+            configurationTemplateId.value === undefined &&
             errors.value.length === 0,
     );
 
     return {
-        temporaryConfigTemplateKey,
+        configurationTemplateId,
         loading,
         errors,
     };
