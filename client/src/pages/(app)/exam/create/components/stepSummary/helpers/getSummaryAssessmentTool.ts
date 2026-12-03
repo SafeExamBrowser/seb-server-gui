@@ -1,6 +1,6 @@
 import { SummarySectionData } from "@/components/widgets/wizardSummary/types.ts";
 import i18n from "@/i18n";
-import { AssessmentTool } from "@/models/seb-server/assessmentTool.ts";
+import { AssessmentTool } from "@/models/assessmentTool.ts";
 
 export const getSummaryAssessmentTool = (
     selectedAssessmentToolId: number | undefined,

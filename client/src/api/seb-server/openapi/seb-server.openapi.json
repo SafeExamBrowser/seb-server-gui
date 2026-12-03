@@ -9,6 +9,14 @@
     ],
     "tags": [
         {
+            "name": "SEBClientConfig",
+            "description": "Connection configuration (SEB client configuration) administration endpoints."
+        },
+        {
+            "name": "LmsSetup",
+            "description": "Assessment tool (LMS setup) administration endpoints."
+        },
+        {
             "name": "Institution",
             "description": "Institution administration endpoints."
         },
@@ -16,6 +24,10 @@
         {
             "name": "ExamTemplate",
             "description": "Exam template administration endpoints."
+        },
+        {
+            "name": "Certificate",
+            "description": "Certificate administration endpoints."
         },
         {
             "name": "ScheduledDelete",
@@ -1819,7 +1831,7 @@
         },
         "/admin-api/v1/lms-setup": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a page of the specific domain entity. Sorting and filtering is applied before paging",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getLmsSetups",
@@ -1907,7 +1919,7 @@
                 "security": [{ "oauth": [] }]
             },
             "put": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Modifies an already existing entity object of the specific type.",
                 "description": "This expects application/json format for the response data and verifies consistencies within the definition of the specific entity object type. Missing (NULL) parameter that are not mandatory will be ignored and the original value will not be affected",
                 "operationId": "editLmsSetup",
@@ -1954,7 +1966,7 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Create lms setup",
                 "description": "Creates lms setup from application/x-www-form-urlencoded fields matching LmsSetup.",
                 "operationId": "createLmsSetup",
@@ -2009,7 +2021,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Deletes all given entity (and all its dependencies) by a given list of model identifiers.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteAllLmsSetups",
@@ -2090,7 +2102,7 @@
         },
         "/admin-api/v1/lms-setup/test/adhoc": {
             "put": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "operationId": "testLmsAdHoc",
                 "requestBody": {
                     "content": {
@@ -4983,7 +4995,7 @@
         },
         "/admin-api/v1/client_configuration": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a page of the specific domain entity. Sorting and filtering is applied before paging",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getSEBClientConfigs",
@@ -5064,7 +5076,7 @@
                 "security": [{ "oauth": [] }]
             },
             "put": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Modifies an already existing entity object of the specific type.",
                 "description": "This expects application/json format for the response data and verifies consistencies within the definition of the specific entity object type. Missing (NULL) parameter that are not mandatory will be ignored and the original value will not be affected",
                 "operationId": "editSEBClientConfig",
@@ -5111,7 +5123,7 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Create s e b client config",
                 "description": "Creates s e b client config from application/x-www-form-urlencoded fields matching SEBClientConfig.",
                 "operationId": "createSEBClientConfig",
@@ -5166,7 +5178,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Deletes all given entity (and all its dependencies) by a given list of model identifiers.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteAllSEBClientConfigs",
@@ -6931,7 +6943,7 @@
         },
         "/admin-api/v1/lms-setup/{modelId}/inactive": {
             "post": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Dectivate a single entity by its modelId.",
                 "operationId": "deactivateLmsSetup",
                 "parameters": [
@@ -6981,7 +6993,7 @@
         },
         "/admin-api/v1/lms-setup/{modelId}/active": {
             "post": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Activate a single entity by its modelId.",
                 "operationId": "activateLmsSetup",
                 "parameters": [
@@ -8690,7 +8702,7 @@
         },
         "/admin-api/v1/client_configuration/{modelId}/inactive": {
             "post": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Dectivate a single entity by its modelId.",
                 "operationId": "deactivateSEBClientConfig",
                 "parameters": [
@@ -8740,7 +8752,7 @@
         },
         "/admin-api/v1/client_configuration/{modelId}/active": {
             "post": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Activate a single entity by its modelId.",
                 "operationId": "activateSEBClientConfig",
                 "parameters": [
@@ -8790,7 +8802,7 @@
         },
         "/admin-api/v1/certificate": {
             "get": {
-                "tags": ["certificate-controller"],
+                "tags": ["Certificate"],
                 "operationId": "getCertificates",
                 "parameters": [
                     {
@@ -8863,7 +8875,7 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["certificate-controller"],
+                "tags": ["Certificate"],
                 "operationId": "importCertificate",
                 "parameters": [
                     {
@@ -8935,7 +8947,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["certificate-controller"],
+                "tags": ["Certificate"],
                 "operationId": "deleteCertificate",
                 "requestBody": {
                     "content": {
@@ -9889,6 +9901,55 @@
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
                         "required": false,
                         "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Filters user accounts by first or full name.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "surname",
+                        "in": "query",
+                        "description": "Filters user accounts by surname.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "username",
+                        "in": "query",
+                        "description": "Filters user accounts by login username.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "Filters user accounts by email address.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "description": "Filters user accounts by language.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "description": "Filters user accounts by role.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "active",
+                        "in": "query",
+                        "description": "Filters user accounts by active state.",
+                        "required": false,
+                        "schema": { "type": "boolean" }
                     }
                 ],
                 "responses": {
@@ -12502,7 +12563,7 @@
         },
         "/admin-api/v1/lms-setup/{modelId}": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a single entity by its modelId.",
                 "operationId": "getLmsSetupById",
                 "parameters": [
@@ -12550,7 +12611,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteLmsSetup",
@@ -12618,7 +12679,7 @@
         },
         "/admin-api/v1/lms-setup/{modelId}/dependency": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.",
                 "description": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.\n This can be used to verify depended objects for a certain bulk action to give a report of affected objects beforehand.\n For example for a delete action of a certain object, this gives all objects that will also be deleted within the deletion of the source object",
                 "operationId": "getLmsSetupDependencies",
@@ -12696,7 +12757,7 @@
         },
         "/admin-api/v1/lms-setup/test/{modelId}": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "operationId": "testLms",
                 "parameters": [
                     {
@@ -12747,7 +12808,7 @@
         },
         "/admin-api/v1/lms-setup/names": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a filtered list of specific entity name keys.",
                 "description": "An entity name key is a minimal entity data object with the entity-type, modelId and the name of the entity.</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getLmsSetupNames",
@@ -12758,6 +12819,27 @@
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
                         "required": false,
                         "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Filters assessment tools by name.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "lms_type",
+                        "in": "query",
+                        "description": "Filters assessment tools by LMS type.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "active",
+                        "in": "query",
+                        "description": "Filters assessment tools by active state.",
+                        "required": false,
+                        "schema": { "type": "boolean" }
                     }
                 ],
                 "responses": {
@@ -12798,7 +12880,7 @@
         },
         "/admin-api/v1/lms-setup/list": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a list of entity objects by a given list of model identifiers of entities.",
                 "operationId": "getLmsSetupsByIds",
                 "parameters": [
@@ -12848,7 +12930,7 @@
         },
         "/admin-api/v1/lms-setup/inactive": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a page of all specific domain entity that are currently inactive.",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n",
                 "operationId": "getInactiveLmsSetups",
@@ -12917,7 +12999,7 @@
         },
         "/admin-api/v1/lms-setup/active": {
             "get": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Get a page of all specific domain entity that are currently active.",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n",
                 "operationId": "getActiveLmsSetups",
@@ -13230,6 +13312,20 @@
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
                         "required": false,
                         "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Filters institutions by name.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "active",
+                        "in": "query",
+                        "description": "Filters institutions by active state.",
+                        "required": false,
+                        "schema": { "type": "boolean" }
                     }
                 ],
                 "responses": {
@@ -14813,6 +14909,20 @@
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
                         "required": false,
                         "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Filters exam templates by name.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "examType",
+                        "in": "query",
+                        "description": "Filters exam templates by exam type.",
+                        "required": false,
+                        "schema": { "type": "string" }
                     }
                 ],
                 "responses": {
@@ -16761,7 +16871,7 @@
         },
         "/admin-api/v1/client_configuration/{modelId}": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a single entity by its modelId.",
                 "operationId": "getSEBClientConfigById",
                 "parameters": [
@@ -16809,7 +16919,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteSEBClientConfig",
@@ -16877,7 +16987,7 @@
         },
         "/admin-api/v1/client_configuration/{modelId}/dependency": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.",
                 "description": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.\n This can be used to verify depended objects for a certain bulk action to give a report of affected objects beforehand.\n For example for a delete action of a certain object, this gives all objects that will also be deleted within the deletion of the source object",
                 "operationId": "getSEBClientConfigDependencies",
@@ -16955,7 +17065,7 @@
         },
         "/admin-api/v1/client_configuration/names": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a filtered list of specific entity name keys.",
                 "description": "An entity name key is a minimal entity data object with the entity-type, modelId and the name of the entity.</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getSEBClientConfigNames",
@@ -16966,6 +17076,20 @@
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
                         "required": false,
                         "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Filters connection configurations by name.",
+                        "required": false,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "active",
+                        "in": "query",
+                        "description": "Filters connection configurations by active state.",
+                        "required": false,
+                        "schema": { "type": "boolean" }
                     }
                 ],
                 "responses": {
@@ -17006,7 +17130,7 @@
         },
         "/admin-api/v1/client_configuration/list": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a list of entity objects by a given list of model identifiers of entities.",
                 "operationId": "getSEBClientConfigsByIds",
                 "parameters": [
@@ -17056,7 +17180,7 @@
         },
         "/admin-api/v1/client_configuration/inactive": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a page of all specific domain entity that are currently inactive.",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n",
                 "operationId": "getInactiveSEBClientConfigs",
@@ -17125,7 +17249,7 @@
         },
         "/admin-api/v1/client_configuration/download/{modelId}": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "operationId": "downloadSEBConfig",
                 "parameters": [
                     {
@@ -17173,7 +17297,7 @@
         },
         "/admin-api/v1/client_configuration/credentials/{modelId}": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "operationId": "getClientCredentials",
                 "parameters": [
                     {
@@ -17224,7 +17348,7 @@
         },
         "/admin-api/v1/client_configuration/active": {
             "get": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Get a page of all specific domain entity that are currently active.",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n",
                 "operationId": "getActiveSEBClientConfigs",
@@ -17588,7 +17712,7 @@
         },
         "/admin-api/v1/certificate/{alias}": {
             "get": {
-                "tags": ["certificate-controller"],
+                "tags": ["Certificate"],
                 "operationId": "getAlias",
                 "parameters": [
                     {
@@ -17639,7 +17763,7 @@
         },
         "/admin-api/v1/certificate/names": {
             "get": {
-                "tags": ["certificate-controller"],
+                "tags": ["Certificate"],
                 "operationId": "getCertificateNames",
                 "parameters": [
                     {
@@ -18402,7 +18526,7 @@
         },
         "/admin-api/v1/lms-setup/{modelId}/force": {
             "delete": {
-                "tags": ["lms-setup-controller"],
+                "tags": ["LmsSetup"],
                 "summary": "Force deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "forceDeleteLmsSetup",
@@ -19198,7 +19322,7 @@
         },
         "/admin-api/v1/client_configuration/{modelId}/force": {
             "delete": {
-                "tags": ["seb-client-config-controller"],
+                "tags": ["SEBClientConfig"],
                 "summary": "Force deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "forceDeleteSEBClientConfig",

@@ -4,15 +4,15 @@ import {
     deactivateLmsSetup as deactivateLmsSetupSdk,
     deleteLmsSetup as deleteLmsSetupSdk,
     editLmsSetup as editLmsSetupSdk,
+    getActiveLmsSetups as getActiveLmsSetupsSdk,
     getLmsSetupById as getLmsSetupByIdSdk,
     getLmsSetups as getLmsSetupsSdk,
     testLms as testLmsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
-    EntityProcessingReport,
+    GetActiveLmsSetupsData,
     GetLmsSetupsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type AssessmentTool,
@@ -26,6 +26,7 @@ import {
     type AssessmentToolTestResult,
     assessmentToolTestResultSchema,
 } from "@/models/assessmentTool.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
 export const getAssessmentTools = (
@@ -33,6 +34,13 @@ export const getAssessmentTools = (
 ): Promise<AssessmentToolPage> =>
     getLmsSetupsSdk({ client, query }).then(({ data }) =>
         decodeWire(assessmentToolPageSchema, data),
+    );
+
+export const getActiveAssessmentTools = (
+    query?: GetActiveLmsSetupsData["query"],
+): Promise<AssessmentTool[]> =>
+    getActiveLmsSetupsSdk({ client, query }).then(
+        ({ data }) => decodeWire(assessmentToolPageSchema, data).content ?? [],
     );
 
 export const getAssessmentToolById = (
@@ -59,25 +67,19 @@ export const editAssessmentTool = (
         body: encodeWire(assessmentToolEditSchema, body),
     }).then(({ data }) => decodeWire(assessmentToolSchema, data));
 
-export const deleteAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deleteAssessmentTool = (modelId: string): Promise<void> =>
     deleteLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const activateAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const activateAssessmentTool = (modelId: string): Promise<void> =>
     activateLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const deactivateAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deactivateAssessmentTool = (modelId: string): Promise<void> =>
     deactivateLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
 export const testAssessmentTool = (

@@ -10,19 +10,9 @@ import {
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
+import { requiredInt } from "@/models/codecs.ts";
 import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
-
-const requiredInt = (schema: typeof zExamTemplate.shape.id, message: string) =>
-    z.codec(schema, z.int(), {
-        decode: (value) => {
-            if (value === undefined) {
-                throw new Error(message);
-            }
-            return value;
-        },
-        encode: (value) => value,
-    });
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
     decode: (color) => {

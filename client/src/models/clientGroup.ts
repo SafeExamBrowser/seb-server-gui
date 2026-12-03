@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { zClientGroupTemplate } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import { requiredInt, requiredString } from "@/models/codecs.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
 // Screen-Proctored Client Group). The app schemas below decode the field shapes of the
@@ -19,18 +20,6 @@ const clientOSSchema = shape.clientOS.unwrap().exclude(["NONE"]);
 export const CLIENT_OS_VALUES = clientOSSchema.options;
 
 export type ClientOS = z.infer<typeof clientOSSchema>;
-
-// the wire has one object for every group type, so the fields of a type are optional there
-const requiredString = (wire: typeof shape.ipRangeStart, field: string) =>
-    z.codec(wire, z.string(), {
-        decode: (value) => {
-            if (value === undefined) {
-                throw new Error(`Client group is missing its ${field}`);
-            }
-            return value;
-        },
-        encode: (value) => value,
-    });
 
 const clientOSCodec = z.codec(shape.clientOS, clientOSSchema, {
     decode: (clientOS) => {
@@ -52,24 +41,26 @@ const screenProctoringEnabledCodec = z.codec(
     },
 );
 
-const requiredId = z.codec(shape.id, z.int(), {
-    decode: (id) => {
-        if (id === undefined) {
-            throw new Error("Client group response is missing its id");
-        }
-        return id;
-    },
-    encode: (id) => id,
-});
+const requiredId = requiredInt(
+    shape.id,
+    "Client group response is missing its id",
+);
 
 const clientGroupBaseSchema = zClientGroupTemplate
     .pick({ name: true })
     .extend({ screenProctoringEnabled: screenProctoringEnabledCodec });
 
+// the wire has one object for every group type, so the fields of a type are optional there
 const ipV4RangeGroupSchema = clientGroupBaseSchema.extend({
     type: clientGroupTypeSchema.extract(["IP_V4_RANGE"]),
-    ipRangeStart: requiredString(shape.ipRangeStart, "ipRangeStart"),
-    ipRangeEnd: requiredString(shape.ipRangeEnd, "ipRangeEnd"),
+    ipRangeStart: requiredString(
+        shape.ipRangeStart,
+        "Client group is missing its ipRangeStart",
+    ),
+    ipRangeEnd: requiredString(
+        shape.ipRangeEnd,
+        "Client group is missing its ipRangeEnd",
+    ),
 });
 
 const clientOSGroupSchema = clientGroupBaseSchema.extend({
@@ -81,11 +72,11 @@ const nameRangeGroupSchema = clientGroupBaseSchema.extend({
     type: clientGroupTypeSchema.extract(["NAME_ALPHABETICAL_RANGE"]),
     nameRangeStartLetter: requiredString(
         shape.nameRangeStartLetter,
-        "nameRangeStartLetter",
+        "Client group is missing its nameRangeStartLetter",
     ),
     nameRangeEndLetter: requiredString(
         shape.nameRangeEndLetter,
-        "nameRangeEndLetter",
+        "Client group is missing its nameRangeEndLetter",
     ),
 });
 

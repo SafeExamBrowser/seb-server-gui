@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref, watchEffect } from "vue";
 
 import { useAssessmentTools } from "@/composables/useAssessmentTools.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 const getInitialState = () => ({
     selectedAssessmentToolId: undefined,
@@ -10,21 +11,31 @@ const getInitialState = () => ({
 export const useStepAssessmentToolStore = defineStore(
     "createExam_stepAssessmentTool",
     () => {
-        // the fetch is triggered by the create exam page on every navigation,
-        // so the list stays fresh across visits, consider invalidating once migration to openapi/tanstack is done
+        // The store outlives the create exam page, and so does this observer. It leaves out
+        // the focus / reconnect refetches, so the list doesn't refetch all over the app.
+        // Instead the page refetches on every navigation, which keeps the list fresh across
+        // visits. A fetch that is still running (e.g. the first one) is joined, not restarted.
         const {
             data: assessmentTools,
-            loading,
-            error,
-            fetchData: fetchAssessmentTools,
-        } = useAssessmentTools({ immediate: false });
+            isLoading: loading,
+            error: assessmentToolsQueryError,
+            refetch,
+        } = useAssessmentTools({
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+        });
+        const error = computed(() =>
+            toAppErrorOrUndefined(assessmentToolsQueryError.value),
+        );
+
+        const fetchAssessmentTools = () => refetch({ cancelRefetch: false });
 
         const selectedAssessmentToolId = ref<number | undefined>(
             getInitialState().selectedAssessmentToolId,
         );
 
         watchEffect(() => {
-            const tools = assessmentTools.value?.content;
+            const tools = assessmentTools.value;
             if (!tools) {
                 return;
             }

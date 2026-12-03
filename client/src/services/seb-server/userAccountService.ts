@@ -9,15 +9,14 @@ import {
     getUserAccountById as getUserAccountByIdSdk,
     getUserAccounts as getUserAccountsSdk,
     getUserAccountSupervisors as getUserAccountSupervisorsSdk,
+    logUserAccountLogout as logUserAccountLogoutSdk,
     registerUserAccount as registerUserAccountSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
-    EntityProcessingReport,
     GetUserAccountsData,
     GetUserAccountSupervisorsData,
     UserMod,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type UserAccount,
@@ -33,6 +32,7 @@ import {
     userAccountRegisterSchema,
     userAccountSchema,
 } from "@/models/userAccount.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
 // TODO(backend): userRoles should not be mandatory on the register schema. The /register
@@ -80,6 +80,10 @@ export const getUserAccountSupervisors = (
         (data ?? []).map((name) => decodeWire(userAccountNameSchema, name)),
     );
 
+export const logUserAccountLogout = async (): Promise<void> => {
+    await logUserAccountLogoutSdk({ client });
+};
+
 export const createUserAccount = (
     body: UserAccountCreateRequest,
 ): Promise<UserAccount> =>
@@ -102,23 +106,17 @@ export const changeUserAccountPassword = (
         body: encodeWire(userAccountPasswordChangeSchema, body),
     }).then(({ data }) => decodeWire(userAccountSchema, data));
 
-export const deleteUserAccount = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deleteUserAccount = (modelId: string): Promise<void> =>
     deleteUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const activateUserAccount = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const activateUserAccount = (modelId: string): Promise<void> =>
     activateUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );
 
-export const deactivateUserAccount = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
+export const deactivateUserAccount = (modelId: string): Promise<void> =>
     deactivateUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+        throwOnEntityProcessingErrors(data),
     );

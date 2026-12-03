@@ -5,31 +5,18 @@ import {
     zLmsSetupTestResult,
     zPageLmsSetup,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import { requiredInt } from "@/models/codecs.ts";
 
-// The generated id / institutionId are optional (server-assigned on create); promote
-// them to required app values via a codec (keeps the wire input optional so decode stays
-// type-safe) instead of .unwrap().
-const requiredId = z.codec(zLmsSetup.shape.id, z.int(), {
-    decode: (id) => {
-        if (id === undefined) {
-            throw new Error("Assessment tool response is missing its id");
-        }
-        return id;
-    },
-    encode: (id) => id,
-});
+// The generated id / institutionId are optional (server-assigned on create).
+const requiredId = requiredInt(
+    zLmsSetup.shape.id,
+    "Assessment tool response is missing its id",
+);
 
-const requiredInstitutionId = z.codec(zLmsSetup.shape.institutionId, z.int(), {
-    decode: (institutionId) => {
-        if (institutionId === undefined) {
-            throw new Error(
-                "Assessment tool response is missing its institution id",
-            );
-        }
-        return institutionId;
-    },
-    encode: (institutionId) => institutionId,
-});
+const requiredInstitutionId = requiredInt(
+    zLmsSetup.shape.institutionId,
+    "Assessment tool response is missing its institution id",
+);
 
 // Read model: keep the fields the app uses. `updateTime` is an epoch millis audit value;
 // `connectionId`/`integrationActive` are server-managed. The write-only secrets are read

@@ -22,12 +22,20 @@ import LoadingFallbackComponent from "@/components/widgets/loadingFallbackCompon
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
 import SupervisorPicker from "@/components/widgets/supervisorPicker/SupervisorPicker.vue";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 import { useStepSupervisorsStore } from "./composables/store/useStepSupervisorsStore.ts";
 
 const { t } = useI18n();
 const stepSupervisorsStore = useStepSupervisorsStore();
-const { data: supervisors, loading, error: errorLoading } = useSupervisors();
+const {
+    data: supervisors,
+    isLoading: loading,
+    error: supervisorsQueryError,
+} = useSupervisors();
+const errorLoading = computed(() =>
+    toAppErrorOrUndefined(supervisorsQueryError.value),
+);
 
 const errors = computed(() => {
     if (loading.value) {

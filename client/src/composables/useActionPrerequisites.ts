@@ -16,8 +16,6 @@ interface PrerequisiteAnswer {
     met: boolean;
 }
 
-// TODO @andrei: the homemade `useFetch` sources are normalised into the resolved/met shape by
-// hand here; this collapses once `useFetch` is migrated to TanStack Query.
 // Only the prerequisites in `scope` are fetched; anything outside it stays
 // unresolved forever and therefore counts as met, like every other unknown.
 export const useActionPrerequisites = (
@@ -53,7 +51,7 @@ export const useActionPrerequisites = (
         },
         [Prerequisite.ASSESSMENT_TOOL_CONNECTION]: {
             resolved: assessmentTools?.data.value !== undefined,
-            met: (assessmentTools?.data.value?.content ?? []).length > 0,
+            met: (assessmentTools?.data.value ?? []).length > 0,
         },
     }));
 

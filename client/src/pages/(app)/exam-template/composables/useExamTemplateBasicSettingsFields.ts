@@ -40,9 +40,12 @@ export const useExamTemplateBasicSettingsFields = (
 
     const {
         data: clientConfigurationNames,
-        loading: loadingClientConfigurationNames,
-        error: errorClientConfigurationNames,
+        isLoading: loadingClientConfigurationNames,
+        error: clientConfigurationNamesQueryError,
     } = useClientConfigurationNames();
+    const errorClientConfigurationNames = computed(() =>
+        toAppErrorOrUndefined(clientConfigurationNamesQueryError.value),
+    );
 
     const loading = computed(
         () =>

@@ -2,11 +2,9 @@ import { computed } from "vue";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser";
 import { useGuiAbilitiesQuery } from "@/composables/useGuiAbilities";
-import { FeatureEnum, featureNameMapping } from "@/models/features";
 import { GUIAction, GUIComponent } from "@/models/guiAbilities";
 import { Exam } from "@/models/seb-server/exam";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum";
-import * as apiService from "@/services/apiService";
 import * as generalUtils from "@/utils/generalUtils";
 
 export { GUIAction, GUIComponent };
@@ -20,9 +18,6 @@ export type AbilityLike = {
 };
 
 const examStatusActions = new Map<ExamStatusEnum, Set<GUIAction>>();
-
-let systemFeaturesFetched = false;
-let systemFeatures = new Map<string, boolean>();
 
 // -----------------------------------------------------------------------
 // Exam Status ability mapping (SEBSERV-685)
@@ -106,33 +101,6 @@ examStatusActions.set(
     ]),
 );
 
-async function hasSystemFeature(feature: FeatureEnum): Promise<boolean> {
-    if (!systemFeaturesFetched) {
-        // fetch from server
-        const response: Map<string, boolean> | null = (
-            await apiService.getRequest({
-                url: "/quiz",
-                options: { _authType: "seb" },
-            })
-        ).data;
-        if (response) {
-            systemFeatures = response;
-            systemFeaturesFetched = true;
-        }
-    }
-
-    if (!systemFeaturesFetched) {
-        return false;
-    }
-
-    const fName = featureNameMapping.get(feature);
-    if (!fName) {
-        return false;
-    }
-
-    return systemFeatures.get(fName) ?? false;
-}
-
 export const useAbilities = () => {
     const { data: currentUser } = useCurrentUserQuery();
     const { data: guiAbilities } = useGuiAbilitiesQuery();
@@ -199,7 +167,6 @@ export const useAbilities = () => {
         canDo,
         isExamSupporter,
         canDoExamAction,
-        hasSystemFeature,
     };
 };
 

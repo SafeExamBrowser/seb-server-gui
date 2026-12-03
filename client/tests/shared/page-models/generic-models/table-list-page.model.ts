@@ -94,13 +94,37 @@ export class TableListPageModel {
         await this.searchBar.search(value);
     }
 
+    // opens the list fresh from the backend and narrows it to the rows matching `value`
+    async gotoAndSearch(value: string) {
+        await this.goto();
+        await this.expectListRequestSucceeded(() => this.search(value));
+    }
+
     async clearSearchAndFilters() {
         await this.searchBar.clearAll();
     }
 
-    // Opens the delete dialog for a row, confirms it, and resolves with the
-    // DELETE request the confirmation fired. The caller mocks the endpoint and
-    // asserts the request; `request` is the per-domain row-delete matcher.
+    // Opens the delete dialog for a row and confirms it. The dialog closes once the
+    // delete has settled, so the backend has answered when this resolves.
+    async deleteRow(id: string | number) {
+        await this.table.deleteButton(id).click();
+        await this.deleteDialog.expectVisible();
+        await this.deleteDialog.confirm();
+        await this.deleteDialog.expectHidden();
+    }
+
+    // Opens the status dialog from a row's status chip and confirms it. Like
+    // deleteRow, it resolves once the backend has answered.
+    async changeStatus(id: string | number) {
+        await this.table.statusChip(id).click();
+        await this.statusDialog.expectVisible();
+        await this.statusDialog.confirm();
+        await this.statusDialog.expectHidden();
+    }
+
+    // deleteRow, resolving with the DELETE request the confirmation fired. The
+    // caller mocks the endpoint and asserts the request; `request` is the
+    // per-domain row-delete matcher.
     async confirmDelete(
         id: string | number,
         opts: { request: RegExp },
@@ -110,17 +134,13 @@ export class TableListPageModel {
             "DELETE",
             opts.request,
         );
-        await this.table.deleteButton(id).click();
-        await this.deleteDialog.expectVisible();
-        await this.deleteDialog.confirm();
-        const request = await requestPromise;
-        await this.deleteDialog.expectHidden();
-        return request;
+        await this.deleteRow(id);
+        return requestPromise;
     }
 
-    // Opens the status dialog from a row's status chip, confirms it, and resolves
-    // with the activate/deactivate request. The direction depends on the row's
-    // current state, so the caller passes the expected method and matcher.
+    // changeStatus, resolving with the activate/deactivate request. The direction
+    // depends on the row's current state, so the caller passes the expected method
+    // and matcher.
     async confirmStatusChange(
         id: string | number,
         opts: { method: HttpMethod; request: RegExp },
@@ -130,11 +150,7 @@ export class TableListPageModel {
             opts.method,
             opts.request,
         );
-        await this.table.statusChip(id).click();
-        await this.statusDialog.expectVisible();
-        await this.statusDialog.confirm();
-        const request = await requestPromise;
-        await this.statusDialog.expectHidden();
-        return request;
+        await this.changeStatus(id);
+        return requestPromise;
     }
 }

@@ -42,9 +42,12 @@ export const useExamTemplateDetailPage = () => {
 
     const {
         data: availableSupervisors,
-        loading: availableSupervisorsLoading,
-        error: availableSupervisorsError,
+        isLoading: availableSupervisorsLoading,
+        error: availableSupervisorsQueryError,
     } = useSupervisors();
+    const availableSupervisorsError = computed(() =>
+        toAppErrorOrUndefined(availableSupervisorsQueryError.value),
+    );
 
     const loading = computed(
         () => examTemplateLoading.value || availableSupervisorsLoading.value,

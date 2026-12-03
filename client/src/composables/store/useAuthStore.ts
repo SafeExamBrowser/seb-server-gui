@@ -1,17 +1,12 @@
 import { defineStore } from "pinia";
 import { computed } from "vue";
 
+import {
+    AUTH_STORAGE_KEY_PREFIX as KEY_PREFIX,
+    type AuthStorageItemName as StorageItemName,
+} from "@/composables/store/authStorageKeys.ts";
 import { usePersistedRef } from "@/composables/usePersistedRef";
 import { AuthData } from "@/services/types";
-
-type StorageItemName =
-    | "sebAccessToken"
-    | "sebRefreshToken"
-    | "spAccessToken"
-    | "spRefreshToken"
-    | "refreshBefore";
-
-const KEY_PREFIX = "auth___";
 
 export const useAuthStore = defineStore("auth", () => {
     const sebAccessToken = usePersistedRef<StorageItemName>("sebAccessToken", {
