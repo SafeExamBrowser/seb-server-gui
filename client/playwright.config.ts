@@ -33,8 +33,9 @@ const reporters: ReporterDescription[] = isCI
     : [["html", { outputFolder: reportDir, open: "never" }]];
 
 export default defineConfig({
-    testDir: "tests/",
-    testIgnore: "**/unit-tests/**",
+    // Only the mocked suite. The full suite (tests/e2e-tests) needs a real backend and has its
+    // own config: playwright.full-e2e.config.ts.
+    testDir: "tests/mock-tests",
     globalSetup: "./tests/config/global-setup.ts",
     fullyParallel: true,
     forbidOnly: isCI,
