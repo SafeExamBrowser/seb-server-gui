@@ -2,24 +2,22 @@ import { computed, Ref } from "vue";
 
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
+import { useImportSEBSettingsMutation } from "@/pages/(app)/exam-template/api/useImportSEBSettingsMutation.ts";
 import { SEB_SETTINGS_IMPORT_FIELD } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/sebSettingsImportFormConfig.ts";
 import {
     SEBSettingsImportItemTransient,
     toCSEBSettingsImportItem,
 } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/types";
 
-import { useSEBSettingsImport } from "./api/useSEBSettingsImport";
-
 export const useSEBSettingsImportForm = (
-    configurationTemplateId: string,
+    configurationTemplateId: number,
     {
         onSuccess,
     }: {
         onSuccess: () => void;
     },
 ) => {
-    const { mutateData: importSEBSettings, error: uploadError } =
-        useSEBSettingsImport();
+    const { mutateAsync: importSEBSettings } = useImportSEBSettingsMutation();
 
     const getEmptyItem = (): SEBSettingsImportItemTransient => ({
         file: undefined,
@@ -90,15 +88,14 @@ export const useSEBSettingsImportForm = (
     ): Promise<void> => {
         const item = toCSEBSettingsImportItem(itemTransient);
 
-        await importSEBSettings({
-            file: item.file,
-            fileName: item.file.name,
-            configurationTemplateId: configurationTemplateId,
-            password: item.password,
-            quitPassword: item.quitPassword,
-        });
-
-        if (uploadError.value) {
+        try {
+            await importSEBSettings({
+                configurationNodeId: configurationTemplateId,
+                file: item.file,
+                password: item.password,
+                quitPassword: item.quitPassword,
+            });
+        } catch {
             throw new Error(
                 i18n.global.t("sebSettings.importDialog.errors.generic"),
             );

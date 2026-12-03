@@ -25,7 +25,8 @@ const ACTIONS = en.examDetail.sidePanel.actions;
 
 const EXAM_CONFIG_MAPPING_URL =
     /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
-const CONFIGURATION_NODE_URL = /\/api\/configuration-node\/\d+(?:$|\?)/;
+const CONFIGURATION_NODE_URL =
+    /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
 
 // the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
 const EXAM_CONFIGURATION_NODE = {

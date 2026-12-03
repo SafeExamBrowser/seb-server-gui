@@ -24,9 +24,9 @@ const EXAM_TEMPLATE_DETAIL_URL =
 const EXAM_TEMPLATE_NAMES_URL =
     /\/api\/admin-api\/v1\/exam-template\/names(?:$|\?)/i;
 const SEB_SETTINGS_EXPORT_URL =
-    /\/api\/configuration-node\/\d+\/downloadSettings(?:$|\?)/;
+    /\/api\/admin-api\/v1\/configuration-node\/\d+\/downloadSettings(?:$|\?)/;
 const SEB_SETTINGS_IMPORT_URL =
-    /\/api\/configuration-node\/\d+\/import(?:$|\?)/;
+    /\/api\/admin-api\/v1\/configuration-node\/\d+\/import(?:$|\?)/;
 
 const CONFIGURATION_NODE_ID = EXAM_TEMPLATE_1_CONFIGURATION_NODE.id;
 

@@ -2,7 +2,7 @@ import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types";
 import i18n from "@/i18n";
-import { ConfigurationNodeInfo } from "@/models/seb-server/configurationNode";
+import type { ConfigurationNode } from "@/models/configurationNode.ts";
 import { useFetchSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useFetchSEBKeys";
 import { getSEBKeys } from "@/services/seb-server/examService";
 import { formatIsoToReadableDateTime } from "@/utils/timeUtils";
@@ -10,7 +10,7 @@ import { formatIsoToReadableDateTime } from "@/utils/timeUtils";
 export const useSEBKeyItems = (
     hasBEK: boolean,
     examId: string,
-    configNode: Ref<ConfigurationNodeInfo | undefined>,
+    configNode: Readonly<Ref<ConfigurationNode | undefined>>,
 ) => {
     const { data, loading, error } = useFetchSEBKeys(examId);
 
@@ -33,7 +33,7 @@ export const useSEBKeyItems = (
                 label: i18n.global.t("examDetail.boxes.lastModifiedBy"),
                 value: {
                     type: "string",
-                    value: `${node.lastUpdateUserName} - ${formatIsoToReadableDateTime(node.lastUpdateTime)}`,
+                    value: `${node.lastUpdateUserName} - ${formatIsoToReadableDateTime(node.lastUpdateTime.toISOString())}`,
                 },
             });
         }

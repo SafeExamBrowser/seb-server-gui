@@ -90,7 +90,7 @@ const seb_settings_context: ComputedRef<SEBSettingsContext> = computed(() => {
 });
 
 const { getEmptyItem, getFormFields, handleImportSEBSettings } =
-    useSEBSettingsImportForm(seb_settings_context.value.containerId, {
+    useSEBSettingsImportForm(Number(seb_settings_context.value.containerId), {
         onSuccess: onConfigImported,
     });
 </script>

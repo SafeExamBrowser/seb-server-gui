@@ -12,10 +12,10 @@ import {
 const CREATE_CONFIG_TEMPLATE_URL =
     /\/api\/admin-api\/v1\/exam-template\/create-config-template(?:$|\?)/i;
 const CONFIGURATION_TEMPLATE_URL = new RegExp(
-    `/api/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
+    `/api/admin-api/v1/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
 );
 const SEB_SETTINGS_IMPORT_URL = new RegExp(
-    `/api/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}/import(?:$|\\?)`,
+    `/api/admin-api/v1/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}/import(?:$|\\?)`,
 );
 const SEB_SETTINGS_URL = new RegExp(
     `/api/config-template/seb-settings/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,

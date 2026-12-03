@@ -7,7 +7,7 @@
         <v-container class="ma-0 pa-0" :max-width="thresholds.xxl">
             <LoadingFallbackComponent :loading="loading" :errors="errors">
                 <SEBSettings
-                    v-model="temporaryConfigTemplateKey"
+                    :model-value="temporaryConfigTemplateKey"
                     data-testid="exam-template-step2"
                 />
             </LoadingFallbackComponent>
