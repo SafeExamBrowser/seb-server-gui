@@ -3468,6 +3468,107 @@
                 "security": [{ "oauth": [] }]
             }
         },
+        "/admin-api/v1/exam-template/client-group": {
+            "put": {
+                "tags": ["ExamTemplate"],
+                "summary": "Saves changes to an existing client group of an exam template.",
+                "operationId": "editExamTemplateClientGroup",
+                "parameters": [
+                    {
+                        "name": "institutionId",
+                        "in": "query",
+                        "required": false,
+                        "schema": { "type": "integer" }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientGroupTemplate"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientGroupTemplate"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error400BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500InternalServerError"
+                    }
+                },
+                "security": [{ "oauth": [] }]
+            },
+            "post": {
+                "tags": ["ExamTemplate"],
+                "summary": "Creates a new client group for the given exam template.",
+                "operationId": "createExamTemplateClientGroup",
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientGroupTemplate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientGroupTemplate"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error400BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500InternalServerError"
+                    }
+                },
+                "security": [{ "oauth": [] }]
+            }
+        },
         "/admin-api/v1/exam-configuration-map": {
             "get": {
                 "tags": ["exam-configuration-mapping-controller"],
@@ -18576,6 +18677,64 @@
                 "tags": ["ExamTemplate"],
                 "summary": "Deletes the given indicator template of the given exam template.",
                 "operationId": "deleteIndicatorTemplate",
+                "parameters": [
+                    {
+                        "name": "parentModelId",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "modelId",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" }
+                    },
+                    {
+                        "name": "institutionId",
+                        "in": "query",
+                        "required": false,
+                        "schema": { "type": "integer" }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityKey"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error400BadRequest"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error429TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500InternalServerError"
+                    }
+                },
+                "security": [{ "oauth": [] }]
+            }
+        },
+        "/admin-api/v1/exam-template/{parentModelId}/client-group/{modelId}": {
+            "delete": {
+                "tags": ["ExamTemplate"],
+                "summary": "Deletes the given client group of the given exam template.",
+                "operationId": "deleteExamTemplateClientGroup",
                 "parameters": [
                     {
                         "name": "parentModelId",
