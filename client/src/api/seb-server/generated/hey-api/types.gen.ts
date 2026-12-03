@@ -9639,9 +9639,19 @@ export type SetQuitPasswordResponses = {
 export type SetQuitPasswordResponse = SetQuitPasswordResponses[keyof SetQuitPasswordResponses];
 
 export type ImportExamConfigOnExistingConfigData = {
-    body?: never;
+    body: Blob | File;
     headers?: {
+        /**
+         * File name of the imported SEB settings file.
+         */
+        importFile?: string;
+        /**
+         * Password of a password protected SEB settings file.
+         */
         importFilePassword?: string;
+        /**
+         * Quit password the configuration gets after the import.
+         */
         quitPassword?: string;
     };
     path: {
@@ -17274,10 +17284,12 @@ export type DownloadPlainXmlConfigError = DownloadPlainXmlConfigErrors[keyof Dow
 
 export type DownloadPlainXmlConfigResponses = {
     /**
-     * OK
+     * The SEB settings of the configuration as a plain XML SEB settings file.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type DownloadPlainXmlConfigResponse = DownloadPlainXmlConfigResponses[keyof DownloadPlainXmlConfigResponses];
 
 export type GetConfigurationNodeDependenciesData = {
     body?: never;
