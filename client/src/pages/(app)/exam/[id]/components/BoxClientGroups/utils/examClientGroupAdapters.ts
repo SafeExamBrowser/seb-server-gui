@@ -1,9 +1,6 @@
+import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
 import { ClientGroup as ExamClientGroup } from "@/models/seb-server/clientGroup.ts";
-import {
-    ClientGroup,
-    ClientGroupExisting,
-    clientGroupExistingSchema,
-} from "@/models/seb-server/examTemplate.ts";
+import { clientGroupExistingSchema } from "@/models/seb-server/examTemplate.ts";
 
 // TODO @andrei: shrink these adapters once hey-api generated ClientGroup
 // types/schemas exist — the exam wire flag isSPSGroup maps to the widget's

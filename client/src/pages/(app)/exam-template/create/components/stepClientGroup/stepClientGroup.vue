@@ -18,10 +18,7 @@ import { computed } from "vue";
 import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGroupsTable.vue";
 import { ClientGroupsTableDeps } from "@/components/widgets/clientGroupsTable/types.ts";
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
-import {
-    ClientGroup,
-    ClientGroupExisting,
-} from "@/models/seb-server/examTemplate.ts";
+import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
 import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
 import { useScreenProctoringStore } from "@/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts";
 

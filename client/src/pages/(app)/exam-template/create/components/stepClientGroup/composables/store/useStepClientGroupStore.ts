@@ -5,7 +5,7 @@ import {
     ClientGroup,
     ClientGroupExisting,
     clientGroupExistingSchema,
-} from "@/models/seb-server/examTemplate.ts";
+} from "@/models/clientGroup.ts";
 
 const getInitialState = () => ({
     groups: [],

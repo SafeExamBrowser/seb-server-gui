@@ -7,8 +7,10 @@ import {
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
-import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum.ts";
-import { ClientGroupExisting } from "@/models/seb-server/examTemplate.ts";
+import {
+    CLIENT_GROUP_TYPES,
+    ClientGroupExisting,
+} from "@/models/clientGroup.ts";
 
 export const useFormFieldsBasic = (
     clientGroup: Ref<ClientGroupTransient>,
@@ -63,13 +65,7 @@ export const useFormFieldsBasic = (
             type: "select" as const,
             name: "type",
             model: type,
-            options: (
-                [
-                    ClientGroupEnum.IP_V4_RANGE,
-                    ClientGroupEnum.CLIENT_OS,
-                    ClientGroupEnum.NAME_ALPHABETICAL_RANGE,
-                ] as const
-            ).map((value) => ({
+            options: CLIENT_GROUP_TYPES.map((value) => ({
                 value,
                 text: i18n.global.t(TYPE_LABEL_I18N_KEYS[value]),
             })),

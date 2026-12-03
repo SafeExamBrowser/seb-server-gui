@@ -2,15 +2,12 @@ import { Ref } from "vue";
 
 import { CrudTableAccess } from "@/components/widgets/crudTable/types.ts";
 import {
-    ClientGroupEnum,
-    ClientOSLimited,
-} from "@/models/seb-server/clientGroupEnum.ts";
-import {
     ClientGroup,
     ClientGroupExisting,
     clientGroupExistingSchema,
     clientGroupSchema,
-} from "@/models/seb-server/examTemplate.ts";
+    ClientOS,
+} from "@/models/clientGroup.ts";
 import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
 import {
     ClientGroupFallback,
@@ -23,13 +20,10 @@ export type ClientGroupTransient = {
     id?: number; // absent for new groups; present (real id) only when editing
     name?: string;
     screenProctoringEnabled: boolean;
-    type?:
-        | ClientGroupEnum.IP_V4_RANGE
-        | ClientGroupEnum.CLIENT_OS
-        | ClientGroupEnum.NAME_ALPHABETICAL_RANGE;
+    type?: ClientGroup["type"];
     ipRangeStart?: string;
     ipRangeEnd?: string;
-    clientOS?: ClientOSLimited;
+    clientOS?: ClientOS;
     nameRangeStartLetter?: string;
     nameRangeEndLetter?: string;
 };

@@ -3,7 +3,8 @@ import { computed, Ref } from "vue";
 import { ClientGroupTransient } from "@/components/widgets/clientGroupsTable/types.ts";
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
-import { clientOSLimitedValues } from "@/models/seb-server/clientGroupEnum.ts";
+import { CLIENT_OS_VALUES } from "@/models/clientGroup.ts";
+import { CLIENT_OS_LABEL_I18N_KEYS } from "@/utils/clientGroup.ts";
 
 export const useFormFieldsTypeClientOS = (
     clientGroup: Ref<ClientGroupTransient>,
@@ -23,11 +24,9 @@ export const useFormFieldsTypeClientOS = (
             type: "select" as const,
             name: "clientOS",
             model: clientOS,
-            options: clientOSLimitedValues.map((value) => ({
+            options: CLIENT_OS_VALUES.map((value) => ({
                 value,
-                text: i18n.global.t(
-                    `clientGroups.fields.clientOS.types.${value}`,
-                ),
+                text: i18n.global.t(CLIENT_OS_LABEL_I18N_KEYS[value]),
             })),
             label: i18n.global.t("clientGroups.fields.clientOS.label"),
             placeholder: i18n.global.t(

@@ -4,12 +4,9 @@ import { ClientGroupsTableDeps } from "@/components/widgets/clientGroupsTable/ty
 import { useFetch } from "@/composables/useFetch.ts";
 import { useMutation } from "@/composables/useMutation.ts";
 import i18n from "@/i18n";
+import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
 import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum.ts";
 import { Exam } from "@/models/seb-server/exam.ts";
-import {
-    ClientGroup,
-    ClientGroupExisting,
-} from "@/models/seb-server/examTemplate.ts";
 import {
     parseExamClientGroup,
     toExamClientGroup,

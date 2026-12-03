@@ -10,9 +10,10 @@ import { EXAM_TEMPLATE_1 } from "../mocks/mock-data";
 
 const EXAM_TEMPLATE_DETAIL_URL =
     /\/api\/admin-api\/v1\/exam-template\/\d+(?:$|\?)/i;
-const CLIENT_GROUP_URL = /\/api\/exam-template\/client-group(?:$|\?)/i;
+const CLIENT_GROUP_URL =
+    /\/api\/admin-api\/v1\/exam-template\/client-group(?:$|\?)/i;
 const CLIENT_GROUP_DELETE_URL =
-    /\/api\/exam-template\/\d+\/client-group\/\d+(?:$|\?)/i;
+    /\/api\/admin-api\/v1\/exam-template\/\d+\/client-group\/\d+(?:$|\?)/i;
 
 const isRequest = (method: string, url: RegExp) => (request: Request) =>
     request.method() === method && url.test(request.url());
