@@ -21786,12 +21786,12 @@
                             "DISABLED"
                         ]
                     },
-                    "nf": { "type": "integer", "format": "int32" },
                     "lat": { "type": "integer" },
                     "iv": {
                         "type": "object",
                         "additionalProperties": { "type": "string" }
                     },
+                    "nf": { "type": "integer", "format": "int32" },
                     "id": { "type": "integer" }
                 }
             },
