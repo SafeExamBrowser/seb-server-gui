@@ -11,18 +11,23 @@ const getInitialState = () => ({
 export const useStepAssessmentToolStore = defineStore(
     "createExam_stepAssessmentTool",
     () => {
+        // The store outlives the create exam page, and so does this observer. It leaves out
+        // the focus / reconnect refetches, so the list doesn't refetch all over the app.
+        // Instead the page refetches on every navigation, which keeps the list fresh across
+        // visits. A fetch that is still running (e.g. the first one) is joined, not restarted.
         const {
             data: assessmentTools,
             isLoading: loading,
             error: assessmentToolsQueryError,
             refetch,
-        } = useAssessmentTools();
+        } = useAssessmentTools({
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+        });
         const error = computed(() =>
             toAppErrorOrUndefined(assessmentToolsQueryError.value),
         );
 
-        // the create exam page refetches on every navigation, so the list stays fresh across
-        // visits; a fetch that is still running (e.g. the first one) is joined, not restarted
         const fetchAssessmentTools = () => refetch({ cancelRefetch: false });
 
         const selectedAssessmentToolId = ref<number | undefined>(

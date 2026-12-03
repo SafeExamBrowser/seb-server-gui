@@ -20,5 +20,6 @@ export const useSupervisors = () => {
             }),
         ),
         queryFn: () => getUserAccountSupervisors(query.value),
+        enabled: computed(() => currentUser.value !== undefined),
     });
 };
