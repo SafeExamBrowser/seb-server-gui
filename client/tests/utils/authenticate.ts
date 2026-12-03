@@ -18,6 +18,17 @@ export async function loginAsServerAdmin(
     await expectToHaveUrl(page, "navigation-overview");
 }
 
+// The SEB Server access token the app keeps in localStorage (useAuthStore).
+export async function storedSebAccessToken(page: Page) {
+    const token = await page.evaluate(() =>
+        localStorage.getItem("auth___sebAccessToken"),
+    );
+    if (!token) {
+        throw new Error("No SEB Server access token stored");
+    }
+    return token;
+}
+
 export async function loginAsTestAdmin(
     page: Page,
     username: string = SEB_SERVER_ADMIN_USERNAME,

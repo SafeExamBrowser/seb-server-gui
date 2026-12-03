@@ -5,8 +5,8 @@ import {
     SEB_SERVER_ADMIN_USERNAME,
 } from "../../utils/authenticate.ts";
 
-// Sets up backend data that a Flyway e2e script can't hold, through the backend's REST API.
-// The requests go through the dev server's /api proxy and the gateway, like the app's.
+// Sets up (and checks) backend data that a Flyway e2e script can't hold, through the backend's REST
+// API. The requests go through the dev server's /api proxy and the gateway, like the app's.
 
 async function ensureOk(response: APIResponse) {
     if (!response.ok()) {
@@ -29,6 +29,69 @@ async function adminAuthorization(request: APIRequestContext) {
     );
     const { access_token } = await response.json();
     return `Bearer ${access_token}`;
+}
+
+// The status of GET /useraccount/me with the given access token: 200 while the token is valid,
+// 401 once the backend revoked it.
+export async function currentUserStatus(
+    request: APIRequestContext,
+    accessToken: string,
+) {
+    const response = await request.get("/api/admin-api/v1/useraccount/me", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return response.status();
+}
+
+// Activating an assessment tool tests its LMS connection, which needs client credentials, and those
+// are stored encrypted, so a seed can't hold an activatable tool. Creates an inactive MOCKUP tool
+// with credentials (the mockup accepts any) and resolves with its id.
+export async function createMockupAssessmentTool(
+    request: APIRequestContext,
+    name: string,
+) {
+    const response = await ensureOk(
+        await request.post("/api/admin-api/v1/lms-setup", {
+            headers: { Authorization: await adminAuthorization(request) },
+            form: {
+                name,
+                lmsType: "MOCKUP",
+                lmsUrl: "http://lms.mockup.com",
+                lmsClientname: "e2e-client",
+                lmsClientsecret: "e2e-secret",
+            },
+        }),
+    );
+    const { id } = await response.json();
+    return Number(id);
+}
+
+// Certificates are stored in an encrypted keystore, so a seed can't hold one. Imports the PEM
+// certificate under the given alias.
+export async function importCertificate(
+    request: APIRequestContext,
+    alias: string,
+    pem: Buffer,
+) {
+    const authorization = await adminAuthorization(request);
+    // The backend creates an institution's keystore on the first read; an import before that
+    // answers 404.
+    await ensureOk(
+        await request.get("/api/admin-api/v1/certificate", {
+            headers: { Authorization: authorization },
+        }),
+    );
+    await ensureOk(
+        await request.post("/api/admin-api/v1/certificate", {
+            headers: {
+                Authorization: authorization,
+                "Content-Type": "application/octet-stream",
+                importFile: `${alias}.pem`,
+                alias,
+            },
+            data: pem,
+        }),
+    );
 }
 
 // The screen proctoring settings of an exam template are stored encrypted, so a seed can't set them.
