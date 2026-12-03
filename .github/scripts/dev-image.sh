@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# The "Build test image" button (test-image.yml): builds any branch for a test server outside the
-# pipeline. See .github/PIPELINE.md.
+# The "Release dev image" button (dev-image.yml): builds the branch it's run from for a test server
+# outside the pipeline. See .github/PIPELINE.md.
 #
-#   test-image.sh check
+#   dev-image.sh check
 #       Checks the name the image gets on Docker Hub ($NAME) and writes image (the full name) to
-#       $GITHUB_OUTPUT. Refuses the names of the release pipeline, so a test build can never
+#       $GITHUB_OUTPUT. Refuses the names of the release pipeline, so a dev image can never
 #       overwrite a release.
 
 set -euo pipefail

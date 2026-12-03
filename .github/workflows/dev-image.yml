@@ -1,58 +1,44 @@
-# Button "Build test image": builds any branch (a feature branch too) and pushes it to the
-# official Docker Hub repo as sebadmin/seb-server-gui:dev-testing, or under a name you type, for a
-# test server outside the pipeline. Not a release: no git tag, no version, nothing else moves, and
-# the nightly e2e and the release buttons never look at it. Each run overwrites the name.
+# Button "Release dev image": builds the branch it's run from ("Use workflow from") and pushes it
+# to the official Docker Hub repo as sebadmin/seb-server-gui:dev-testing, or under a name you
+# type (e.g. sprint-testing), for a test server outside the pipeline. Each run overwrites the
+# image under that name. Not a real release: no git tag, no version, nothing else moves, and the
+# nightly e2e and the release buttons never look at it.
 # See .github/PIPELINE.md. Keep this file byte-identical on development and every dev-x.y.
-name: Build test image
+name: Release dev image
 
 on:
   workflow_dispatch:
     inputs:
-      branch:
-        description: Branch to build (a feature branch too; a tag or a commit works as well)
-        type: string
-        required: true
       name:
-        description: Name on Docker Hub, sebadmin/seb-server-gui:<name> (overwritten by each run)
+        description: Image name on Docker Hub (sebadmin/seb-server-gui:<name>). Overwrites the image under that name
         type: string
         required: true
         default: dev-testing
 
 # One run per name at a time, so the name ends up on the build that started last.
 concurrency:
-  group: test-image-${{ inputs.name }}
+  group: dev-image-${{ inputs.name }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 # Job names must not be client, server, e2e or allowed-source: those are required PR checks.
+# Every checkout gets the same commit: the head of the branch when the button was pressed.
 jobs:
-  # Checks the name before anything else runs, and pins the branch to a commit, so the scan and
-  # the build get the same one.
+  # Checks the name before anything else runs.
   check:
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.commit.outputs.commit }}
     steps:
-      # The workflow's own branch, for the script: the branch to build may be older.
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Check the name
-        run: .github/scripts/test-image.sh check
+        run: .github/scripts/dev-image.sh check
         env:
           NAME: ${{ inputs.name }}
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ inputs.branch }}
-          path: src
-          persist-credentials: false
-      - name: Commit
-        id: commit
-        run: echo "commit=$(git -C src rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # The same scan as build.yml. It runs a script from another repo, so this job gets no write
   # permissions and no credentials.
@@ -65,7 +51,6 @@ jobs:
       - name: Checkout the branch
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ needs.check.outputs.commit }}
           path: seb
           persist-credentials: false
       - name: Checkout Cobenian/shai-hulud-detect
@@ -86,21 +71,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # The workflow's own branch for the script, the branch to build next to it.
       - uses: actions/checkout@v7.0.1
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ needs.check.outputs.commit }}
-          path: src
           persist-credentials: false
 
       # Again, right before the push. Not passed on from the check job: GitHub drops a job output
       # that contains a secret's value, and the Docker Hub account name is one.
       - name: Image name
         id: image
-        run: .github/scripts/test-image.sh check
+        run: .github/scripts/dev-image.sh check
         env:
           NAME: ${{ inputs.name }}
 
@@ -113,28 +92,28 @@ jobs:
         id: push
         uses: docker/build-push-action@v7.4.0
         with:
-          context: src
+          context: .
           push: true
           provenance: false
           sbom: false
           tags: ${{ steps.image.outputs.image }}
           labels: |
-            org.opencontainers.image.revision=${{ needs.check.outputs.commit }}
+            org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       - name: Summary
         env:
           IMAGE: ${{ steps.image.outputs.image }}
           DIGEST: ${{ steps.push.outputs.digest }}
-          BRANCH: ${{ inputs.branch }}
-          COMMIT: ${{ needs.check.outputs.commit }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
         run: |
           {
-            echo "### Built test image \`$IMAGE\`"
+            echo "### Released dev image \`$IMAGE\`"
             echo
             echo "- branch: \`$BRANCH\`"
             echo "- commit: \`$COMMIT\`"
             echo "- digest: \`$DIGEST\`"
             echo
-            echo "Not a release and not tested. The next run with the same name overwrites it."
+            echo "Not tested and not a real release. The next run with the same name overwrites it."
           } >> "$GITHUB_STEP_SUMMARY"
