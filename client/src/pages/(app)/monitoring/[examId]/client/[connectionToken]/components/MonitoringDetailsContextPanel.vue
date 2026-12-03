@@ -30,6 +30,7 @@
                 label
                 size="large"
                 variant="tonal"
+                data-testid="monitoring-client-detail-status"
             >
                 <v-icon :icon="statusIcon" size="18" start />
                 {{ $t(currentStatus) }}

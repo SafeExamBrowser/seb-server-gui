@@ -1,0 +1,515 @@
+import { type Page, type Route } from "@playwright/test";
+
+import type { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
+import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
+import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
+import type {
+    ClientEventResponse,
+    ClientNotification,
+    MonitoringClientConnection,
+    SingleConnection,
+    StaticClientConnectionData,
+} from "@/models/seb-server/monitoring.ts";
+
+import { getOnly, json } from "./mock-backend.ts";
+import {
+    buildMonitoringOverview,
+    CLIENT_EVENTS,
+    type MockMonitoringConnection,
+    MONITORED_EXAM,
+    MONITORED_EXAM_ID,
+    MONITORED_EXAM_WITH_SPS_ID,
+    MONITORING_CLIENT_GROUPS,
+    MONITORING_CONNECTIONS,
+    MONITORING_INDICATORS,
+    MONITORING_NOTIFICATIONS,
+    notification,
+    NOTIFICATION_FLAGS,
+} from "./monitoring-mock-data.ts";
+
+function postOnly(
+    handler: (route: Route) => Promise<void> | void,
+): (route: Route) => Promise<void> | void {
+    return (route) => {
+        if (route.request().method() !== "POST") {
+            return route.fallback();
+        }
+        return handler(route);
+    };
+}
+
+// the bulk actions post { connectionToken: "token-1,token-2" }
+function postedTokens(route: Route): string[] {
+    return String(route.request().postDataJSON().connectionToken).split(",");
+}
+
+const NOTIFICATION_FLAG_BY_TYPE: Record<string, number> = {
+    LOCK_SCREEN: NOTIFICATION_FLAGS.LOCK_PENDING,
+    RAISE_HAND: NOTIFICATION_FLAGS.RAISE_HAND,
+};
+
+// changed by the action routes, so the next poll returns the new state
+export type MonitoringMockState = {
+    connections: Map<string, MockMonitoringConnection>;
+    notifications: Map<string, ClientNotification[]>;
+};
+
+export type MonitoringFilterHeaders = {
+    showAll: boolean;
+    states: string[];
+    clientGroups: string[];
+    notifications: string[];
+    indicators: string[];
+};
+
+// Routes (registered after the generic ones in mock-backend.ts, so they win):
+// GET  /indicator?examId                             MONITORING_INDICATORS
+// GET  /client-group?examId                          MONITORING_CLIENT_GROUPS
+// GET  /monitoring/overview/:examId                  buildMonitoringOverview(state)
+// GET  /monitoring/connections/:examId               compact rows, filtered by the show-* headers
+// POST /monitoring/:examId/static-client-data        static rows of the posted modelIds
+// GET  /monitoring/:examId/:token                    single connection
+// GET  /monitoring/:examId/notification/:token       pending notifications
+// POST /monitoring/:examId/notification/:id/:token   confirm a notification
+// POST /monitoring/:examId/notification/unlock-screens
+// POST /monitoring/:examId/instruction               SEB_QUIT / SEB_FORCE_LOCK_SCREEN
+// POST /monitoring/:examId/disable-connection
+// POST /monitoring/:examId/quitAll
+// GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
+// GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
+export async function installMonitoringMocks(page: Page): Promise<void> {
+    const state = createMonitoringState();
+
+    // registered first, so the more specific /monitoring/:examId/... routes below win
+    await page.route(
+        /\/api\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
+        getOnly((route, url) => {
+            const connection = state.connections.get(
+                decodeURIComponent(url.pathname.split("/").pop() ?? ""),
+            );
+            if (!connection) {
+                return json(route, {}, 404);
+            }
+            return json(route, toSingleConnection(connection));
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
+        getOnly((route, url) =>
+            json(
+                route,
+                state.notifications.get(url.pathname.split("/").pop() ?? "") ??
+                    [],
+            ),
+        ),
+    );
+
+    // the catch-all's {} would crash getAskAndStore, which maps over both lists
+    await page.route(
+        /\/api\/exam\/\d+\/(?:sebkeyinfo|grant)(?:$|\?)/,
+        getOnly((route) => json(route, [])),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/overview\/\d+(?:$|\?)/,
+        getOnly((route) =>
+            json(
+                route,
+                buildMonitoringOverview([...state.connections.values()]),
+            ),
+        ),
+    );
+
+    await page.route(
+        /\/api\/indicator(?:$|\?)/,
+        getOnly((route, url) => {
+            const examId = Number(url.searchParams.get("examId"));
+            if (
+                examId !== MONITORED_EXAM_ID &&
+                examId !== MONITORED_EXAM_WITH_SPS_ID
+            ) {
+                return route.fallback();
+            }
+            return json(route, {
+                number_of_pages: 1,
+                page_number: 1,
+                page_size: MONITORING_INDICATORS.length,
+                content: MONITORING_INDICATORS.map((indicator) => ({
+                    ...indicator,
+                    examId,
+                })),
+            });
+        }),
+    );
+
+    await page.route(
+        /\/api\/client-group(?:$|\?)/,
+        getOnly((route, url) => {
+            const examId = Number(url.searchParams.get("examId"));
+            if (
+                examId !== MONITORED_EXAM_ID &&
+                examId !== MONITORED_EXAM_WITH_SPS_ID
+            ) {
+                return route.fallback();
+            }
+            return json(route, {
+                number_of_pages: 1,
+                page_number: 1,
+                page_size: MONITORING_CLIENT_GROUPS.length,
+                content: MONITORING_CLIENT_GROUPS.map(
+                    ({ id, name, type, typeValue }) => {
+                        // the exam detail page drops IP range groups without their range
+                        const [ipRangeStart, ipRangeEnd] =
+                            typeValue.split(" - ");
+                        return {
+                            id,
+                            examId,
+                            name,
+                            type,
+                            ipRangeStart,
+                            ipRangeEnd,
+                        };
+                    },
+                ),
+            });
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/connections\/(\d+)(?:$|\?)/,
+        getOnly((route, url) => {
+            const filter = parseFilterHeaders(route.request().headers());
+            const connections = filterConnections(
+                [...state.connections.values()],
+                filter,
+            );
+            return json(route, {
+                examId: Number(url.pathname.split("/").pop()),
+                monitoringConnectionData: {
+                    cons: connections.map(toCompactConnection),
+                    sm: [],
+                    cgm: {},
+                    im: [],
+                },
+                screenProctoringData: [],
+            });
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/static-client-data(?:$|\?)/,
+        (route) => {
+            const modelIds = new URLSearchParams(
+                route.request().postData() ?? "",
+            )
+                .get("modelIds")
+                ?.split(",")
+                .map(Number);
+            return json(route, {
+                staticClientConnectionData: [...state.connections.values()]
+                    .filter((c) => modelIds?.includes(c.id))
+                    .map(toStaticClientData),
+                duplications: [],
+            });
+        },
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/quitAll(?:$|\?)/,
+        postOnly((route) => {
+            quitAll(state);
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/instruction(?:$|\?)/,
+        postOnly((route) => {
+            applyInstruction(state, route.request().postDataJSON());
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/notification\/unlock-screens(?:$|\?)/,
+        postOnly((route) => {
+            unlockScreens(state, postedTokens(route));
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
+        postOnly((route) => {
+            const [token, id] = new URL(route.request().url()).pathname
+                .split("/")
+                .reverse();
+            confirmNotification(state, token, Number(id));
+            return json(route, {});
+        }),
+    );
+
+    await page.route(
+        /\/api\/seb-client-event\/search(?:$|\?)/,
+        getOnly((route, url) =>
+            json(route, searchClientEvents(url.searchParams)),
+        ),
+    );
+
+    await page.route(/\/api\/sps\/proctoring\/screenshot-data\//, (route) =>
+        json(route, {}, 404),
+    );
+
+    await page.route(
+        /\/api\/monitoring\/\d+\/disable-connection(?:$|\?)/,
+        postOnly((route) => {
+            disableConnections(state, postedTokens(route));
+            return json(route, {});
+        }),
+    );
+}
+
+export function createMonitoringState(): MonitoringMockState {
+    return {
+        connections: new Map(
+            MONITORING_CONNECTIONS.map((c) => [
+                c.connectionToken,
+                structuredClone(c),
+            ]),
+        ),
+        notifications: new Map(
+            MONITORING_CONNECTIONS.map((c) => [
+                c.connectionToken,
+                structuredClone(
+                    MONITORING_NOTIFICATIONS.filter(
+                        (n) => n.clientConnectionId === c.id,
+                    ),
+                ),
+            ]),
+        ),
+    };
+}
+
+function removeNotifications(
+    state: MonitoringMockState,
+    connectionToken: string,
+    keep: (n: ClientNotification) => boolean,
+) {
+    state.notifications.set(
+        connectionToken,
+        (state.notifications.get(connectionToken) ?? []).filter(keep),
+    );
+}
+
+export function parseFilterHeaders(
+    headers: Record<string, string>,
+): MonitoringFilterHeaders {
+    const list = (name: string) =>
+        (headers[name] ?? "")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean);
+
+    return {
+        showAll: headers["show-all"] === "true",
+        states: list("show-states"),
+        clientGroups: list("show-client-groups"),
+        notifications: list("show-notifications"),
+        indicators: list("show-indicators"),
+    };
+}
+
+export function filterConnections(
+    connections: MockMonitoringConnection[],
+    filter: MonitoringFilterHeaders,
+): MockMonitoringConnection[] {
+    if (filter.showAll) {
+        return connections;
+    }
+
+    // shortcut: show-indicators is ignored, add it once a spec filters by indicator
+    return connections.filter(
+        (c) =>
+            (filter.states.length === 0 || filter.states.includes(c.status)) &&
+            (filter.clientGroups.length === 0 ||
+                c.groupIds.some((id) =>
+                    filter.clientGroups.includes(String(id)),
+                )) &&
+            (filter.notifications.length === 0 ||
+                filter.notifications.some(
+                    (type) => c.flags & (NOTIFICATION_FLAG_BY_TYPE[type] ?? 0),
+                )),
+    );
+}
+
+export function toCompactConnection(
+    connection: MockMonitoringConnection,
+): MonitoringClientConnection {
+    return {
+        id: connection.id,
+        nf: connection.flags,
+        st: connection.status,
+        iv: Object.fromEntries(
+            Object.entries(connection.indicatorValues).map(([id, value]) => [
+                id,
+                String(value),
+            ]),
+        ),
+    };
+}
+
+export function toStaticClientData(
+    connection: MockMonitoringConnection,
+): StaticClientConnectionData {
+    return {
+        id: connection.id,
+        connectionToken: connection.connectionToken,
+        examUserSessionId: connection.examUserSessionId,
+        ask: "",
+        seb_info: connection.sebInfo,
+        cg: connection.groupIds,
+    };
+}
+
+export function toSingleConnection(
+    connection: MockMonitoringConnection,
+): SingleConnection {
+    return {
+        miss: (connection.flags & NOTIFICATION_FLAGS.MISSING) > 0,
+        pnot:
+            (connection.flags &
+                (NOTIFICATION_FLAGS.LOCK_PENDING |
+                    NOTIFICATION_FLAGS.RAISE_HAND)) >
+            0,
+        iVal: Object.entries(connection.indicatorValues).map(([id, val]) => ({
+            id: Number(id),
+            val,
+        })),
+        cg: connection.groupIds,
+        cdat: {
+            clientAddress: `10.0.0.${connection.id}`,
+            connectionToken: connection.connectionToken,
+            examId: MONITORED_EXAM.id,
+            examUserSessionId: connection.examUserSessionId,
+            id: connection.id,
+            institutionId: MONITORED_EXAM.institutionId,
+            seb_info: connection.sebInfo,
+            status: connection.status,
+        },
+    };
+}
+
+// tokens arrive comma-joined, e.g. "token-1,token-2"
+export function applyInstruction(
+    state: MonitoringMockState,
+    instruction: ClientInstruction,
+): void {
+    for (const token of instruction.connectionToken.split(",")) {
+        const connection = state.connections.get(token);
+        if (!connection) {
+            continue;
+        }
+        if (instruction.type === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
+            connection.flags |= NOTIFICATION_FLAGS.LOCK_PENDING;
+            state.notifications.set(token, [
+                ...(state.notifications.get(token) ?? []),
+                notification(
+                    connection.id,
+                    "LOCK_SCREEN",
+                    String(instruction.attributes?.message ?? ""),
+                ),
+            ]);
+        }
+        // the real backend closes the connection only once SEB has quit
+        if (instruction.type === InstructionEnum.SEB_QUIT) {
+            connection.status = ConnectionStatusEnum.CLOSED;
+        }
+    }
+}
+
+export function unlockScreens(
+    state: MonitoringMockState,
+    connectionTokens: string[],
+): void {
+    for (const token of connectionTokens) {
+        const connection = state.connections.get(token);
+        if (connection) {
+            connection.flags &= ~NOTIFICATION_FLAGS.LOCK_PENDING;
+            removeNotifications(
+                state,
+                token,
+                (n) => n.notificationType !== "LOCK_SCREEN",
+            );
+        }
+    }
+}
+
+export function disableConnections(
+    state: MonitoringMockState,
+    connectionTokens: string[],
+): void {
+    for (const token of connectionTokens) {
+        const connection = state.connections.get(token);
+        if (connection) {
+            connection.status = ConnectionStatusEnum.DISABLED;
+            // otherwise the row keeps showing "Missing"
+            connection.flags &= ~NOTIFICATION_FLAGS.MISSING;
+        }
+    }
+}
+
+export function quitAll(state: MonitoringMockState): void {
+    for (const connection of state.connections.values()) {
+        if (connection.status === ConnectionStatusEnum.ACTIVE) {
+            connection.status = ConnectionStatusEnum.CLOSED;
+        }
+    }
+}
+
+export function confirmNotification(
+    state: MonitoringMockState,
+    connectionToken: string,
+    notificationId: number,
+): void {
+    const confirmed = state.notifications
+        .get(connectionToken)
+        ?.find((n) => n.id === notificationId);
+    const connection = state.connections.get(connectionToken);
+    if (!confirmed || !connection) {
+        return;
+    }
+    connection.flags &= ~(
+        NOTIFICATION_FLAG_BY_TYPE[confirmed.notificationType] ?? 0
+    );
+    removeNotifications(state, connectionToken, (n) => n.id !== notificationId);
+}
+
+export function searchClientEvents(
+    params: URLSearchParams,
+): ClientEventResponse {
+    const connectionId = Number(params.get("clientConnectionId"));
+    const type = params.get("type");
+    const text = params.get("text")?.toLowerCase();
+    const pageSize = Number(params.get("page_size") ?? 10);
+    const pageNumber = Number(params.get("page_number") ?? 1);
+
+    // shortcut: always newest first, the sort param is ignored until a spec sorts the logs
+    const events = CLIENT_EVENTS.filter(
+        (e) =>
+            e.clientConnectionId === connectionId &&
+            (!type || e.type === type) &&
+            (!text || e.text.toLowerCase().includes(text)),
+    ).sort((a, b) => b.serverTime - a.serverTime);
+
+    return {
+        number_of_pages: Math.max(1, Math.ceil(events.length / pageSize)),
+        page_number: pageNumber,
+        page_size: pageSize,
+        content: events.slice(
+            (pageNumber - 1) * pageSize,
+            pageNumber * pageSize,
+        ),
+        complete: true,
+    };
+}
