@@ -1,5 +1,5 @@
 <template>
-    <template v-if="show">
+    <span v-if="show">
         <v-icon
             :icon="
                 item.screenProctoringEnabled
@@ -15,7 +15,7 @@
                     : $t("general.false")
             }}
         </span>
-    </template>
+    </span>
 </template>
 
 <script setup lang="ts">

@@ -1,44 +1,48 @@
 import {
-    ClientGroup,
-    ClientGroupExisting,
+    createExamTemplateClientGroup as createExamTemplateClientGroupSdk,
+    deleteExamTemplateClientGroup as deleteExamTemplateClientGroupSdk,
+    editExamTemplateClientGroup as editExamTemplateClientGroupSdk,
+} from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
+import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    type ClientGroup,
+    type ClientGroupExisting,
     clientGroupExistingSchema,
-} from "@/models/seb-server/examTemplate.ts";
-import * as apiService from "@/services/apiService";
+    clientGroupSchema,
+    examTemplateClientGroupSchema,
+} from "@/models/clientGroup.ts";
+import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
-const baseUrl = "/exam-template" as const;
-
-export const createClientGroup = async (
+export const createExamTemplateClientGroup = (
     examTemplateId: number,
     group: ClientGroup,
-): Promise<ClientGroupExisting> => {
-    const response = await apiService.postRequest({
-        url: `${baseUrl}/client-group`,
-        data: { ...group, examTemplateId },
-        options: { _authType: "seb" },
-    });
+): Promise<ClientGroupExisting> =>
+    createExamTemplateClientGroupSdk({
+        client,
+        body: { ...encodeWire(clientGroupSchema, group), examTemplateId },
+    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
 
-    return clientGroupExistingSchema.parse(response.data);
-};
-
-export const updateClientGroup = async (
+export const editExamTemplateClientGroup = (
     examTemplateId: number,
     group: ClientGroupExisting,
-): Promise<ClientGroupExisting> => {
-    const response = await apiService.putRequest({
-        url: `${baseUrl}/client-group`,
-        data: { ...group, examTemplateId },
-        options: { _authType: "seb" },
-    });
+): Promise<ClientGroupExisting> =>
+    editExamTemplateClientGroupSdk({
+        client,
+        body: {
+            ...encodeWire(clientGroupExistingSchema, group),
+            examTemplateId,
+        },
+    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
 
-    return clientGroupExistingSchema.parse(response.data);
-};
-
-export const deleteClientGroup = async (
+export const deleteExamTemplateClientGroup = async (
     examTemplateId: number,
     clientGroupId: number,
 ): Promise<void> => {
-    await apiService.deleteRequest({
-        url: `${baseUrl}/${examTemplateId}/client-group/${clientGroupId}`,
-        options: { _authType: "seb" },
+    await deleteExamTemplateClientGroupSdk({
+        client,
+        path: {
+            parentModelId: String(examTemplateId),
+            modelId: String(clientGroupId),
+        },
     });
 };

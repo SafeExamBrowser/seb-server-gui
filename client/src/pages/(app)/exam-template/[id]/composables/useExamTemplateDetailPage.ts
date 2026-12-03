@@ -5,12 +5,12 @@ import { z } from "zod";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
 import i18n from "@/i18n";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import {
     type BasicSettings,
     type ExamTemplate,
     type IndicatorExisting,
 } from "@/models/examTemplate.ts";
-import { ClientGroupExisting } from "@/models/seb-server/examTemplate.ts";
 import { SCREEN_PROCTORING_COLLECTION_STRATEGY } from "@/models/seb-server/screenProctoring.ts";
 import { useEditExamTemplateMutation } from "@/pages/(app)/exam-template/api/useEditExamTemplateMutation.ts";
 import { useExamTemplateQuery } from "@/pages/(app)/exam-template/api/useExamTemplateQuery.ts";

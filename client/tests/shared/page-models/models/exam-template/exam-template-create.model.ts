@@ -7,6 +7,7 @@ import {
     type FormFieldSpec,
     FormPageModel,
 } from "../../generic-models/form-page.model.ts";
+import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 
 const ROUTE = "/exam-template/create";
 const PREFIX = "";
@@ -14,7 +15,6 @@ const PREFIX = "";
 const STEP1_NAMING_FORM = "exam-template-step1";
 const STEP2_SEB_SETTINGS = "exam-template-step2";
 const STEP4_INDICATORS_TABLE = "exam-template-step4";
-const STEP5_GROUPS_TABLE = "exam-template-step5";
 const STEP6_SUMMARY = "exam-template-step6";
 
 const fields: FormFieldSpec[] = [
@@ -49,21 +49,11 @@ export type ExamTemplateNamingInput = {
     screenProctoringEnabled: boolean;
 };
 
-export type ExamTemplateIPRangeGroupInput = {
-    name: string;
-    ipRangeStart: string;
-    ipRangeEnd: string;
-};
-
-export type ExamTemplateClientOSGroupInput = {
-    name: string;
-    clientOS: string;
-};
-
 export class ExamTemplateCreateModel extends FormPageModel {
     readonly stepperPreviousButton: Locator;
     readonly stepperNextButton: Locator;
     readonly stepperSaveButton: Locator;
+    readonly clientGroups: ClientGroupsTableModel;
 
     constructor(page: Page) {
         super(page, {
@@ -75,6 +65,7 @@ export class ExamTemplateCreateModel extends FormPageModel {
         this.stepperPreviousButton = page.getByTestId("stepper-previous");
         this.stepperNextButton = page.getByTestId("stepper-next");
         this.stepperSaveButton = page.getByTestId("stepper-save");
+        this.clientGroups = new ClientGroupsTableModel(page);
     }
 
     //----------general----------
@@ -205,71 +196,6 @@ export class ExamTemplateCreateModel extends FormPageModel {
         await expect(row).toContainText(type);
     }
 
-    //-----------step 5 - groups-------------
-    private async openAddGroupDialog(name: string, type: string) {
-        await this.page
-            .getByTestId(STEP5_GROUPS_TABLE)
-            .getByRole("button", { name: en.clientGroups.addDialogTitle })
-            .click();
-
-        const dialog = this.page.getByRole("dialog", {
-            name: en.clientGroups.addDialogTitle,
-        });
-        await expect(dialog).toBeVisible();
-
-        await this.fillDialogName(
-            dialog,
-            en.clientGroups.fields.name.label,
-            name,
-        );
-        await selectVuetifyOptionByName(
-            this.page,
-            dialog.getByRole("combobox", {
-                name: en.clientGroups.fields.type.label,
-            }),
-            type,
-        );
-
-        return dialog;
-    }
-
-    async addIPRangeGroup(group: ExamTemplateIPRangeGroupInput) {
-        const dialog = await this.openAddGroupDialog(
-            group.name,
-            en.clientGroups.fields.type.types.IP_V4_RANGE,
-        );
-
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeStart.label)
-            .fill(group.ipRangeStart);
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeEnd.label)
-            .fill(group.ipRangeEnd);
-
-        await this.submitGroupDialog(dialog);
-    }
-
-    async addClientOSGroup(group: ExamTemplateClientOSGroupInput) {
-        const dialog = await this.openAddGroupDialog(
-            group.name,
-            en.clientGroups.fields.type.types.CLIENT_OS,
-        );
-
-        await selectVuetifyOptionByName(
-            this.page,
-            dialog.getByRole("combobox", {
-                name: en.clientGroups.fields.clientOS.label,
-            }),
-            group.clientOS,
-        );
-
-        await this.submitGroupDialog(dialog);
-    }
-
-    async expectGroupRowVisible(name: string) {
-        await expect(this.tableRow(STEP5_GROUPS_TABLE, name)).toBeVisible();
-    }
-
     //-----------step 6 - overview-------------
     async expectSummaryContains(texts: string[]) {
         const summary = this.page.getByTestId(STEP6_SUMMARY);
@@ -285,13 +211,6 @@ export class ExamTemplateCreateModel extends FormPageModel {
             .locator("tbody")
             .getByRole("row")
             .filter({ hasText: text });
-    }
-
-    private async submitGroupDialog(dialog: Locator) {
-        await dialog
-            .getByRole("button", { name: en.general.createButton })
-            .click();
-        await expect(dialog).toBeHidden();
     }
 
     // the regular click waits until the dialog's open transition has settled; otherwise

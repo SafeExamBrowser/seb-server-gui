@@ -5225,6 +5225,98 @@ export type SaveIndicatorTemplateResponses = {
 
 export type SaveIndicatorTemplateResponse = SaveIndicatorTemplateResponses[keyof SaveIndicatorTemplateResponses];
 
+export type CreateExamTemplateClientGroupData = {
+    body?: ClientGroupTemplate;
+    path?: never;
+    query?: never;
+    url: '/admin-api/v1/exam-template/client-group';
+};
+
+export type CreateExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type CreateExamTemplateClientGroupError = CreateExamTemplateClientGroupErrors[keyof CreateExamTemplateClientGroupErrors];
+
+export type CreateExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: ClientGroupTemplate;
+};
+
+export type CreateExamTemplateClientGroupResponse = CreateExamTemplateClientGroupResponses[keyof CreateExamTemplateClientGroupResponses];
+
+export type EditExamTemplateClientGroupData = {
+    body: ClientGroupTemplate;
+    path?: never;
+    query?: {
+        institutionId?: number;
+    };
+    url: '/admin-api/v1/exam-template/client-group';
+};
+
+export type EditExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type EditExamTemplateClientGroupError = EditExamTemplateClientGroupErrors[keyof EditExamTemplateClientGroupErrors];
+
+export type EditExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: ClientGroupTemplate;
+};
+
+export type EditExamTemplateClientGroupResponse = EditExamTemplateClientGroupResponses[keyof EditExamTemplateClientGroupResponses];
+
 export type DeleteAllExamConfigurationMappingsData = {
     body?: {
         modelIds: Array<string>;
@@ -19200,6 +19292,56 @@ export type DeleteIndicatorTemplateResponses = {
 };
 
 export type DeleteIndicatorTemplateResponse = DeleteIndicatorTemplateResponses[keyof DeleteIndicatorTemplateResponses];
+
+export type DeleteExamTemplateClientGroupData = {
+    body?: never;
+    path: {
+        parentModelId: string;
+        modelId: string;
+    };
+    query?: {
+        institutionId?: number;
+    };
+    url: '/admin-api/v1/exam-template/{parentModelId}/client-group/{modelId}';
+};
+
+export type DeleteExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type DeleteExamTemplateClientGroupError = DeleteExamTemplateClientGroupErrors[keyof DeleteExamTemplateClientGroupErrors];
+
+export type DeleteExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: EntityKey;
+};
+
+export type DeleteExamTemplateClientGroupResponse = DeleteExamTemplateClientGroupResponses[keyof DeleteExamTemplateClientGroupResponses];
 
 export type ForceDeleteExamTemplateData = {
     body?: unknown;

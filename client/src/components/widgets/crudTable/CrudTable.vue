@@ -3,6 +3,7 @@
         :headers="headers"
         :items="unref(config.items)"
         :no-data-text="$t('general.noData')"
+        :data-testid="`${config.name}-table`"
         hide-default-footer
     >
         <template #top>
@@ -11,6 +12,7 @@
                     v-if="!accessHidden"
                     :label="config.createConfig.title"
                     :form-id="`form-${config.name}-create`"
+                    :data-test-id="config.name"
                     :disabled="
                         !unref(config.createConfig.allowed) || accessDisabled
                     "

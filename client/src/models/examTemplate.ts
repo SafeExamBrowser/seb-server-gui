@@ -9,8 +9,8 @@ import {
     zScreenProctoringSettings,
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
 import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
-import { clientGroupExistingSchema } from "@/models/seb-server/examTemplate.ts";
 import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
 
 const requiredInt = (schema: typeof zExamTemplate.shape.id, message: string) =>
@@ -76,15 +76,7 @@ export const indicatorExistingSchema = indicatorSchema.extend({
 
 export type IndicatorExisting = z.infer<typeof indicatorExistingSchema>;
 
-const clientGroupTemplatesCodec = z.codec(
-    zExamTemplate.shape.CLIENT_GROUP_TEMPLATES,
-    z.array(clientGroupExistingSchema),
-    {
-        decode: (groups) =>
-            groups.map((group) => clientGroupExistingSchema.parse(group)),
-        encode: (groups) => groups,
-    },
-);
+const examTemplateClientGroupsSchema = z.array(examTemplateClientGroupSchema);
 
 const examAttributesAppSchema = z.object({
     enableScreenProctoring: z.string().optional(),
@@ -169,7 +161,7 @@ export const examTemplateSchema = zExamTemplate
         examType: examTypeCodec,
         supporter: supporterCodec,
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -201,7 +193,7 @@ export const examTemplateCreateSchema = zExamTemplate
         examType: examTypeCodec,
         supporter: z.array(z.string()),
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -241,7 +233,7 @@ export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
-    CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+    CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
     EXAM_ATTRIBUTES: examAttributesCodec,
 });
 

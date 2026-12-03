@@ -1,21 +1,15 @@
 import i18n from "@/i18n";
+import { ClientGroup, ClientOS } from "@/models/clientGroup.ts";
 import { ExamAttribute } from "@/models/examTemplate.ts";
 import { ClientGroup as ExamClientGroup } from "@/models/seb-server/clientGroup.ts";
-import {
-    ClientGroupEnum,
-    ClientOSLimited,
-} from "@/models/seb-server/clientGroupEnum.ts";
 import { ExamAdditionalAttributes } from "@/models/seb-server/exam.ts";
-import {
-    ClientGroup,
-    clientGroupSchema,
-} from "@/models/seb-server/examTemplate.ts";
+import { clientGroupSchema } from "@/models/seb-server/examTemplate.ts";
 import {
     SCREEN_PROCTORING_COLLECTION_STRATEGY,
     ScreenProctoringCollectionStrategy,
 } from "@/models/seb-server/screenProctoring.ts";
 
-const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOSLimited, string> = {
+export const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOS, string> = {
     WINDOWS: "clientGroups.fields.clientOS.types.WINDOWS",
     MAC_OS: "clientGroups.fields.clientOS.types.MAC_OS",
     I_OS: "clientGroups.fields.clientOS.types.I_OS",
@@ -25,17 +19,17 @@ const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOSLimited, string> = {
 
 export const getClientGroupTypeDetails = (clientGroup: ClientGroup) => {
     switch (clientGroup.type) {
-        case ClientGroupEnum.IP_V4_RANGE:
+        case "IP_V4_RANGE":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.IP_V4_RANGE",
             )} (${clientGroup.ipRangeStart} – ${clientGroup.ipRangeEnd})`;
-        case ClientGroupEnum.CLIENT_OS:
+        case "CLIENT_OS":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.CLIENT_OS",
             )} (${i18n.global.t(
                 CLIENT_OS_LABEL_I18N_KEYS[clientGroup.clientOS],
             )})`;
-        case ClientGroupEnum.NAME_ALPHABETICAL_RANGE:
+        case "NAME_ALPHABETICAL_RANGE":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
             )} (${clientGroup.nameRangeStartLetter} – ${clientGroup.nameRangeEndLetter})`;

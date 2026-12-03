@@ -13,6 +13,11 @@
             density="compact"
             :title="title"
             :aria-label="labelActivator"
+            :data-testid="
+                dataTestId
+                    ? `${dataTestId}-create-dialog-activator-button`
+                    : undefined
+            "
             @click="openDialog"
         >
             <v-icon :icon="iconActivator" :size="sizeActivator" />
@@ -26,6 +31,11 @@
             :color="colorActivator"
             :disabled="disabled"
             :label="title !== '' ? title : labelActivator"
+            :data-testid="
+                dataTestId
+                    ? `${dataTestId}-create-dialog-activator-button`
+                    : undefined
+            "
             @click="openDialog"
         />
     </slot>
@@ -63,6 +73,11 @@
                     type="error"
                     variant="tonal"
                     density="comfortable"
+                    :data-testid="
+                        dataTestId
+                            ? `${dataTestId}-create-dialog-error`
+                            : undefined
+                    "
                 >
                     {{ errorMessage }}
                 </v-alert>

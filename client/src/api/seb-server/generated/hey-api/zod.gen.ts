@@ -2377,6 +2377,24 @@ export const zSaveIndicatorTemplateQuery = z.object({
  */
 export const zSaveIndicatorTemplateResponse = zIndicatorTemplate;
 
+export const zCreateExamTemplateClientGroupBody = zClientGroupTemplate;
+
+/**
+ * OK
+ */
+export const zCreateExamTemplateClientGroupResponse = zClientGroupTemplate;
+
+export const zEditExamTemplateClientGroupBody = zClientGroupTemplate;
+
+export const zEditExamTemplateClientGroupQuery = z.object({
+    institutionId: z.int().optional()
+});
+
+/**
+ * OK
+ */
+export const zEditExamTemplateClientGroupResponse = zClientGroupTemplate;
+
 export const zDeleteAllExamConfigurationMappingsBody = z.object({
     modelIds: z.array(z.string()),
     bulkActionAddIncludes: z.boolean().optional().default(false),
@@ -5593,6 +5611,20 @@ export const zDeleteIndicatorTemplateQuery = z.object({
  * OK
  */
 export const zDeleteIndicatorTemplateResponse = zEntityKey;
+
+export const zDeleteExamTemplateClientGroupPath = z.object({
+    parentModelId: z.string(),
+    modelId: z.string()
+});
+
+export const zDeleteExamTemplateClientGroupQuery = z.object({
+    institutionId: z.int().optional()
+});
+
+/**
+ * OK
+ */
+export const zDeleteExamTemplateClientGroupResponse = zEntityKey;
 
 export const zForceDeleteExamTemplateBody = z.unknown();
 
