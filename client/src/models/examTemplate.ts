@@ -9,7 +9,7 @@ import {
     zScreenProctoringSettings,
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { clientGroupTemplateSchema } from "@/models/clientGroup.ts";
+import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
 import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
 
@@ -76,7 +76,7 @@ export const indicatorExistingSchema = indicatorSchema.extend({
 
 export type IndicatorExisting = z.infer<typeof indicatorExistingSchema>;
 
-const clientGroupTemplatesSchema = z.array(clientGroupTemplateSchema);
+const examTemplateClientGroupsSchema = z.array(examTemplateClientGroupSchema);
 
 const examAttributesAppSchema = z.object({
     enableScreenProctoring: z.string().optional(),
@@ -161,7 +161,7 @@ export const examTemplateSchema = zExamTemplate
         examType: examTypeCodec,
         supporter: supporterCodec,
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesSchema,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -193,7 +193,7 @@ export const examTemplateCreateSchema = zExamTemplate
         examType: examTypeCodec,
         supporter: z.array(z.string()),
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesSchema,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -233,7 +233,7 @@ export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
-    CLIENT_GROUP_TEMPLATES: clientGroupTemplatesSchema,
+    CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
     EXAM_ATTRIBUTES: examAttributesCodec,
 });
 

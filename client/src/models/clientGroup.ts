@@ -3,9 +3,10 @@ import { z } from "zod";
 import { zClientGroupTemplate } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
-// Screen-Proctored Client Group). The app schemas below are wire-independent: every
-// wire plugs in with one codec onto `clientGroupExistingSchema`, like
-// `clientGroupTemplateSchema` does for the exam template wire.
+// Screen-Proctored Client Group). The app schemas below decode the field shapes of the
+// exam template wire (`zClientGroupTemplate`), so another wire plugs in with one codec
+// that maps its group onto those shapes and pipes into `clientGroupExistingSchema`, the
+// way `examTemplateClientGroupSchema` narrows the exam template wire.
 
 const { shape } = zClientGroupTemplate;
 
@@ -105,7 +106,7 @@ export const clientGroupExistingSchema = z.discriminatedUnion("type", [
 export type ClientGroupExisting = z.infer<typeof clientGroupExistingSchema>;
 
 // the exam template wire: its type can be NONE, which no group the app handles has
-export const clientGroupTemplateSchema = z.codec(
+export const examTemplateClientGroupSchema = z.codec(
     zClientGroupTemplate,
     clientGroupExistingSchema,
     {

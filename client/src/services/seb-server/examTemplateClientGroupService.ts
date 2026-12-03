@@ -9,7 +9,7 @@ import {
     type ClientGroupExisting,
     clientGroupExistingSchema,
     clientGroupSchema,
-    clientGroupTemplateSchema,
+    examTemplateClientGroupSchema,
 } from "@/models/clientGroup.ts";
 import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
 
@@ -20,7 +20,7 @@ export const createExamTemplateClientGroup = (
     createExamTemplateClientGroupSdk({
         client,
         body: { ...encodeWire(clientGroupSchema, group), examTemplateId },
-    }).then(({ data }) => decodeWire(clientGroupTemplateSchema, data));
+    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
 
 export const editExamTemplateClientGroup = (
     examTemplateId: number,
@@ -32,7 +32,7 @@ export const editExamTemplateClientGroup = (
             ...encodeWire(clientGroupExistingSchema, group),
             examTemplateId,
         },
-    }).then(({ data }) => decodeWire(clientGroupTemplateSchema, data));
+    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
 
 export const deleteExamTemplateClientGroup = async (
     examTemplateId: number,
