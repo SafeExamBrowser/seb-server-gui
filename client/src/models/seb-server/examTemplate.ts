@@ -78,8 +78,6 @@ export const clientGroupSchema = z.discriminatedUnion("type", [
     nameRangeGroupSchema,
 ]);
 
-export type ClientGroup = z.infer<typeof clientGroupSchema>;
-
 export const clientGroupExistingSchema = z.discriminatedUnion("type", [
     ipV4RangeGroupSchema.extend({ id: z.number() }),
     clientOSGroupSchema.extend({ id: z.number() }),
