@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
+import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 import { ErrorStateModel } from "../../widgets/error-state.model.ts";
 import type { ExamTemplateNamingInput } from "./exam-template-create.model.ts";
 
@@ -13,6 +14,7 @@ const PAGE_TEST_ID = "exam-template-detail-page";
 export class ExamTemplateModel extends DetailPageModel {
     readonly errorState: ErrorStateModel;
     readonly breadCrumb: Locator;
+    readonly clientGroups: ClientGroupsTableModel;
 
     constructor(page: Page) {
         super(page, {
@@ -22,6 +24,10 @@ export class ExamTemplateModel extends DetailPageModel {
         });
         this.errorState = new ErrorStateModel(page);
         this.breadCrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+        this.clientGroups = new ClientGroupsTableModel(
+            page,
+            this.crudTable(en.clientGroups.entityNamePlural),
+        );
     }
 
     // goto() waits for the page title, which is not rendered on the 404 / error pages

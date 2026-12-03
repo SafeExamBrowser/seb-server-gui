@@ -1,5 +1,6 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
+import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import { test } from "../fixtures/table-list-fixtures";
 import { CLIENT_CONFIGURATIONS } from "../mocks/mock-data";
 
@@ -42,15 +43,17 @@ const indicators = [
 ];
 
 const ipRangeGroup = {
+    type: "IP_V4_RANGE",
     name: "Room HG E 1",
     ipRangeStart: "192.168.1.1",
     ipRangeEnd: "192.168.1.254",
-};
+} satisfies ClientGroupInput;
 
 const clientOSGroup = {
+    type: "CLIENT_OS",
     name: "Windows Clients",
-    clientOS: en.clientGroups.fields.clientOS.types.WINDOWS,
-};
+    clientOS: "WINDOWS",
+} satisfies ClientGroupInput;
 
 test.describe("11 Exam Template - Create", () => {
     test.use({ timezoneId: "UTC" });
@@ -211,11 +214,11 @@ test.describe("11 Exam Template - Create", () => {
             await examTemplateCreate.expectStepVisible(5);
             await examTemplateCreate.expectStepperNextButtonVisible();
 
-            await examTemplateCreate.addIPRangeGroup(ipRangeGroup);
-            await examTemplateCreate.expectGroupRowVisible(ipRangeGroup.name);
+            await examTemplateCreate.clientGroups.add(ipRangeGroup);
+            await examTemplateCreate.clientGroups.expectRow(ipRangeGroup);
 
-            await examTemplateCreate.addClientOSGroup(clientOSGroup);
-            await examTemplateCreate.expectGroupRowVisible(clientOSGroup.name);
+            await examTemplateCreate.clientGroups.add(clientOSGroup);
+            await examTemplateCreate.clientGroups.expectRow(clientOSGroup);
 
             await examTemplateCreate.goToNextStep();
         });

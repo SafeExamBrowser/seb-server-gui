@@ -3,8 +3,8 @@ import { Page } from "@playwright/test";
 import { LoginPageModel } from "../shared/page-models/models/user-account/login-page.model.ts";
 import { expectToHaveUrl } from "./helpers.ts";
 
-const SEB_SERVER_ADMIN_USERNAME = "testmain";
-const SEB_SERVER_ADMIN_PASSWORD = "testmain";
+export const SEB_SERVER_ADMIN_USERNAME = "testmain";
+export const SEB_SERVER_ADMIN_PASSWORD = "testmain";
 
 export async function loginAsServerAdmin(
     page: Page,
