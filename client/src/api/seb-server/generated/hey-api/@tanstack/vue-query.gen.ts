@@ -822,7 +822,7 @@ export const deleteAllLmsSetupsMutation = (options?: Partial<Options<DeleteAllLm
     return mutationOptions;
 };
 
-export const getLmsSetupsQueryKey = (options?: Options<GetLmsSetupsData>) => createQueryKey('getLmsSetups', options, false, ['lms-setup-controller']);
+export const getLmsSetupsQueryKey = (options?: Options<GetLmsSetupsData>) => createQueryKey('getLmsSetups', options, false, ['LmsSetup']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -2162,7 +2162,7 @@ export const deleteAllSebClientConfigsMutation = (options?: Partial<Options<Dele
     return mutationOptions;
 };
 
-export const getSebClientConfigsQueryKey = (options?: Options<GetSebClientConfigsData>) => createQueryKey('getSebClientConfigs', options, false, ['seb-client-config-controller']);
+export const getSebClientConfigsQueryKey = (options?: Options<GetSebClientConfigsData>) => createQueryKey('getSebClientConfigs', options, false, ['SEBClientConfig']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -3434,7 +3434,7 @@ export const deleteCertificateMutation = (options?: Partial<Options<DeleteCertif
     return mutationOptions;
 };
 
-export const getCertificatesQueryKey = (options?: Options<GetCertificatesData>) => createQueryKey('getCertificates', options, false, ['certificate-controller']);
+export const getCertificatesQueryKey = (options?: Options<GetCertificatesData>) => createQueryKey('getCertificates', options, false, ['Certificate']);
 
 export const getCertificatesOptions = (options?: Options<GetCertificatesData>) => queryOptions<GetCertificatesResponse, AxiosError<GetCertificatesError>, GetCertificatesResponse, ReturnType<typeof getCertificatesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -5193,7 +5193,7 @@ export const deleteLmsSetupMutation = (options?: Partial<Options<DeleteLmsSetupD
     return mutationOptions;
 };
 
-export const getLmsSetupByIdQueryKey = (options: Options<GetLmsSetupByIdData>) => createQueryKey('getLmsSetupById', options, false, ['lms-setup-controller']);
+export const getLmsSetupByIdQueryKey = (options: Options<GetLmsSetupByIdData>) => createQueryKey('getLmsSetupById', options, false, ['LmsSetup']);
 
 /**
  * Get a single entity by its modelId.
@@ -5221,7 +5221,7 @@ export const getLmsSetupByIdGetQueryData = (queryClient: QueryClient, options: O
  */
 export const getLmsSetupByIdSetQueryData = (queryClient: QueryClient, options: Options<GetLmsSetupByIdData>, updater: GetLmsSetupByIdResponse | undefined | ((old: GetLmsSetupByIdResponse | undefined) => GetLmsSetupByIdResponse | undefined)) => queryClient.setQueryData(getLmsSetupByIdOptions(options).queryKey, updater);
 
-export const getLmsSetupDependenciesQueryKey = (options: Options<GetLmsSetupDependenciesData>) => createQueryKey('getLmsSetupDependencies', options, false, ['lms-setup-controller']);
+export const getLmsSetupDependenciesQueryKey = (options: Options<GetLmsSetupDependenciesData>) => createQueryKey('getLmsSetupDependencies', options, false, ['LmsSetup']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -5261,7 +5261,7 @@ export const getLmsSetupDependenciesGetQueryData = (queryClient: QueryClient, op
  */
 export const getLmsSetupDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetLmsSetupDependenciesData>, updater: GetLmsSetupDependenciesResponse | undefined | ((old: GetLmsSetupDependenciesResponse | undefined) => GetLmsSetupDependenciesResponse | undefined)) => queryClient.setQueryData(getLmsSetupDependenciesOptions(options).queryKey, updater);
 
-export const testLmsQueryKey = (options: Options<TestLmsData>) => createQueryKey('testLms', options, false, ['lms-setup-controller']);
+export const testLmsQueryKey = (options: Options<TestLmsData>) => createQueryKey('testLms', options, false, ['LmsSetup']);
 
 export const testLmsOptions = (options: Options<TestLmsData>) => queryOptions<TestLmsResponse, AxiosError<TestLmsError>, TestLmsResponse, ReturnType<typeof testLmsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -5280,7 +5280,7 @@ export const testLmsGetQueryData = (queryClient: QueryClient, options: Options<T
 
 export const testLmsSetQueryData = (queryClient: QueryClient, options: Options<TestLmsData>, updater: TestLmsResponse | undefined | ((old: TestLmsResponse | undefined) => TestLmsResponse | undefined)) => queryClient.setQueryData(testLmsOptions(options).queryKey, updater);
 
-export const getLmsSetupNamesQueryKey = (options?: Options<GetLmsSetupNamesData>) => createQueryKey('getLmsSetupNames', options, false, ['lms-setup-controller']);
+export const getLmsSetupNamesQueryKey = (options?: Options<GetLmsSetupNamesData>) => createQueryKey('getLmsSetupNames', options, false, ['LmsSetup']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -5326,7 +5326,7 @@ export const getLmsSetupNamesGetQueryData = (queryClient: QueryClient, options: 
  */
 export const getLmsSetupNamesSetQueryData = (queryClient: QueryClient, options: Options<GetLmsSetupNamesData> | undefined, updater: GetLmsSetupNamesResponse | undefined | ((old: GetLmsSetupNamesResponse | undefined) => GetLmsSetupNamesResponse | undefined)) => queryClient.setQueryData(getLmsSetupNamesOptions(options).queryKey, updater);
 
-export const getLmsSetupsByIdsQueryKey = (options: Options<GetLmsSetupsByIdsData>) => createQueryKey('getLmsSetupsByIds', options, false, ['lms-setup-controller']);
+export const getLmsSetupsByIdsQueryKey = (options: Options<GetLmsSetupsByIdsData>) => createQueryKey('getLmsSetupsByIds', options, false, ['LmsSetup']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.
@@ -5354,7 +5354,7 @@ export const getLmsSetupsByIdsGetQueryData = (queryClient: QueryClient, options:
  */
 export const getLmsSetupsByIdsSetQueryData = (queryClient: QueryClient, options: Options<GetLmsSetupsByIdsData>, updater: GetLmsSetupsByIdsResponse | undefined | ((old: GetLmsSetupsByIdsResponse | undefined) => GetLmsSetupsByIdsResponse | undefined)) => queryClient.setQueryData(getLmsSetupsByIdsOptions(options).queryKey, updater);
 
-export const getInactiveLmsSetupsQueryKey = (options?: Options<GetInactiveLmsSetupsData>) => createQueryKey('getInactiveLmsSetups', options, false, ['lms-setup-controller']);
+export const getInactiveLmsSetupsQueryKey = (options?: Options<GetInactiveLmsSetupsData>) => createQueryKey('getInactiveLmsSetups', options, false, ['LmsSetup']);
 
 /**
  * Get a page of all specific domain entity that are currently inactive.
@@ -5400,7 +5400,7 @@ export const getInactiveLmsSetupsGetQueryData = (queryClient: QueryClient, optio
  */
 export const getInactiveLmsSetupsSetQueryData = (queryClient: QueryClient, options: Options<GetInactiveLmsSetupsData> | undefined, updater: GetInactiveLmsSetupsResponse | undefined | ((old: GetInactiveLmsSetupsResponse | undefined) => GetInactiveLmsSetupsResponse | undefined)) => queryClient.setQueryData(getInactiveLmsSetupsOptions(options).queryKey, updater);
 
-export const getActiveLmsSetupsQueryKey = (options?: Options<GetActiveLmsSetupsData>) => createQueryKey('getActiveLmsSetups', options, false, ['lms-setup-controller']);
+export const getActiveLmsSetupsQueryKey = (options?: Options<GetActiveLmsSetupsData>) => createQueryKey('getActiveLmsSetups', options, false, ['LmsSetup']);
 
 /**
  * Get a page of all specific domain entity that are currently active.
@@ -7406,7 +7406,7 @@ export const deleteSebClientConfigMutation = (options?: Partial<Options<DeleteSe
     return mutationOptions;
 };
 
-export const getSebClientConfigByIdQueryKey = (options: Options<GetSebClientConfigByIdData>) => createQueryKey('getSebClientConfigById', options, false, ['seb-client-config-controller']);
+export const getSebClientConfigByIdQueryKey = (options: Options<GetSebClientConfigByIdData>) => createQueryKey('getSebClientConfigById', options, false, ['SEBClientConfig']);
 
 /**
  * Get a single entity by its modelId.
@@ -7434,7 +7434,7 @@ export const getSebClientConfigByIdGetQueryData = (queryClient: QueryClient, opt
  */
 export const getSebClientConfigByIdSetQueryData = (queryClient: QueryClient, options: Options<GetSebClientConfigByIdData>, updater: GetSebClientConfigByIdResponse | undefined | ((old: GetSebClientConfigByIdResponse | undefined) => GetSebClientConfigByIdResponse | undefined)) => queryClient.setQueryData(getSebClientConfigByIdOptions(options).queryKey, updater);
 
-export const getSebClientConfigDependenciesQueryKey = (options: Options<GetSebClientConfigDependenciesData>) => createQueryKey('getSebClientConfigDependencies', options, false, ['seb-client-config-controller']);
+export const getSebClientConfigDependenciesQueryKey = (options: Options<GetSebClientConfigDependenciesData>) => createQueryKey('getSebClientConfigDependencies', options, false, ['SEBClientConfig']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -7474,7 +7474,7 @@ export const getSebClientConfigDependenciesGetQueryData = (queryClient: QueryCli
  */
 export const getSebClientConfigDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetSebClientConfigDependenciesData>, updater: GetSebClientConfigDependenciesResponse | undefined | ((old: GetSebClientConfigDependenciesResponse | undefined) => GetSebClientConfigDependenciesResponse | undefined)) => queryClient.setQueryData(getSebClientConfigDependenciesOptions(options).queryKey, updater);
 
-export const getSebClientConfigNamesQueryKey = (options?: Options<GetSebClientConfigNamesData>) => createQueryKey('getSebClientConfigNames', options, false, ['seb-client-config-controller']);
+export const getSebClientConfigNamesQueryKey = (options?: Options<GetSebClientConfigNamesData>) => createQueryKey('getSebClientConfigNames', options, false, ['SEBClientConfig']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -7520,7 +7520,7 @@ export const getSebClientConfigNamesGetQueryData = (queryClient: QueryClient, op
  */
 export const getSebClientConfigNamesSetQueryData = (queryClient: QueryClient, options: Options<GetSebClientConfigNamesData> | undefined, updater: GetSebClientConfigNamesResponse | undefined | ((old: GetSebClientConfigNamesResponse | undefined) => GetSebClientConfigNamesResponse | undefined)) => queryClient.setQueryData(getSebClientConfigNamesOptions(options).queryKey, updater);
 
-export const getSebClientConfigsByIdsQueryKey = (options: Options<GetSebClientConfigsByIdsData>) => createQueryKey('getSebClientConfigsByIds', options, false, ['seb-client-config-controller']);
+export const getSebClientConfigsByIdsQueryKey = (options: Options<GetSebClientConfigsByIdsData>) => createQueryKey('getSebClientConfigsByIds', options, false, ['SEBClientConfig']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.
@@ -7548,7 +7548,7 @@ export const getSebClientConfigsByIdsGetQueryData = (queryClient: QueryClient, o
  */
 export const getSebClientConfigsByIdsSetQueryData = (queryClient: QueryClient, options: Options<GetSebClientConfigsByIdsData>, updater: GetSebClientConfigsByIdsResponse | undefined | ((old: GetSebClientConfigsByIdsResponse | undefined) => GetSebClientConfigsByIdsResponse | undefined)) => queryClient.setQueryData(getSebClientConfigsByIdsOptions(options).queryKey, updater);
 
-export const getInactiveSebClientConfigsQueryKey = (options?: Options<GetInactiveSebClientConfigsData>) => createQueryKey('getInactiveSebClientConfigs', options, false, ['seb-client-config-controller']);
+export const getInactiveSebClientConfigsQueryKey = (options?: Options<GetInactiveSebClientConfigsData>) => createQueryKey('getInactiveSebClientConfigs', options, false, ['SEBClientConfig']);
 
 /**
  * Get a page of all specific domain entity that are currently inactive.
@@ -7594,7 +7594,7 @@ export const getInactiveSebClientConfigsGetQueryData = (queryClient: QueryClient
  */
 export const getInactiveSebClientConfigsSetQueryData = (queryClient: QueryClient, options: Options<GetInactiveSebClientConfigsData> | undefined, updater: GetInactiveSebClientConfigsResponse | undefined | ((old: GetInactiveSebClientConfigsResponse | undefined) => GetInactiveSebClientConfigsResponse | undefined)) => queryClient.setQueryData(getInactiveSebClientConfigsOptions(options).queryKey, updater);
 
-export const downloadSebConfigQueryKey = (options: Options<DownloadSebConfigData>) => createQueryKey('downloadSebConfig', options, false, ['seb-client-config-controller']);
+export const downloadSebConfigQueryKey = (options: Options<DownloadSebConfigData>) => createQueryKey('downloadSebConfig', options, false, ['SEBClientConfig']);
 
 export const downloadSebConfigOptions = (options: Options<DownloadSebConfigData>) => queryOptions<unknown, AxiosError<DownloadSebConfigError>, unknown, ReturnType<typeof downloadSebConfigQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -7613,7 +7613,7 @@ export const downloadSebConfigGetQueryData = (queryClient: QueryClient, options:
 
 export const downloadSebConfigSetQueryData = (queryClient: QueryClient, options: Options<DownloadSebConfigData>, updater: unknown | undefined | ((old: unknown | undefined) => unknown | undefined)) => queryClient.setQueryData(downloadSebConfigOptions(options).queryKey, updater);
 
-export const getClientCredentialsQueryKey = (options: Options<GetClientCredentialsData>) => createQueryKey('getClientCredentials', options, false, ['seb-client-config-controller']);
+export const getClientCredentialsQueryKey = (options: Options<GetClientCredentialsData>) => createQueryKey('getClientCredentials', options, false, ['SEBClientConfig']);
 
 export const getClientCredentialsOptions = (options: Options<GetClientCredentialsData>) => queryOptions<GetClientCredentialsResponse, AxiosError<GetClientCredentialsError>, GetClientCredentialsResponse, ReturnType<typeof getClientCredentialsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -7632,7 +7632,7 @@ export const getClientCredentialsGetQueryData = (queryClient: QueryClient, optio
 
 export const getClientCredentialsSetQueryData = (queryClient: QueryClient, options: Options<GetClientCredentialsData>, updater: GetClientCredentialsResponse | undefined | ((old: GetClientCredentialsResponse | undefined) => GetClientCredentialsResponse | undefined)) => queryClient.setQueryData(getClientCredentialsOptions(options).queryKey, updater);
 
-export const getActiveSebClientConfigsQueryKey = (options?: Options<GetActiveSebClientConfigsData>) => createQueryKey('getActiveSebClientConfigs', options, false, ['seb-client-config-controller']);
+export const getActiveSebClientConfigsQueryKey = (options?: Options<GetActiveSebClientConfigsData>) => createQueryKey('getActiveSebClientConfigs', options, false, ['SEBClientConfig']);
 
 /**
  * Get a page of all specific domain entity that are currently active.
@@ -7839,7 +7839,7 @@ export const getClientGroupsByIdsGetQueryData = (queryClient: QueryClient, optio
  */
 export const getClientGroupsByIdsSetQueryData = (queryClient: QueryClient, options: Options<GetClientGroupsByIdsData>, updater: GetClientGroupsByIdsResponse | undefined | ((old: GetClientGroupsByIdsResponse | undefined) => GetClientGroupsByIdsResponse | undefined)) => queryClient.setQueryData(getClientGroupsByIdsOptions(options).queryKey, updater);
 
-export const getAliasQueryKey = (options: Options<GetAliasData>) => createQueryKey('getAlias', options, false, ['certificate-controller']);
+export const getAliasQueryKey = (options: Options<GetAliasData>) => createQueryKey('getAlias', options, false, ['Certificate']);
 
 export const getAliasOptions = (options: Options<GetAliasData>) => queryOptions<GetAliasResponse, AxiosError<GetAliasError>, GetAliasResponse, ReturnType<typeof getAliasQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -7858,7 +7858,7 @@ export const getAliasGetQueryData = (queryClient: QueryClient, options: Options<
 
 export const getAliasSetQueryData = (queryClient: QueryClient, options: Options<GetAliasData>, updater: GetAliasResponse | undefined | ((old: GetAliasResponse | undefined) => GetAliasResponse | undefined)) => queryClient.setQueryData(getAliasOptions(options).queryKey, updater);
 
-export const getCertificateNamesQueryKey = (options?: Options<GetCertificateNamesData>) => createQueryKey('getCertificateNames', options, false, ['certificate-controller']);
+export const getCertificateNamesQueryKey = (options?: Options<GetCertificateNamesData>) => createQueryKey('getCertificateNames', options, false, ['Certificate']);
 
 export const getCertificateNamesOptions = (options?: Options<GetCertificateNamesData>) => queryOptions<GetCertificateNamesResponse, AxiosError<GetCertificateNamesError>, GetCertificateNamesResponse, ReturnType<typeof getCertificateNamesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

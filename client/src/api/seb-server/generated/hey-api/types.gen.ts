@@ -11141,6 +11141,34 @@ export type GetUserAccountNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters user accounts by first or full name.
+         */
+        name?: string;
+        /**
+         * Filters user accounts by surname.
+         */
+        surname?: string;
+        /**
+         * Filters user accounts by login username.
+         */
+        username?: string;
+        /**
+         * Filters user accounts by email address.
+         */
+        email?: string;
+        /**
+         * Filters user accounts by language.
+         */
+        language?: string;
+        /**
+         * Filters user accounts by role.
+         */
+        role?: string;
+        /**
+         * Filters user accounts by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/useraccount/names';
 };
@@ -13738,6 +13766,18 @@ export type GetLmsSetupNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters assessment tools by name.
+         */
+        name?: string;
+        /**
+         * Filters assessment tools by LMS type.
+         */
+        lms_type?: string;
+        /**
+         * Filters assessment tools by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/lms-setup/names';
 };
@@ -14185,6 +14225,14 @@ export type GetInstitutionNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters institutions by name.
+         */
+        name?: string;
+        /**
+         * Filters institutions by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/institution/names';
 };
@@ -15671,6 +15719,14 @@ export type GetExamTemplateNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exam templates by name.
+         */
+        name?: string;
+        /**
+         * Filters exam templates by exam type.
+         */
+        examType?: string;
     };
     url: '/admin-api/v1/exam-template/names';
 };
@@ -17672,6 +17728,14 @@ export type GetSebClientConfigNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters connection configurations by name.
+         */
+        name?: string;
+        /**
+         * Filters connection configurations by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/client_configuration/names';
 };

@@ -3709,7 +3709,14 @@ export const zGetUserAccountSupervisorsQuery = z.object({
 export const zGetUserAccountSupervisorsResponse = z.array(zEntityName);
 
 export const zGetUserAccountNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    name: z.string().optional(),
+    surname: z.string().optional(),
+    username: z.string().optional(),
+    email: z.string().optional(),
+    language: z.string().optional(),
+    role: z.string().optional(),
+    active: z.boolean().optional()
 });
 
 /**
@@ -4314,7 +4321,10 @@ export const zTestLmsQuery = z.object({
 export const zTestLmsResponse = zLmsSetupTestResult;
 
 export const zGetLmsSetupNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    name: z.string().optional(),
+    lms_type: z.string().optional(),
+    active: z.boolean().optional()
 });
 
 /**
@@ -4407,7 +4417,9 @@ export const zGetInstitutionDependenciesResponse = z.array(zEntityDependency);
 export const zGetInstitutionSelfResponse = zInstitution;
 
 export const zGetInstitutionNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    name: z.string().optional(),
+    active: z.boolean().optional()
 });
 
 /**
@@ -4751,7 +4763,9 @@ export const zGetExamTemplateDependenciesQuery = z.object({
 export const zGetExamTemplateDependenciesResponse = z.array(zEntityDependency);
 
 export const zGetExamTemplateNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    name: z.string().optional(),
+    examType: z.string().optional()
 });
 
 /**
@@ -5223,7 +5237,9 @@ export const zGetSebClientConfigDependenciesQuery = z.object({
 export const zGetSebClientConfigDependenciesResponse = z.array(zEntityDependency);
 
 export const zGetSebClientConfigNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    name: z.string().optional(),
+    active: z.boolean().optional()
 });
 
 /**
