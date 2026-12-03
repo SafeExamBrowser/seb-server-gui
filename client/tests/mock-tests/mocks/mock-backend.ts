@@ -594,7 +594,7 @@ export async function installMockBackend(page: Page, browser: string) {
             if (id === String(CREATED_CONFIGURATION_TEMPLATE.id)) {
                 return json(route, CREATED_CONFIGURATION_TEMPLATE);
             }
-            if (id !== EXAM_TEMPLATE_1_CONFIGURATION_NODE.id) {
+            if (id !== String(EXAM_TEMPLATE_1_CONFIGURATION_NODE.id)) {
                 return json(route, {}, 404);
             }
             return json(route, EXAM_TEMPLATE_1_CONFIGURATION_NODE);

@@ -1,8 +1,25 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
+import { SEB_SETTINGS_FILE } from "../../shared/fixtures/seb-settings-file.ts";
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
-import { test } from "../fixtures/table-list-fixtures";
-import { CLIENT_CONFIGURATIONS } from "../mocks/mock-data";
+import { waitForRequest } from "../../utils/networkAssertions.ts";
+import { expect, test } from "../fixtures/table-list-fixtures";
+import {
+    CLIENT_CONFIGURATIONS,
+    CREATED_CONFIGURATION_TEMPLATE,
+} from "../mocks/mock-data";
+
+const CREATE_CONFIG_TEMPLATE_URL =
+    /\/api\/admin-api\/v1\/exam-template\/create-config-template(?:$|\?)/i;
+const CONFIGURATION_TEMPLATE_URL = new RegExp(
+    `/api/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
+);
+const SEB_SETTINGS_IMPORT_URL = new RegExp(
+    `/api/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}/import(?:$|\\?)`,
+);
+const SEB_SETTINGS_URL = new RegExp(
+    `/api/config-template/seb-settings/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
+);
 
 const EXAM_TEMPLATE_NAME = "e2e-created-template-basic";
 
@@ -165,14 +182,14 @@ test.describe("11 Exam Template - Create", () => {
             await examTemplateCreate.expectStepVisible(2);
             await examTemplateCreate.expectStepperNextButtonVisible();
 
-            await examTemplateCreate.openSEBSettingsTab(
+            await examTemplateCreate.sebSettings.openTab(
                 en.sebSettings.views.general,
             );
-            await examTemplateCreate.setSEBSettingCheckbox(
+            await examTemplateCreate.sebSettings.setCheckbox(
                 en.sebSettings.generalView.allowQuit,
                 false,
             );
-            await examTemplateCreate.setSEBSettingCheckbox(
+            await examTemplateCreate.sebSettings.setCheckbox(
                 en.sebSettings.generalView.configuration.allowPreferencesWindow,
                 true,
             );
@@ -276,6 +293,95 @@ test.describe("11 Exam Template - Create", () => {
                 en.clientGroups.fields.type.types.CLIENT_OS,
             );
             await examTemplate.expectClientGroupRowCount(2);
+        });
+    });
+
+    test("C step 2 imports a SEB settings file and keeps its configuration template when coming back", async ({
+        examTemplateCreate,
+    }) => {
+        const page = examTemplateCreate.page;
+        const createConfigTemplateRequests: string[] = [];
+        page.on("request", (request) => {
+            if (CREATE_CONFIG_TEMPLATE_URL.test(request.url())) {
+                createConfigTemplateRequests.push(request.url());
+            }
+        });
+        await page.route(SEB_SETTINGS_IMPORT_URL, (route) =>
+            route.fulfill({
+                json: {
+                    id: 19,
+                    institutionId: CREATED_CONFIGURATION_TEMPLATE.institutionId,
+                    configurationNodeId: CREATED_CONFIGURATION_TEMPLATE.id,
+                    followup: true,
+                },
+            }),
+        );
+
+        await test.step("step 1 - naming", async () => {
+            await examTemplateCreate.goto();
+            await examTemplateCreate.fillFormNaming(
+                examTemplateCreateNamingValid1,
+            );
+            await examTemplateCreate.goToNextStep();
+        });
+
+        await test.step("step 2 - the import sends the file and its passwords, then the settings reload", async () => {
+            await examTemplateCreate.expectStepVisible(2);
+            //the settings are loaded, so the next settings request is the reload after the import
+            await examTemplateCreate.sebSettings.openTab(
+                en.sebSettings.views.general,
+            );
+            await expect(
+                examTemplateCreate.sebSettings.checkbox(
+                    en.sebSettings.generalView.allowQuit,
+                ),
+            ).toBeVisible();
+
+            const request = waitForRequest(
+                page,
+                "POST",
+                SEB_SETTINGS_IMPORT_URL,
+            );
+            const settingsReloaded = waitForRequest(
+                page,
+                "GET",
+                SEB_SETTINGS_URL,
+            );
+            await examTemplateCreate.sebSettingsImportDialog.importFile({
+                file: SEB_SETTINGS_FILE,
+                password: "e2e-file-password",
+                quitPassword: "e2e-quit-password",
+            });
+
+            const sent = await request;
+            expect(sent.postDataBuffer()).toEqual(SEB_SETTINGS_FILE.buffer);
+            const headers = await sent.allHeaders();
+            expect(headers["content-type"]).toBe("application/octet-stream");
+            expect(headers["importfile"]).toBe(SEB_SETTINGS_FILE.name);
+            expect(headers["importfilepassword"]).toBe("e2e-file-password");
+            expect(headers["quitpassword"]).toBe("e2e-quit-password");
+
+            await examTemplateCreate.sebSettingsImportDialog.expectHidden();
+            await settingsReloaded;
+        });
+
+        await test.step("back on step 2, the wizard looks up its configuration template instead of creating another", async () => {
+            await examTemplateCreate.goToNextStep();
+            await examTemplateCreate.expectStepVisible(3);
+
+            const lookup = waitForRequest(
+                page,
+                "GET",
+                CONFIGURATION_TEMPLATE_URL,
+            );
+            await examTemplateCreate.goToPreviousStep();
+            await examTemplateCreate.expectStepVisible(2);
+            await lookup;
+
+            await examTemplateCreate.sebSettings.openTab(
+                en.sebSettings.views.general,
+            );
+            expect(createConfigTemplateRequests).toHaveLength(1);
         });
     });
 });

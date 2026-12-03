@@ -1,20 +1,29 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+    type Download,
+    expect,
+    type Locator,
+    type Page,
+} from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
 import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 import { ErrorStateModel } from "../../widgets/error-state.model.ts";
+import { SEBSettingsPanelModel } from "../../widgets/seb-settings-panel.model.ts";
 import type { ExamTemplateNamingInput } from "./exam-template-create.model.ts";
+import { SEBSettingsImportDialogModel } from "./seb-settings-import-dialog.model.ts";
 
 const ROUTE = "/exam-template/:id";
 const PREFIX = "examTemplateDetail";
 const PAGE_TEST_ID = "exam-template-detail-page";
+const SEB_SETTINGS_IMPORT = "exam-template-seb-settings-import";
 
 export class ExamTemplateModel extends DetailPageModel {
     readonly errorState: ErrorStateModel;
     readonly breadCrumb: Locator;
     readonly clientGroups: ClientGroupsTableModel;
+    readonly sebSettingsImportDialog: SEBSettingsImportDialogModel;
 
     constructor(page: Page) {
         super(page, {
@@ -25,6 +34,10 @@ export class ExamTemplateModel extends DetailPageModel {
         this.errorState = new ErrorStateModel(page);
         this.breadCrumb = page.getByRole("navigation", { name: "Breadcrumb" });
         this.clientGroups = new ClientGroupsTableModel(page);
+        this.sebSettingsImportDialog = new SEBSettingsImportDialogModel(
+            page,
+            SEB_SETTINGS_IMPORT,
+        );
     }
 
     // goto() waits for the page title, which is not rendered on the 404 / error pages
@@ -37,13 +50,13 @@ export class ExamTemplateModel extends DetailPageModel {
     }
 
     //----------------seb settings--------------
+    // the value is "<user> - <date and time>"
     async expectSEBSettingsLastModifiedBy(userName: string) {
         await expect(
-            this.page.getByText(
+            this.basicSettingValue(
                 en.examTemplateDetail.boxes.sebSettings.modifiedby,
             ),
-        ).toBeVisible();
-        await expect(this.page.getByText(userName)).toBeVisible();
+        ).toContainText(`${userName} - `);
     }
 
     async expectBasicSettings(expected: ExamTemplateNamingInput) {
@@ -83,6 +96,30 @@ export class ExamTemplateModel extends DetailPageModel {
                 en.examTemplateDetail.boxes.sebSettings.modifiedby,
             ),
         ).toHaveText(value);
+    }
+
+    // resolves with the download the export starts
+    async exportSEBSettings(): Promise<Download> {
+        const download = this.page.waitForEvent("download");
+        await this.page
+            .getByRole("button", {
+                name: en.examTemplateDetail.boxes.sebSettings.export,
+            })
+            .click();
+        return download;
+    }
+
+    async openSEBSettingsDialog() {
+        await this.page
+            .getByRole("button", {
+                name: en.examTemplateDetail.boxes.sebSettings.edit,
+            })
+            .click();
+        const dialog = this.page.getByRole("dialog", {
+            name: en.examDetail.main.sebSettings,
+        });
+        await expect(dialog).toBeVisible();
+        return new SEBSettingsPanelModel(dialog);
     }
 
     async openBasicSettingsEditDialog() {

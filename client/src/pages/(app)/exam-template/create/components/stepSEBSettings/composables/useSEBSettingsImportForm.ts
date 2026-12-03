@@ -2,6 +2,7 @@ import { computed, Ref } from "vue";
 
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
+import { SEB_SETTINGS_IMPORT_FIELD } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/sebSettingsImportFormConfig.ts";
 import {
     SEBSettingsImportItemTransient,
     toCSEBSettingsImportItem,
@@ -53,7 +54,7 @@ export const useSEBSettingsImportForm = (
         return [
             {
                 type: "file" as const,
-                name: "file",
+                name: SEB_SETTINGS_IMPORT_FIELD.file,
                 model: file,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.file.label",
@@ -67,7 +68,7 @@ export const useSEBSettingsImportForm = (
             },
             {
                 type: "password" as const,
-                name: "password",
+                name: SEB_SETTINGS_IMPORT_FIELD.password,
                 model: password,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.password.label",
@@ -75,7 +76,7 @@ export const useSEBSettingsImportForm = (
             },
             {
                 type: "password" as const,
-                name: "quitPassword",
+                name: SEB_SETTINGS_IMPORT_FIELD.quitPassword,
                 model: quitPassword,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.quitPassword.label",

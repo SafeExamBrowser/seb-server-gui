@@ -8,12 +8,15 @@ import {
     FormPageModel,
 } from "../../generic-models/form-page.model.ts";
 import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
+import { SEBSettingsPanelModel } from "../../widgets/seb-settings-panel.model.ts";
+import { SEBSettingsImportDialogModel } from "./seb-settings-import-dialog.model.ts";
 
 const ROUTE = "/exam-template/create";
 const PREFIX = "";
 
 const STEP1_NAMING_FORM = "exam-template-step1";
 const STEP2_SEB_SETTINGS = "exam-template-step2";
+const STEP2_SEB_SETTINGS_IMPORT = "exam-template-step2-seb-settings-import";
 const STEP4_INDICATORS_TABLE = "exam-template-step4";
 const STEP6_SUMMARY = "exam-template-step6";
 
@@ -54,6 +57,8 @@ export class ExamTemplateCreateModel extends FormPageModel {
     readonly stepperNextButton: Locator;
     readonly stepperSaveButton: Locator;
     readonly clientGroups: ClientGroupsTableModel;
+    readonly sebSettings: SEBSettingsPanelModel;
+    readonly sebSettingsImportDialog: SEBSettingsImportDialogModel;
 
     constructor(page: Page) {
         super(page, {
@@ -66,6 +71,13 @@ export class ExamTemplateCreateModel extends FormPageModel {
         this.stepperNextButton = page.getByTestId("stepper-next");
         this.stepperSaveButton = page.getByTestId("stepper-save");
         this.clientGroups = new ClientGroupsTableModel(page);
+        this.sebSettings = new SEBSettingsPanelModel(
+            page.getByTestId(STEP2_SEB_SETTINGS),
+        );
+        this.sebSettingsImportDialog = new SEBSettingsImportDialogModel(
+            page,
+            STEP2_SEB_SETTINGS_IMPORT,
+        );
     }
 
     //----------general----------
@@ -129,22 +141,6 @@ export class ExamTemplateCreateModel extends FormPageModel {
                 await this.field(name).set("on");
             }
         }
-    }
-
-    //-----------step 2 - seb settings-------------
-    async openSEBSettingsTab(tabName: string) {
-        await this.page
-            .getByTestId(STEP2_SEB_SETTINGS)
-            .getByRole("tab", { name: tabName })
-            .click();
-    }
-
-    async setSEBSettingCheckbox(label: string, checked: boolean) {
-        const checkbox = this.page
-            .getByTestId(STEP2_SEB_SETTINGS)
-            .getByRole("checkbox", { name: label, exact: true });
-        await checkbox.setChecked(checked);
-        await expect(checkbox).toBeChecked({ checked });
     }
 
     //-----------step 3 - exam supervisors-------------

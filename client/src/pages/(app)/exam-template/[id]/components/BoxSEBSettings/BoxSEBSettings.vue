@@ -17,6 +17,7 @@
                     :get-form-fields="getFormFields"
                     :get-item="getEmptyItem"
                     :on-submit="handleImportSEBSettings"
+                    data-test-id="exam-template-seb-settings-import"
                 />
                 <BoxActionButton
                     icon="mdi-download"

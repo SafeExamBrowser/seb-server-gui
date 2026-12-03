@@ -28,6 +28,7 @@
                     :get-form-fields="getFormFields"
                     :get-item="getEmptyItem"
                     :on-submit="handleImportSEBSettings"
+                    data-test-id="exam-template-step2-seb-settings-import"
                 />
             </v-col>
         </v-row>

@@ -471,8 +471,10 @@ export const EXAM_TEMPLATE_1 = {
 
 // The configuration template (SEB Settings) referenced by EXAM_TEMPLATE_1.configurationTemplateId.
 export const EXAM_TEMPLATE_1_CONFIGURATION_NODE = {
-    id: String(EXAM_TEMPLATE_1.configurationTemplateId),
+    id: EXAM_TEMPLATE_1.configurationTemplateId,
+    institutionId: EXAM_TEMPLATE_1.institutionId,
     name: EXAM_TEMPLATE_1.name,
+    type: "TEMPLATE",
     lastUpdateTime: "2026-11-11T10:25:00.000Z",
     lastUpdateUserName: "jdoe (Doe John)",
 };
