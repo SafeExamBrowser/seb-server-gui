@@ -6,8 +6,7 @@ import { useMultiRowSelection } from "@/components/widgets/entity-table/composab
 import { useMultiSelectionFlow } from "@/components/widgets/entity-table/composables/useMultiSelectionFlow.ts";
 import { TableItem } from "@/components/widgets/entity-table/types.ts";
 import { SearchBarAction } from "@/components/widgets/searches/types.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_STATUS } from "@/models/exam.ts";
 import { useDoArchiveExams } from "@/pages/(app)/archive/api/useDoArchiveExams.ts";
 import { useArchiveList } from "@/pages/(app)/archive/composables/useArchiveList.ts";
 import { useArchiveTableActions } from "@/pages/(app)/archive/composables/useArchiveTableAdditions.ts";
@@ -31,8 +30,8 @@ export const useArchiveOverview = () => {
     const list = useArchiveList();
 
     const excludeFromDeletion = useExcludeFromDeletionAction();
-    const toggleExcludeFromDeletion = (item: TableItem): void => {
-        excludeFromDeletion.toggleExcludeFromDeletion(item);
+    const toggleExcludeFromDeletion = async (item: TableItem) => {
+        await excludeFromDeletion.toggleExcludeFromDeletion(item);
         list.reloadList();
     };
 
@@ -143,6 +142,5 @@ export const useArchiveOverview = () => {
 };
 
 function canArchive(item: TableItem): boolean {
-    const exam: Exam = item as Exam;
-    return exam.status !== ExamStatusEnum.ARCHIVED;
+    return item.status !== EXAM_STATUS.ARCHIVED;
 }

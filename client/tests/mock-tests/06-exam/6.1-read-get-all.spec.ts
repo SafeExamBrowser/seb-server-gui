@@ -115,7 +115,7 @@ test.describe("06 Exams - READ Get All", () => {
     test("D shows error UI when the list request fails with 500", async ({
         exams,
     }) => {
-        await exams.page.route(/\/api\/exam(?:$|\?)/i, (route) =>
+        await exams.page.route(/\/api\/admin-api\/v1\/exam(?:$|\?)/i, (route) =>
             route.fulfill({
                 status: 500,
                 contentType: "application/json",
@@ -180,5 +180,26 @@ test.describe("06 Exams - READ Get All", () => {
         await exams.goto();
         await exams.layout.addButton.click();
         await expect(exams.page).toHaveURL(/\/exam\/create/);
+    });
+
+    test("I asks for active exams only and sends the picked start date", async ({
+        exams,
+    }) => {
+        await exams.goto();
+
+        await test.step("the search asks for active exams", async () => {
+            await exams.expectListRequestSucceeded(
+                () => exams.search(searchName),
+                { urlMustContain: [/[?&]active=true(?:&|$)/] },
+            );
+        });
+
+        await test.step("the start date goes into the URL and the request", async () => {
+            await exams.expectListRequestSucceeded(
+                () => exams.searchBar.setDate("12.01.2026"),
+                { urlMustContain: [/[?&]start_timestamp_millis=\d+(?:&|$)/] },
+            );
+            await expect(exams.page).toHaveURL(/[?&]startDate=\d+/);
+        });
     });
 });

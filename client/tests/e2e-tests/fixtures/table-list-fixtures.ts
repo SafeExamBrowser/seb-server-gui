@@ -1,9 +1,11 @@
 import { test as base } from "@playwright/test";
 
 import { ProfileMenuModel } from "../../shared/page-models/layout/profile-menu.model.ts";
+import { ArchiveListModel } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { AssessmentToolsListModel } from "../../shared/page-models/models/assessment-tool/assessment-tools-list.model.ts";
 import { CertificatesListModel } from "../../shared/page-models/models/certificate/certificates-list.model.ts";
 import { ConnectionConfigurationsListModel } from "../../shared/page-models/models/connection-configuration/connection-configurations-list.model.ts";
+import { ExamsListModel } from "../../shared/page-models/models/exam/exams-list.model.ts";
 import { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import { ExamTemplateCreateModel } from "../../shared/page-models/models/exam-template/exam-template-create.model.ts";
 import { LoginPageModel } from "../../shared/page-models/models/user-account/login-page.model.ts";
@@ -19,6 +21,8 @@ type Fixtures = {
     certificates: CertificatesListModel;
     connectionConfigurations: ConnectionConfigurationsListModel;
     assessmentTools: AssessmentToolsListModel;
+    exams: ExamsListModel;
+    archiveExams: ArchiveListModel;
 };
 
 export const test = base.extend<Fixtures>({
@@ -57,6 +61,16 @@ export const test = base.extend<Fixtures>({
     assessmentTools: async ({ page }, use) => {
         await loginAsTestAdmin(page);
         await use(new AssessmentToolsListModel(page));
+    },
+
+    exams: async ({ page }, use) => {
+        await loginAsTestAdmin(page);
+        await use(new ExamsListModel(page));
+    },
+
+    archiveExams: async ({ page }, use) => {
+        await loginAsTestAdmin(page);
+        await use(new ArchiveListModel(page));
     },
 });
 

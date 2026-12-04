@@ -4568,6 +4568,26 @@ export type GetExamAdministrationsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: one status or a comma-separated list, e.g. RUNNING,FINISHED.
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
+        /**
+         * Filters exams by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/exam';
 };
@@ -15404,6 +15424,26 @@ export type GetExamAdministrationNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: one status or a comma-separated list, e.g. RUNNING,FINISHED.
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
+        /**
+         * Filters exams by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/exam/names';
 };

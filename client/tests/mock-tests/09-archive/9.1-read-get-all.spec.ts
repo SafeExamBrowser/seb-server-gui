@@ -2,7 +2,7 @@ import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-
 import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// useArchiveExams.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
+// useArchiveList.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
 // no status filter is selected, so the up-coming/test-run seeded exams are
 // never visible here without an explicit (and irrelevant) filter.
 const searchName = "e2e-getall-exam";
@@ -123,14 +123,16 @@ test.describe("09 Archive - READ Get All", () => {
     test("D shows error UI when the list request fails with 500", async ({
         archiveExams,
     }) => {
-        await archiveExams.page.route(/\/api\/exam(?:$|\?)/i, (route) =>
-            route.fulfill({
-                status: 500,
-                contentType: "application/json",
-                body: JSON.stringify({
-                    message: "Internal Server Error (forced by Playwright)",
+        await archiveExams.page.route(
+            /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
+            (route) =>
+                route.fulfill({
+                    status: 500,
+                    contentType: "application/json",
+                    body: JSON.stringify({
+                        message: "Internal Server Error (forced by Playwright)",
+                    }),
                 }),
-            }),
         );
 
         await archiveExams.page.goto(archiveExams.config.route);
@@ -195,5 +197,38 @@ test.describe("09 Archive - READ Get All", () => {
         await expect(
             archiveExams.page.getByText("No Data Available"),
         ).toBeVisible();
+    });
+
+    test("H asks for running, finished and archived exams unless one of them is selected", async ({
+        archiveExams,
+    }) => {
+        const archiveStatuses =
+            /[?&]status=ARCHIVED(?:,|%2C)FINISHED(?:,|%2C)RUNNING(?:&|$)/;
+
+        await test.step("without a status filter", async () => {
+            await archiveExams.goto();
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.search(searchName),
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an up-coming status from the URL", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                async () => {
+                    await archiveExams.page.goto(
+                        `${archiveExams.config.route}?search=${searchName}&status=UP_COMING`,
+                    );
+                },
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an archive status", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.toggleStatusFilter("FINISHED"),
+                { urlMustContain: [/[?&]status=FINISHED(?:&|$)/] },
+            );
+        });
     });
 });

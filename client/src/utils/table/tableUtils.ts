@@ -1,14 +1,12 @@
 import type { RouteLocationAsRelative } from "vue-router";
 
+import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { OptionalParSearchSessions } from "@/models/screen-proctoring/optionalParamters";
 import {
     ExamStatusEnum,
     ExamTypeEnum,
 } from "@/models/seb-server/examFiltersEnum";
-import {
-    OptionalParGetExams,
-    OptionalParGetMonitoringClientLogs,
-} from "@/models/seb-server/optionalParamters";
+import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
 import { ServerTablePaging } from "@/models/types";
 import router from "@/router/router";
 import { BasicListParams, SortOrder } from "@/services/types";
@@ -66,26 +64,26 @@ export function assignExamSelectPagingOptions(
     startTimestamp: number | null,
     activeTypeFilter: ExamTypeEnum | string | undefined,
     activeStatusFilter: ExamStatusEnum | string | undefined,
-): OptionalParGetExams {
-    const optionalParGetExams: OptionalParGetExams = {};
+): NonNullable<GetExamAdministrationsData["query"]> {
+    const query: NonNullable<GetExamAdministrationsData["query"]> = {};
 
-    optionalParGetExams.page_size = serverTablePaging.itemsPerPage;
-    optionalParGetExams.page_number = serverTablePaging.page;
+    query.page_size = serverTablePaging.itemsPerPage;
+    query.page_number = serverTablePaging.page;
 
     if (activeTypeFilter != null) {
-        optionalParGetExams.type = activeTypeFilter;
+        query.type = activeTypeFilter;
     }
 
     if (activeStatusFilter != null) {
-        optionalParGetExams.status = activeStatusFilter;
+        query.status = activeStatusFilter;
     }
 
     if (name != null) {
-        optionalParGetExams.quizName = name;
+        query.quizName = name;
     }
 
     if (startTimestamp != null) {
-        optionalParGetExams.start_timestamp_millis = startTimestamp;
+        query.start_timestamp_millis = startTimestamp;
     }
 
     if (serverTablePaging.sortBy.length !== 0) {
@@ -94,10 +92,10 @@ export function assignExamSelectPagingOptions(
             sortString = "-" + sortString;
         }
 
-        optionalParGetExams.sort = sortString;
+        query.sort = sortString;
     }
 
-    return optionalParGetExams;
+    return query;
 }
 
 export function getSessionListIndex(day: string): number {

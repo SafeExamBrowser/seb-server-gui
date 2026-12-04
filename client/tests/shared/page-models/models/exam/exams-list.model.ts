@@ -9,6 +9,9 @@ export const EXAM_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
+    excludeFromDeletion: "excludeFromDeletion",
 } as const;
 
 // useExamFilters.ts defines these filter sections without a testIdSuffix, so
@@ -21,7 +24,7 @@ const config: TableListPageConfig = {
     testIdBase: "exams",
     listRequest: {
         method: "GET",
-        urlRegex: /\/api\/exam(?:$|\?)/i,
+        urlRegex: /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
         expectedStatuses: [200, 304],
     },
 };

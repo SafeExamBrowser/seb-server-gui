@@ -5,9 +5,20 @@ import type {
     TableHeader,
 } from "@/components/widgets/entity-table/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import {
+    formatDateToReadableDateTime,
+    formatIsoToReadableDateTime,
+} from "@/utils/timeUtils.ts";
 
 const TRANSLATION_PREFIX = "examList.main";
+
+const formatExamTime: CellFormatter = (value) => {
+    if (value instanceof Date) {
+        return formatDateToReadableDateTime(value);
+    }
+    // the analyze list still reads the legacy model, with the wire's ISO string
+    return value ? formatIsoToReadableDateTime(String(value)) : "";
+};
 
 export function useExamTableHeaders() {
     const headers = computed<TableHeader[]>(() => [
@@ -41,10 +52,8 @@ export function useExamTableHeaders() {
     ]);
 
     const cellFormatters: Record<string, CellFormatter> = {
-        quizStartTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
-        quizEndTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
+        quizStartTime: formatExamTime,
+        quizEndTime: formatExamTime,
         type: (value) => (value ? translate(String(value)) : ""),
         status: (value) => (value ? translate(String(value)) : ""),
     };

@@ -100,6 +100,20 @@ export class EntityTableModel {
         await expect(this.row(id)).toHaveCount(0);
     }
 
+    // the rows the table shows, top to bottom, exactly these
+    async expectRows(ids: (string | number)[]) {
+        const rows = this.root.locator("tbody tr[data-testid]");
+        await expect
+            .poll(() =>
+                rows.evaluateAll((elements) =>
+                    elements.map((element) =>
+                        element.getAttribute("data-testid"),
+                    ),
+                ),
+            )
+            .toEqual(ids.map((id) => `${this.testIdBase}-row-${id}`));
+    }
+
     async expectStatusText(id: string | number, text: "Active" | "Inactive") {
         await expect(this.statusChip(id)).toHaveText(text);
     }

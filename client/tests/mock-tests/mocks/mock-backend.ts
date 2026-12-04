@@ -608,7 +608,8 @@ export async function installMockBackend(page: Page, browser: string) {
         getOnly((route, url) => json(route, pagedEnvelope([], url, ["alias"]))),
     );
 
-    // --- exams (06-exam and 09-archive both read the plain /exam collection) ---
+    // --- exams (06-exam and 09-archive both read the /exam collection through the SDK;
+    // the create wizard and the detail page still post / put to the legacy /exam) ---
     // the exam imported by the create wizard, so the list and its detail page show what was imported
     let createdExam: Row | undefined;
 
@@ -627,7 +628,7 @@ export async function installMockBackend(page: Page, browser: string) {
     const examIdOf = (url: string) =>
         Number(/\/(\d+)(?:\/|$|\?)/.exec(url)?.[1]);
 
-    await page.route(/\/api\/exam(?:$|\?)/, (route) => {
+    await page.route(/\/api(?:\/admin-api\/v1)?\/exam(?:$|\?)/, (route) => {
         const request = route.request();
 
         if (request.method() === "GET") {

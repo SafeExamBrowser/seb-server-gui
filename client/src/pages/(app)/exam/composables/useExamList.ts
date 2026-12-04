@@ -1,8 +1,11 @@
 import { computed } from "vue";
 
+import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { usePagedListData } from "@/components/widgets/entity-table/composables/usePagedListData.ts";
 import { useUrlTableState } from "@/components/widgets/entity-table/composables/useUrlTableState.ts";
-import { useExams } from "@/pages/(app)/exam/api/useExams.ts";
+import { useExamsQuery } from "@/composables/useExamsQuery.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { assignExamSelectPagingOptions } from "@/utils/table/tableUtils.ts";
 
 import {
     EXAM_STATUS_FILTER_KEY,
@@ -27,42 +30,43 @@ export const useExamList = () => {
         clearAll,
         setDate,
     } = useUrlTableState(
-        async () => {
-            await fetchExams();
-        },
+        async () => {},
         [TYPE_FILTER_KEY, EXAM_STATUS_FILTER_KEY],
         "startDate",
     );
 
-    const selectedType = computed(() => selectedFilters.value[TYPE_FILTER_KEY]);
-    const selectedStatus = computed(
-        () => selectedFilters.value[EXAM_STATUS_FILTER_KEY],
-    );
+    const examsQuery = computed<GetExamAdministrationsData["query"]>(() => ({
+        ...assignExamSelectPagingOptions(
+            options.value,
+            searchField.value,
+            dateTimestamp.value,
+            selectedFilters.value[TYPE_FILTER_KEY],
+            selectedFilters.value[EXAM_STATUS_FILTER_KEY],
+        ),
+        active: true,
+    }));
 
     const {
         data,
-        loading,
-        error,
-        fetchData: fetchExams,
-    } = useExams(
-        options,
-        searchField,
-        dateTimestamp,
-        selectedType,
-        selectedStatus,
-    );
+        isFetching,
+        error: queryError,
+        refetch,
+    } = useExamsQuery(examsQuery);
+    const error = computed(() => toAppErrorOrUndefined(queryError.value));
 
     const { items, pageCount, errors, reloadList } = usePagedListData({
         data,
         error,
         options,
-        fetchData: fetchExams,
+        fetchData: async () => {
+            await refetch();
+        },
     });
 
     return {
         items,
         pageCount,
-        loading,
+        loading: isFetching,
         errors,
         options,
         searchInputValue,

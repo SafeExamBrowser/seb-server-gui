@@ -1,4 +1,8 @@
 import { EntityName } from "@/api/seb-server/generated/hey-api";
+import { getExamAdministrations as getExamAdministrationsSdk } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
+import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
+import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import { type ExamPage, examPageSchema } from "@/models/exam.ts";
 import {
     AppSignatureKey,
     GrantedAppSignatureKey,
@@ -8,11 +12,10 @@ import {
     CreateExamPar,
     CreateExamWithURLPar,
     Exam,
-    Exams,
 } from "@/models/seb-server/exam";
-import { OptionalParGetExams } from "@/models/seb-server/optionalParamters";
 import { SEBKeys } from "@/models/seb-server/sebKeys";
 import * as apiService from "@/services/apiService";
+import { decodeWire } from "@/services/errors/wireCodec.ts";
 
 const baseUrl = "/exam" as const;
 const configMappingBaseUrl = "/exam-configuration-map" as const;
@@ -66,18 +69,12 @@ export const deleteExam = async (id: string): Promise<unknown | null> =>
         })
     ).data;
 
-export const getExams = async (
-    optionalParameters?: OptionalParGetExams,
-): Promise<Exams> =>
-    (
-        await apiService.getRequest({
-            url: baseUrl,
-            options: {
-                _authType: "seb",
-                params: optionalParameters,
-            },
-        })
-    ).data;
+export const getExams = (
+    query?: GetExamAdministrationsData["query"],
+): Promise<ExamPage> =>
+    getExamAdministrationsSdk({ client, query }).then(({ data }) =>
+        decodeWire(examPageSchema, data),
+    );
 
 export const archiveExam = async (id: string): Promise<Exam> =>
     (
