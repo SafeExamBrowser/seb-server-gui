@@ -1181,7 +1181,7 @@ export const deleteAllExamAdministrationsMutation = (options?: Partial<Options<D
     return mutationOptions;
 };
 
-export const getExamAdministrationsQueryKey = (options?: Options<GetExamAdministrationsData>) => createQueryKey('getExamAdministrations', options, false, ['exam-administration-controller']);
+export const getExamAdministrationsQueryKey = (options?: Options<GetExamAdministrationsData>) => createQueryKey('getExamAdministrations', options, false, ['Exam']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -1291,7 +1291,7 @@ export const deleteSebRestrictionMutation = (options?: Partial<Options<DeleteSeb
     return mutationOptions;
 };
 
-export const getSebRestrictionQueryKey = (options: Options<GetSebRestrictionData>) => createQueryKey('getSebRestriction', options, false, ['exam-administration-controller']);
+export const getSebRestrictionQueryKey = (options: Options<GetSebRestrictionData>) => createQueryKey('getSebRestriction', options, false, ['Exam']);
 
 export const getSebRestrictionOptions = (options: Options<GetSebRestrictionData>) => queryOptions<GetSebRestrictionResponse, AxiosError<GetSebRestrictionError>, GetSebRestrictionResponse, ReturnType<typeof getSebRestrictionQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -2942,7 +2942,7 @@ export const activateInstitutionMutation = (options?: Partial<Options<ActivateIn
     return mutationOptions;
 };
 
-export const getAppSignatureKeyInfoQueryKey = (options: Options<GetAppSignatureKeyInfoData>) => createQueryKey('getAppSignatureKeyInfo', options, false, ['exam-administration-controller']);
+export const getAppSignatureKeyInfoQueryKey = (options: Options<GetAppSignatureKeyInfoData>) => createQueryKey('getAppSignatureKeyInfo', options, false, ['Exam']);
 
 export const getAppSignatureKeyInfoOptions = (options: Options<GetAppSignatureKeyInfoData>) => queryOptions<GetAppSignatureKeyInfoResponse, AxiosError<GetAppSignatureKeyInfoError>, GetAppSignatureKeyInfoResponse, ReturnType<typeof getAppSignatureKeyInfoQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -3003,7 +3003,7 @@ export const grantAppSignatureKeyMutation = (options?: Partial<Options<GrantAppS
     return mutationOptions;
 };
 
-export const getScreenProctoringSettingsQueryKey = (options: Options<GetScreenProctoringSettingsData>) => createQueryKey('getScreenProctoringSettings', options, false, ['exam-administration-controller']);
+export const getScreenProctoringSettingsQueryKey = (options: Options<GetScreenProctoringSettingsData>) => createQueryKey('getScreenProctoringSettings', options, false, ['Exam']);
 
 export const getScreenProctoringSettingsOptions = (options: Options<GetScreenProctoringSettingsData>) => queryOptions<GetScreenProctoringSettingsResponse, AxiosError<GetScreenProctoringSettingsError>, GetScreenProctoringSettingsResponse, ReturnType<typeof getScreenProctoringSettingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -5928,7 +5928,7 @@ export const getIndicatorsByIdsGetQueryData = (queryClient: QueryClient, options
  */
 export const getIndicatorsByIdsSetQueryData = (queryClient: QueryClient, options: Options<GetIndicatorsByIdsData>, updater: GetIndicatorsByIdsResponse | undefined | ((old: GetIndicatorsByIdsResponse | undefined) => GetIndicatorsByIdsResponse | undefined)) => queryClient.setQueryData(getIndicatorsByIdsOptions(options).queryKey, updater);
 
-export const getSecurityKeyEntriesQueryKey = (options: Options<GetSecurityKeyEntriesData>) => createQueryKey('getSecurityKeyEntries', options, false, ['exam-administration-controller']);
+export const getSecurityKeyEntriesQueryKey = (options: Options<GetSecurityKeyEntriesData>) => createQueryKey('getSecurityKeyEntries', options, false, ['Exam']);
 
 export const getSecurityKeyEntriesOptions = (options: Options<GetSecurityKeyEntriesData>) => queryOptions<GetSecurityKeyEntriesResponse, AxiosError<GetSecurityKeyEntriesError>, GetSecurityKeyEntriesResponse, ReturnType<typeof getSecurityKeyEntriesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -5966,7 +5966,7 @@ export const deleteExamAdministrationMutation = (options?: Partial<Options<Delet
     return mutationOptions;
 };
 
-export const getExamAdministrationByIdQueryKey = (options: Options<GetExamAdministrationByIdData>) => createQueryKey('getExamAdministrationById', options, false, ['exam-administration-controller']);
+export const getExamAdministrationByIdQueryKey = (options: Options<GetExamAdministrationByIdData>) => createQueryKey('getExamAdministrationById', options, false, ['Exam']);
 
 /**
  * Get a single entity by its modelId.
@@ -5994,7 +5994,7 @@ export const getExamAdministrationByIdGetQueryData = (queryClient: QueryClient, 
  */
 export const getExamAdministrationByIdSetQueryData = (queryClient: QueryClient, options: Options<GetExamAdministrationByIdData>, updater: GetExamAdministrationByIdResponse | undefined | ((old: GetExamAdministrationByIdResponse | undefined) => GetExamAdministrationByIdResponse | undefined)) => queryClient.setQueryData(getExamAdministrationByIdOptions(options).queryKey, updater);
 
-export const getExamKeysForFollowupQueryKey = (options: Options<GetExamKeysForFollowupData>) => createQueryKey('getExamKeysForFollowup', options, false, ['exam-administration-controller']);
+export const getExamKeysForFollowupQueryKey = (options: Options<GetExamKeysForFollowupData>) => createQueryKey('getExamKeysForFollowup', options, false, ['Exam']);
 
 export const getExamKeysForFollowupOptions = (options: Options<GetExamKeysForFollowupData>) => queryOptions<GetExamKeysForFollowupResponse, AxiosError<GetExamKeysForFollowupError>, GetExamKeysForFollowupResponse, ReturnType<typeof getExamKeysForFollowupQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -6013,7 +6013,7 @@ export const getExamKeysForFollowupGetQueryData = (queryClient: QueryClient, opt
 
 export const getExamKeysForFollowupSetQueryData = (queryClient: QueryClient, options: Options<GetExamKeysForFollowupData>, updater: GetExamKeysForFollowupResponse | undefined | ((old: GetExamKeysForFollowupResponse | undefined) => GetExamKeysForFollowupResponse | undefined)) => queryClient.setQueryData(getExamKeysForFollowupOptions(options).queryKey, updater);
 
-export const getExamAdministrationDependenciesQueryKey = (options: Options<GetExamAdministrationDependenciesData>) => createQueryKey('getExamAdministrationDependencies', options, false, ['exam-administration-controller']);
+export const getExamAdministrationDependenciesQueryKey = (options: Options<GetExamAdministrationDependenciesData>) => createQueryKey('getExamAdministrationDependencies', options, false, ['Exam']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -6053,7 +6053,7 @@ export const getExamAdministrationDependenciesGetQueryData = (queryClient: Query
  */
 export const getExamAdministrationDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetExamAdministrationDependenciesData>, updater: GetExamAdministrationDependenciesResponse | undefined | ((old: GetExamAdministrationDependenciesResponse | undefined) => GetExamAdministrationDependenciesResponse | undefined)) => queryClient.setQueryData(getExamAdministrationDependenciesOptions(options).queryKey, updater);
 
-export const checkSebRestrictionQueryKey = (options: Options<CheckSebRestrictionData>) => createQueryKey('checkSebRestriction', options, false, ['exam-administration-controller']);
+export const checkSebRestrictionQueryKey = (options: Options<CheckSebRestrictionData>) => createQueryKey('checkSebRestriction', options, false, ['Exam']);
 
 export const checkSebRestrictionOptions = (options: Options<CheckSebRestrictionData>) => queryOptions<CheckSebRestrictionResponse, AxiosError<CheckSebRestrictionError>, CheckSebRestrictionResponse, ReturnType<typeof checkSebRestrictionQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -6072,7 +6072,7 @@ export const checkSebRestrictionGetQueryData = (queryClient: QueryClient, option
 
 export const checkSebRestrictionSetQueryData = (queryClient: QueryClient, options: Options<CheckSebRestrictionData>, updater: CheckSebRestrictionResponse | undefined | ((old: CheckSebRestrictionResponse | undefined) => CheckSebRestrictionResponse | undefined)) => queryClient.setQueryData(checkSebRestrictionOptions(options).queryKey, updater);
 
-export const checkImportedQueryKey = (options: Options<CheckImportedData>) => createQueryKey('checkImported', options, false, ['exam-administration-controller']);
+export const checkImportedQueryKey = (options: Options<CheckImportedData>) => createQueryKey('checkImported', options, false, ['Exam']);
 
 export const checkImportedOptions = (options: Options<CheckImportedData>) => queryOptions<CheckImportedResponse, AxiosError<CheckImportedError>, CheckImportedResponse, ReturnType<typeof checkImportedQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -6091,7 +6091,7 @@ export const checkImportedGetQueryData = (queryClient: QueryClient, options: Opt
 
 export const checkImportedSetQueryData = (queryClient: QueryClient, options: Options<CheckImportedData>, updater: CheckImportedResponse | undefined | ((old: CheckImportedResponse | undefined) => CheckImportedResponse | undefined)) => queryClient.setQueryData(checkImportedOptions(options).queryKey, updater);
 
-export const checkExamConsistencyQueryKey = (options: Options<CheckExamConsistencyData>) => createQueryKey('checkExamConsistency', options, false, ['exam-administration-controller']);
+export const checkExamConsistencyQueryKey = (options: Options<CheckExamConsistencyData>) => createQueryKey('checkExamConsistency', options, false, ['Exam']);
 
 export const checkExamConsistencyOptions = (options: Options<CheckExamConsistencyData>) => queryOptions<CheckExamConsistencyResponse, AxiosError<CheckExamConsistencyError>, CheckExamConsistencyResponse, ReturnType<typeof checkExamConsistencyQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -6110,7 +6110,7 @@ export const checkExamConsistencyGetQueryData = (queryClient: QueryClient, optio
 
 export const checkExamConsistencySetQueryData = (queryClient: QueryClient, options: Options<CheckExamConsistencyData>, updater: CheckExamConsistencyResponse | undefined | ((old: CheckExamConsistencyResponse | undefined) => CheckExamConsistencyResponse | undefined)) => queryClient.setQueryData(checkExamConsistencyOptions(options).queryKey, updater);
 
-export const getChaptersQueryKey = (options: Options<GetChaptersData>) => createQueryKey('getChapters', options, false, ['exam-administration-controller']);
+export const getChaptersQueryKey = (options: Options<GetChaptersData>) => createQueryKey('getChapters', options, false, ['Exam']);
 
 export const getChaptersOptions = (options: Options<GetChaptersData>) => queryOptions<GetChaptersResponse, AxiosError<GetChaptersError>, GetChaptersResponse, ReturnType<typeof getChaptersQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -6186,7 +6186,7 @@ export const getActiveSebClientsGetQueryData = (queryClient: QueryClient, option
 
 export const getActiveSebClientsSetQueryData = (queryClient: QueryClient, options: Options<GetActiveSebClientsData>, updater: GetActiveSebClientsResponse | undefined | ((old: GetActiveSebClientsResponse | undefined) => GetActiveSebClientsResponse | undefined)) => queryClient.setQueryData(getActiveSebClientsOptions(options).queryKey, updater);
 
-export const getExamAdministrationNamesQueryKey = (options?: Options<GetExamAdministrationNamesData>) => createQueryKey('getExamAdministrationNames', options, false, ['exam-administration-controller']);
+export const getExamAdministrationNamesQueryKey = (options?: Options<GetExamAdministrationNamesData>) => createQueryKey('getExamAdministrationNames', options, false, ['Exam']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -6232,7 +6232,7 @@ export const getExamAdministrationNamesGetQueryData = (queryClient: QueryClient,
  */
 export const getExamAdministrationNamesSetQueryData = (queryClient: QueryClient, options: Options<GetExamAdministrationNamesData> | undefined, updater: GetExamAdministrationNamesResponse | undefined | ((old: GetExamAdministrationNamesResponse | undefined) => GetExamAdministrationNamesResponse | undefined)) => queryClient.setQueryData(getExamAdministrationNamesOptions(options).queryKey, updater);
 
-export const getExamAdministrationsByIdsQueryKey = (options: Options<GetExamAdministrationsByIdsData>) => createQueryKey('getExamAdministrationsByIds', options, false, ['exam-administration-controller']);
+export const getExamAdministrationsByIdsQueryKey = (options: Options<GetExamAdministrationsByIdsData>) => createQueryKey('getExamAdministrationsByIds', options, false, ['Exam']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.

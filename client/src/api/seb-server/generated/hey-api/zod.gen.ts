@@ -2229,7 +2229,12 @@ export const zGetExamAdministrationsQuery = z.object({
     page_number: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     sort: z.string().optional(),
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    quizName: z.string().optional(),
+    status: z.string().optional(),
+    type: z.string().optional(),
+    start_timestamp_millis: z.int().optional(),
+    active: z.boolean().optional()
 });
 
 /**
@@ -4689,7 +4694,12 @@ export const zGetActiveSebClientsPath = z.object({
 export const zGetActiveSebClientsResponse = z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' });
 
 export const zGetExamAdministrationNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    quizName: z.string().optional(),
+    status: z.string().optional(),
+    type: z.string().optional(),
+    start_timestamp_millis: z.int().optional(),
+    active: z.boolean().optional()
 });
 
 /**
