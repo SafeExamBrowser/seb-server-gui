@@ -19,7 +19,7 @@ import {
     VDI_TEMPLATE_OS_GROUP,
 } from "../mocks/mock-data";
 
-const IMPORT_EXAM_URL = /\/api\/exam(?:$|\?)/;
+const IMPORT_EXAM_URL = /\/api\/admin-api\/v1\/exam(?:$|\?)/;
 
 // the same import, once per data set
 const scenarios = [
