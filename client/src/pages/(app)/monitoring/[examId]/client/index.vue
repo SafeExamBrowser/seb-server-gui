@@ -134,7 +134,7 @@ const breadCrumb = computed<BreadCrumbItem[]>(() => {
     const selectedExam = monitoringStore.selectedExam;
     if (selectedExam !== null) {
         items.push({
-            label: selectedExam.quizName,
+            label: selectedExam.quizName ?? "",
             link: typedTo({
                 name: "/(app)/monitoring/[examId]/",
                 params: {

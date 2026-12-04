@@ -3,8 +3,8 @@ import { computed, type Ref } from "vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQuery.ts";
 import i18n from "@/i18n";
-import { ConfigurationExamMapping } from "@/models/seb-server/configurationNode";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
+import type { ExamConfigurationMap } from "@/models/examConfigurationMap.ts";
 import { GUIAction } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
@@ -12,8 +12,8 @@ import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
 export const useSebSettings = (
-    exam: Ref<Exam | undefined>,
-    configMapping: Ref<ConfigurationExamMapping | undefined>,
+    exam: Readonly<Ref<Exam | undefined>>,
+    configMapping: Readonly<Ref<ExamConfigurationMap | undefined>>,
 ) => {
     const fullAccess = useExamActionAccess(
         exam,

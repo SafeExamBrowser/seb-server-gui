@@ -25,10 +25,10 @@ import {
 const ACTIONS = en.examDetail.sidePanel.actions;
 
 const EXAM_CONFIG_MAPPING_URL =
-    /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
 const CONFIGURATION_NODE_URL =
     /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
-const FOLLOWUP_URL = /\/api\/exam\/\d+\/followup(?:$|\?)/;
+const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
 
 // the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
 const EXAM_CONFIGURATION_NODE = {
@@ -238,7 +238,9 @@ test.describe("06 Exam - Detail", () => {
         await test.step("with a default configuration, the file downloads without the dialog", async () => {
             const defaultConfiguration = activeConfigurations[2];
             await page.route(
-                new RegExp(`/api/exam/${UPCOMING_EXAM.id}(?:$|\\?)`),
+                new RegExp(
+                    `/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`,
+                ),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({
@@ -472,7 +474,7 @@ test.describe("06 Exam - Detail", () => {
         await test.step("the archived exam can not edit the basic settings", async () => {
             // the archived exam of the mock data is excluded from deletion, which M covers
             await exam.page.route(
-                new RegExp(`/api/exam/${archived.id}(?:$|\\?)`),
+                new RegExp(`/api/admin-api/v1/exam/${archived.id}(?:$|\\?)`),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({

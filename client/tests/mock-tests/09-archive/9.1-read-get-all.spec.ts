@@ -167,7 +167,9 @@ test.describe("09 Archive - READ Get All", () => {
             await expectNoRequest({
                 page: archiveExams.page,
                 method: "PATCH",
-                urlRegex: new RegExp(`/api/exam/${finishedSpsId}/archive`),
+                urlRegex: new RegExp(
+                    `/api/admin-api/v1/exam/${finishedSpsId}/archive`,
+                ),
                 action: () => archiveExams.archiveDialogCancelButton().click(),
             });
 
@@ -241,7 +243,7 @@ test.describe("09 Archive - READ Get All", () => {
     }) => {
         const isArchive = (request: Request) =>
             request.method() === "PATCH" &&
-            new RegExp(`/api/exam/${finishedSpsId}/archive$`).test(
+            new RegExp(`/api/admin-api/v1/exam/${finishedSpsId}/archive$`).test(
                 new URL(request.url()).pathname,
             );
         await archiveExams.goto();

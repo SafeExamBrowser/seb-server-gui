@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import ActionButton from "@/pages/(app)/exam/[id]/components/ExamSidePanel/components/ActionButton.vue";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
@@ -57,9 +57,9 @@ const {
 const handleClick = () => {
     if (props.exam) {
         // if there is a default connection configuration set for the exam we use this
-        var configId =
-            props.exam.additionalAttributes.DEFAULT_CONNECTION_CONFIGURATION;
-        if (configId != null) {
+        const configId =
+            props.exam.additionalAttributes?.DEFAULT_CONNECTION_CONFIGURATION;
+        if (configId !== undefined) {
             downloadConnection(Number(configId));
             return;
         }

@@ -1,16 +1,15 @@
 import { computed, type Ref } from "vue";
 
 import { useSupervisors } from "@/composables/useSupervisors.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
+import { useEditExamMutation } from "@/pages/(app)/exam/api/useEditExamMutation.ts";
 import { GUIAction } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { notify } from "@/services/notifications/notify.ts";
 
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
-export const useSupervisorsBox = (
-    exam: Ref<Exam | undefined>,
-    updateExam: (patch: Partial<Exam>) => Promise<Exam | undefined>,
-) => {
+export const useSupervisorsBox = (exam: Readonly<Ref<Exam | undefined>>) => {
     const {
         data: supervisors,
         isLoading: loading,
@@ -29,8 +28,18 @@ export const useSupervisorsBox = (
         GUIAction.EDIT_SUPERVISORS,
     );
 
+    const { mutateAsync: editExam } = useEditExamMutation();
+
     const handleChange = async (ids: string[]) => {
-        await updateExam({ supporter: ids });
+        if (!exam.value) {
+            return;
+        }
+
+        try {
+            await editExam({ ...exam.value, supporter: ids });
+        } catch (saveError) {
+            notify.serverError(saveError, { contextLabel: "exam" });
+        }
     };
 
     return {

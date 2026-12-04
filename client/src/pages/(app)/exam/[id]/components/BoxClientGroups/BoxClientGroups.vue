@@ -12,7 +12,7 @@ import { computed } from "vue";
 import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGroupsTable.vue";
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 
 import { useClientGroupsBox } from "./composables/useClientGroupsBox.ts";
 

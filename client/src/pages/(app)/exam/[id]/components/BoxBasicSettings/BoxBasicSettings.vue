@@ -11,7 +11,8 @@
                         screenProctoringEditDisabled
                     "
                     :consecutive-exam-names="consecutiveExamNames"
-                    @change="handleChange"
+                    :save="save"
+                    :save-error="saveError"
                 />
             </template>
 
@@ -26,22 +27,27 @@ import { computed } from "vue";
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { BasicSettings } from "@/models/seb-server/exam.ts";
+import type { AppError } from "@/services/errors/types.ts";
 
 import BasicSettingsEditDialog from "./components/BasicSettingsEditDialog.vue";
 import { useBasicSettingsItems } from "./composables/useBasicSettingsItems.ts";
+import type { BasicSettings } from "./types.ts";
 
-const { examId, basicSettings, examWithURL, editDisabled } = defineProps<{
+const {
+    examId,
+    basicSettings,
+    examWithURL,
+    editDisabled,
+    saveError = undefined,
+} = defineProps<{
     examId: number;
     basicSettings: BasicSettings;
     examWithURL: boolean;
     editHidden: boolean;
     editDisabled: boolean;
     screenProctoringEditDisabled: boolean;
-}>();
-
-const emit = defineEmits<{
-    (e: "change", value: BasicSettings): void;
+    save: (value: BasicSettings) => Promise<unknown>;
+    saveError?: AppError;
 }>();
 
 const { items, consecutiveExamNames, loading, errors } = useBasicSettingsItems(
@@ -49,6 +55,4 @@ const { items, consecutiveExamNames, loading, errors } = useBasicSettingsItems(
     computed(() => basicSettings),
     computed(() => examWithURL),
 );
-
-const handleChange = (value: BasicSettings) => emit("change", value);
 </script>

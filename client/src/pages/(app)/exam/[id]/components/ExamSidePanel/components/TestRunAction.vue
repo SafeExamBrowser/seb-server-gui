@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";

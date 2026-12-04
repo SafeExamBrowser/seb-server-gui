@@ -686,6 +686,8 @@ export async function installMockBackend(page: Page, browser: string) {
               }
             : {
                   institutionId: MOCK_CURRENT_USER.institutionId,
+                  // the backend generates a UUID for an exam with URL
+                  externalId: "e2e-url-exam-external-id",
                   quizName: body.get("quizName"),
                   quiz_description: body.get("quiz_description") ?? "",
                   quiz_start_url: body.get("quiz_start_url"),
@@ -729,12 +731,18 @@ export async function installMockBackend(page: Page, browser: string) {
         return json(route, createdExam);
     });
 
-    await page.route(/\/api\/exam\/(\d+)(?:$|\?)/, (route) => {
+    await page.route(/\/api\/admin-api\/v1\/exam\/(\d+)(?:$|\?)/, (route) => {
         const request = route.request();
         const id = examIdOf(request.url());
         if (request.method() === "DELETE") {
             deletedExamIds.add(id);
-            return json(route, {});
+            const key = { modelId: String(id), entityType: "EXAM" };
+            return json(route, {
+                source: [key],
+                results: [key],
+                errors: [],
+                bulkActionType: "HARD_DELETE",
+            });
         }
         if (request.method() !== "GET") {
             return route.fallback();
@@ -747,22 +755,25 @@ export async function installMockBackend(page: Page, browser: string) {
     });
 
     // archived from the archive list (9.1); like the backend, only the status changes
-    await page.route(/\/api\/exam\/\d+\/archive(?:$|\?)/, (route) => {
-        if (route.request().method() !== "PATCH") {
-            return route.fallback();
-        }
-        const id = examIdOf(route.request().url());
-        const exam = currentExam(id);
-        if (!exam) {
-            return json(route, {}, 404);
-        }
-        examChanges.set(id, { ...examChanges.get(id), status: "ARCHIVED" });
-        return json(route, { ...exam, status: "ARCHIVED" });
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/exam\/\d+\/archive(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "PATCH") {
+                return route.fallback();
+            }
+            const id = examIdOf(route.request().url());
+            const exam = currentExam(id);
+            if (!exam) {
+                return json(route, {}, 404);
+            }
+            examChanges.set(id, { ...examChanges.get(id), status: "ARCHIVED" });
+            return json(route, { ...exam, status: "ARCHIVED" });
+        },
+    );
 
     // screen proctoring switched on or off in the basic settings of the exam detail page (6.4)
     await page.route(
-        /\/api\/exam\/\d+\/screen-proctoring\/activation(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/\d+\/screen-proctoring\/activation(?:$|\?)/,
         (route) => {
             const request = route.request();
             if (request.method() !== "POST") {
@@ -803,26 +814,29 @@ export async function installMockBackend(page: Page, browser: string) {
     });
 
     await page.route(
-        /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/,
         getOnly((route, url) =>
             json(route, examConfigMapping(examIdOf(url.pathname))),
         ),
     );
 
-    await page.route(/\/api\/exam-configuration-map(?:$|\?)/, (route) => {
-        const request = route.request();
-        if (request.method() !== "PUT") {
-            return route.fallback();
-        }
-        const sent = request.postDataJSON();
-        const examId = Number(sent.examId);
-        if (sent.encryptSecret) {
-            encryptSecrets.set(examId, sent.encryptSecret);
-        } else {
-            encryptSecrets.delete(examId);
-        }
-        return json(route, examConfigMapping(examId));
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/exam-configuration-map(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            if (request.method() !== "PUT") {
+                return route.fallback();
+            }
+            const sent = request.postDataJSON();
+            const examId = Number(sent.examId);
+            if (sent.encryptSecret) {
+                encryptSecrets.set(examId, sent.encryptSecret);
+            } else {
+                encryptSecrets.delete(examId);
+            }
+            return json(route, examConfigMapping(examId));
+        },
+    );
 
     // client groups of the exams, added and deleted on the exam detail page (6.4);
     // the monitored exams have their own groups in monitoring-mock-backend.ts
@@ -871,7 +885,7 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // the exams offered as "Consecutive Exam" in the basic settings dialog
     await page.route(
-        /\/api\/exam\/\d+\/followup(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/,
         getOnly((route) => json(route, [])),
     );
 
@@ -909,19 +923,23 @@ export async function installMockBackend(page: Page, browser: string) {
     });
 
     // calling it again while the test run is active disables it (see useTestRunAction)
-    await page.route(/\/api\/monitoring\/testrun\/\d+(?:$|\?)/, (route) => {
-        if (route.request().method() !== "POST") {
-            return route.fallback();
-        }
-        const id = examIdOf(route.request().url());
-        const exam = currentExam(id);
-        if (!exam) {
-            return json(route, {}, 404);
-        }
-        const status = exam.status === "TEST_RUN" ? "UP_COMING" : "TEST_RUN";
-        examChanges.set(id, { ...examChanges.get(id), status });
-        return json(route, { ...exam, status });
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/monitoring\/testrun\/\d+(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "POST") {
+                return route.fallback();
+            }
+            const id = examIdOf(route.request().url());
+            const exam = currentExam(id);
+            if (!exam) {
+                return json(route, {}, 404);
+            }
+            const status =
+                exam.status === "TEST_RUN" ? "UP_COMING" : "TEST_RUN";
+            examChanges.set(id, { ...examChanges.get(id), status });
+            return json(route, { ...exam, status });
+        },
+    );
 
     // --- exam connection download (6.3 exam detail) -------------------------------
     await page.route(

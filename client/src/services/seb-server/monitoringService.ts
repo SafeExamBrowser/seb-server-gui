@@ -1,5 +1,5 @@
 import { ClientInstruction } from "@/models/seb-server/clientInstruction";
-import { Exam, Exams } from "@/models/seb-server/exam";
+import { Exams } from "@/models/seb-server/exam";
 import {
     ClientEventResponse,
     ClientNotification,
@@ -81,15 +81,6 @@ export const getConnections = async (
             },
         })
     ).data;
-
-export async function applyTestRun(id: string): Promise<Exam> {
-    return (
-        await apiService.postRequest({
-            url: `${baseUrl}/testrun/${id}`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-}
 
 export const getSingleConnection = async (
     examId: string,

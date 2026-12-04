@@ -2,7 +2,6 @@ import i18n from "@/i18n";
 import { ClientGroup, ClientOS } from "@/models/clientGroup.ts";
 import { ExamAttribute } from "@/models/examTemplate.ts";
 import { ClientGroup as ExamClientGroup } from "@/models/seb-server/clientGroup.ts";
-import { ExamAdditionalAttributes } from "@/models/seb-server/exam.ts";
 import { clientGroupSchema } from "@/models/seb-server/examTemplate.ts";
 import {
     SCREEN_PROCTORING_COLLECTION_STRATEGY,
@@ -110,9 +109,10 @@ export const getScreenProctoringFallbackGroupForTemplate = (
 // The exam GET never carries spsCollectingStrategy, so it renders as
 // APPLY_SEB_GROUPS (display only) — legacy EXAM-strategy exams simply show
 // their stored collecting-group name.
-export const getScreenProctoringForExam = (
-    attributes?: ExamAdditionalAttributes,
-) => ({
+export const getScreenProctoringForExam = (attributes?: {
+    enableScreenProctoring?: string;
+    spsCollectingGroupName?: string;
+}) => ({
     enabled: attributes?.enableScreenProctoring === "true",
     collectionStrategy: "APPLY_SEB_GROUPS" as const,
     fallbackGroupName: attributes?.spsCollectingGroupName,
