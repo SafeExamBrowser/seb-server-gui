@@ -126,9 +126,7 @@ export const useAbilities = () => {
         if (user == null) return false;
 
         // check if the user is assigned as supporter
-        if (exam.supporter?.includes(user.uuid)) return true;
-
-        return false;
+        return exam.supporter?.includes(user.uuid) ?? false;
     }
 
     function canDoExamAction(action: GUIAction, exam: Exam | null): boolean {
