@@ -1,40 +1,29 @@
 import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-list.model.ts";
+import {
+    EXAM_SEED_SEARCH_TOKEN,
+    SEEDED_EXAM,
+    TESTMAIN_TIME_ZONE,
+} from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// seeded by seb-server's V305_1__e2e_exams.sql; the search token matches only these exams
-const SEARCH_TOKEN = "e2e-exam-list";
-const EXAM = {
-    upComing: 9501,
-    testRun: 9503,
-    runningByod: 9504,
-    runningUndefined: 9505,
-    finishedByod: 9506,
-    finishedManaged: 9507,
-    archivedByod: 9508,
-    archivedVdi: 9509,
-    inactive: 9510,
-} as const;
 // the archive lists running, finished and archived exams, inactive ones included
 const ARCHIVE_ROWS_BY_START = [
-    EXAM.runningByod,
-    EXAM.runningUndefined,
-    EXAM.finishedByod,
-    EXAM.finishedManaged,
-    EXAM.archivedByod,
-    EXAM.archivedVdi,
-    EXAM.inactive,
+    SEEDED_EXAM.runningByod,
+    SEEDED_EXAM.runningUndefined,
+    SEEDED_EXAM.finishedByod,
+    SEEDED_EXAM.finishedManaged,
+    SEEDED_EXAM.archivedByod,
+    SEEDED_EXAM.archivedVdi,
+    SEEDED_EXAM.inactive,
 ];
 
-// The start-date filter sends the picked day's local midnight, and the backend resolves it in the
-// user's time zone (UTC for testmain). The browser runs in UTC too, so the picked day is the day
-// the backend filters on.
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: TESTMAIN_TIME_ZONE });
 
 test.describe("09 Archive - list", () => {
     test("A lists the running, finished and archived exams", async ({
         archiveExams,
     }) => {
-        await archiveExams.gotoAndSearch(SEARCH_TOKEN);
+        await archiveExams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
         await archiveExams.expectListRequestSucceeded(() =>
             archiveExams.table.sortByColumn(ARCHIVE_COLUMN.start),
         );
@@ -42,13 +31,17 @@ test.describe("09 Archive - list", () => {
 
         await test.step("archived exams show whether they're excluded from deletion", async () => {
             await expect(
-                archiveExams.excludeFromDeletionSwitch(EXAM.archivedByod),
+                archiveExams.excludeFromDeletionSwitch(
+                    SEEDED_EXAM.archivedByod,
+                ),
             ).toBeChecked();
             await expect(
-                archiveExams.excludeFromDeletionSwitch(EXAM.archivedVdi),
+                archiveExams.excludeFromDeletionSwitch(SEEDED_EXAM.archivedVdi),
             ).not.toBeChecked();
             await expect(
-                archiveExams.excludeFromDeletionSwitch(EXAM.finishedByod),
+                archiveExams.excludeFromDeletionSwitch(
+                    SEEDED_EXAM.finishedByod,
+                ),
             ).toHaveCount(0);
         });
     });
@@ -56,16 +49,16 @@ test.describe("09 Archive - list", () => {
     test("B filters by status, type and start date", async ({
         archiveExams,
     }) => {
-        await archiveExams.gotoAndSearch(SEARCH_TOKEN);
-        await archiveExams.table.expectRowVisible(EXAM.runningByod);
+        await archiveExams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
+        await archiveExams.table.expectRowVisible(SEEDED_EXAM.runningByod);
 
         await test.step("status Archived", async () => {
             await archiveExams.expectListRequestSucceeded(() =>
                 archiveExams.toggleStatusFilter("ARCHIVED"),
             );
             await archiveExams.table.expectRows([
-                EXAM.archivedByod,
-                EXAM.archivedVdi,
+                SEEDED_EXAM.archivedByod,
+                SEEDED_EXAM.archivedVdi,
             ]);
         });
 
@@ -73,7 +66,7 @@ test.describe("09 Archive - list", () => {
             await archiveExams.expectListRequestSucceeded(() =>
                 archiveExams.toggleTypeFilter("VDI"),
             );
-            await archiveExams.table.expectRows([EXAM.archivedVdi]);
+            await archiveExams.table.expectRows([SEEDED_EXAM.archivedVdi]);
         });
 
         await test.step("start date only", async () => {
@@ -81,12 +74,12 @@ test.describe("09 Archive - list", () => {
                 archiveExams.clearSearchAndFilters(),
             );
             await archiveExams.expectListRequestSucceeded(() =>
-                archiveExams.search(SEARCH_TOKEN),
+                archiveExams.search(EXAM_SEED_SEARCH_TOKEN),
             );
             await archiveExams.expectListRequestSucceeded(() =>
                 archiveExams.searchBar.setDate("10.02.2020"),
             );
-            await archiveExams.table.expectRows([EXAM.finishedByod]);
+            await archiveExams.table.expectRows([SEEDED_EXAM.finishedByod]);
         });
     });
 
@@ -94,19 +87,19 @@ test.describe("09 Archive - list", () => {
         archiveExams,
     }) => {
         await archiveExams.page.goto(
-            `${archiveExams.config.route}?search=${SEARCH_TOKEN}&status=UP_COMING`,
+            `${archiveExams.config.route}?search=${EXAM_SEED_SEARCH_TOKEN}&status=UP_COMING`,
         );
-        await archiveExams.table.expectRowVisible(EXAM.runningByod);
+        await archiveExams.table.expectRowVisible(SEEDED_EXAM.runningByod);
         await archiveExams.expectListRequestSucceeded(() =>
             archiveExams.table.sortByColumn(ARCHIVE_COLUMN.start),
         );
         await archiveExams.table.expectRows(ARCHIVE_ROWS_BY_START);
-        await archiveExams.table.expectRowAbsent(EXAM.upComing);
-        await archiveExams.table.expectRowAbsent(EXAM.testRun);
+        await archiveExams.table.expectRowAbsent(SEEDED_EXAM.upComing);
+        await archiveExams.table.expectRowAbsent(SEEDED_EXAM.testRun);
     });
 
     test("D pages through the exams", async ({ archiveExams }) => {
-        await archiveExams.gotoAndSearch(SEARCH_TOKEN);
+        await archiveExams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
         await archiveExams.expectListRequestSucceeded(() =>
             archiveExams.table.sortByColumn(ARCHIVE_COLUMN.start),
         );

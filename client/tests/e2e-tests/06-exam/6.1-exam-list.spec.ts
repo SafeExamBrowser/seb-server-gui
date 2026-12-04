@@ -1,71 +1,57 @@
 import { EXAM_COLUMN } from "../../shared/page-models/models/exam/exams-list.model.ts";
+import {
+    EXAM_SEED_SEARCH_TOKEN,
+    SEEDED_EXAM,
+    TESTMAIN_TIME_ZONE,
+} from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// seeded by seb-server's V305_1__e2e_exams.sql; the search token matches only these exams
-const SEARCH_TOKEN = "e2e-exam-list";
-const EXAM = {
-    upComing: 9501,
-    upComingNextDay: 9502,
-    testRun: 9503,
-    runningByod: 9504,
-    runningUndefined: 9505,
-    finishedByod: 9506,
-    finishedManaged: 9507,
-    archivedByod: 9508,
-    archivedVdi: 9509,
-    inactive: 9510,
-    upComingSameDay: 9511,
-} as const;
-
-// The start-date filter sends the picked day's local midnight, and the backend resolves it in the
-// user's time zone (UTC for testmain). The browser runs in UTC too, so the picked day is the day
-// the backend filters on.
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: TESTMAIN_TIME_ZONE });
 
 test.describe("06 Exams - list", () => {
     test("A searches by name, among the active exams only", async ({
         exams,
     }) => {
-        await exams.gotoAndSearch(`${SEARCH_TOKEN}-04`);
-        await exams.table.expectRows([EXAM.runningByod]);
+        await exams.gotoAndSearch(`${EXAM_SEED_SEARCH_TOKEN}-04`);
+        await exams.table.expectRows([SEEDED_EXAM.runningByod]);
         await expect(
-            exams.table.cell(EXAM.runningByod, EXAM_COLUMN.name),
-        ).toHaveText(`${SEARCH_TOKEN}-04`);
+            exams.table.cell(SEEDED_EXAM.runningByod, EXAM_COLUMN.name),
+        ).toHaveText(`${EXAM_SEED_SEARCH_TOKEN}-04`);
         await expect(
-            exams.table.cell(EXAM.runningByod, EXAM_COLUMN.start),
+            exams.table.cell(SEEDED_EXAM.runningByod, EXAM_COLUMN.start),
         ).toHaveText("January 10, 2020 • 12:00");
         await expect(
-            exams.table.cell(EXAM.runningByod, EXAM_COLUMN.end),
+            exams.table.cell(SEEDED_EXAM.runningByod, EXAM_COLUMN.end),
         ).toHaveText("December 31, 2099 • 12:00");
         await expect(
-            exams.table.cell(EXAM.runningByod, EXAM_COLUMN.type),
+            exams.table.cell(SEEDED_EXAM.runningByod, EXAM_COLUMN.type),
         ).toHaveText("BYOD");
         await expect(
-            exams.table.cell(EXAM.runningByod, EXAM_COLUMN.status),
+            exams.table.cell(SEEDED_EXAM.runningByod, EXAM_COLUMN.status),
         ).toHaveText("Running");
 
         await test.step("the inactive exam is not listed", async () => {
             await exams.expectListRequestSucceeded(() =>
-                exams.search(`${SEARCH_TOKEN}-10`),
+                exams.search(`${EXAM_SEED_SEARCH_TOKEN}-10`),
             );
             await expect(
                 exams.page.getByText("No Data Available"),
             ).toBeVisible();
-            await exams.table.expectRowAbsent(EXAM.inactive);
+            await exams.table.expectRowAbsent(SEEDED_EXAM.inactive);
         });
     });
 
     test("B filters by status and type", async ({ exams }) => {
-        await exams.gotoAndSearch(SEARCH_TOKEN);
-        await exams.table.expectRowVisible(EXAM.upComing);
+        await exams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
+        await exams.table.expectRowVisible(SEEDED_EXAM.upComing);
 
         await test.step("status Running", async () => {
             await exams.expectListRequestSucceeded(() =>
                 exams.toggleStatusFilter("RUNNING"),
             );
             await exams.table.expectRows([
-                EXAM.runningByod,
-                EXAM.runningUndefined,
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.runningUndefined,
             ]);
         });
 
@@ -74,10 +60,10 @@ test.describe("06 Exams - list", () => {
                 exams.toggleStatusFilter("FINISHED"),
             );
             await exams.table.expectRows([
-                EXAM.runningByod,
-                EXAM.runningUndefined,
-                EXAM.finishedByod,
-                EXAM.finishedManaged,
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.runningUndefined,
+                SEEDED_EXAM.finishedByod,
+                SEEDED_EXAM.finishedManaged,
             ]);
         });
 
@@ -85,37 +71,43 @@ test.describe("06 Exams - list", () => {
             await exams.expectListRequestSucceeded(() =>
                 exams.toggleTypeFilter("BYOD"),
             );
-            await exams.table.expectRows([EXAM.runningByod, EXAM.finishedByod]);
+            await exams.table.expectRows([
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.finishedByod,
+            ]);
         });
     });
 
     test("C filters by start date", async ({ exams }) => {
-        await exams.gotoAndSearch(SEARCH_TOKEN);
+        await exams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
         await exams.expectListRequestSucceeded(() =>
             exams.searchBar.setDate("15.06.2099"),
         );
-        await exams.table.expectRows([EXAM.upComing, EXAM.upComingSameDay]);
+        await exams.table.expectRows([
+            SEEDED_EXAM.upComing,
+            SEEDED_EXAM.upComingSameDay,
+        ]);
     });
 
     test("D sorts by name and by start time", async ({ exams }) => {
-        await exams.gotoAndSearch(SEARCH_TOKEN);
-        await exams.table.expectRowVisible(EXAM.upComing);
+        await exams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
+        await exams.table.expectRowVisible(SEEDED_EXAM.upComing);
 
         await test.step("name ascending", async () => {
             await exams.expectListRequestSucceeded(() =>
                 exams.table.sortByColumn(EXAM_COLUMN.name),
             );
             await exams.table.expectRows([
-                EXAM.upComing,
-                EXAM.upComingNextDay,
-                EXAM.testRun,
-                EXAM.runningByod,
-                EXAM.runningUndefined,
-                EXAM.finishedByod,
-                EXAM.finishedManaged,
-                EXAM.archivedByod,
-                EXAM.archivedVdi,
-                EXAM.upComingSameDay,
+                SEEDED_EXAM.upComing,
+                SEEDED_EXAM.upComingNextDay,
+                SEEDED_EXAM.testRun,
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.runningUndefined,
+                SEEDED_EXAM.finishedByod,
+                SEEDED_EXAM.finishedManaged,
+                SEEDED_EXAM.archivedByod,
+                SEEDED_EXAM.archivedVdi,
+                SEEDED_EXAM.upComingSameDay,
             ]);
         });
 
@@ -124,16 +116,16 @@ test.describe("06 Exams - list", () => {
                 exams.table.sortByColumn(EXAM_COLUMN.name),
             );
             await exams.table.expectRows([
-                EXAM.upComingSameDay,
-                EXAM.archivedVdi,
-                EXAM.archivedByod,
-                EXAM.finishedManaged,
-                EXAM.finishedByod,
-                EXAM.runningUndefined,
-                EXAM.runningByod,
-                EXAM.testRun,
-                EXAM.upComingNextDay,
-                EXAM.upComing,
+                SEEDED_EXAM.upComingSameDay,
+                SEEDED_EXAM.archivedVdi,
+                SEEDED_EXAM.archivedByod,
+                SEEDED_EXAM.finishedManaged,
+                SEEDED_EXAM.finishedByod,
+                SEEDED_EXAM.runningUndefined,
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.testRun,
+                SEEDED_EXAM.upComingNextDay,
+                SEEDED_EXAM.upComing,
             ]);
         });
 
@@ -142,22 +134,22 @@ test.describe("06 Exams - list", () => {
                 exams.table.sortByColumn(EXAM_COLUMN.start),
             );
             await exams.table.expectRows([
-                EXAM.runningByod,
-                EXAM.runningUndefined,
-                EXAM.finishedByod,
-                EXAM.finishedManaged,
-                EXAM.archivedByod,
-                EXAM.archivedVdi,
-                EXAM.upComing,
-                EXAM.upComingSameDay,
-                EXAM.upComingNextDay,
-                EXAM.testRun,
+                SEEDED_EXAM.runningByod,
+                SEEDED_EXAM.runningUndefined,
+                SEEDED_EXAM.finishedByod,
+                SEEDED_EXAM.finishedManaged,
+                SEEDED_EXAM.archivedByod,
+                SEEDED_EXAM.archivedVdi,
+                SEEDED_EXAM.upComing,
+                SEEDED_EXAM.upComingSameDay,
+                SEEDED_EXAM.upComingNextDay,
+                SEEDED_EXAM.testRun,
             ]);
         });
     });
 
     test("E pages through the exams", async ({ exams }) => {
-        await exams.gotoAndSearch(SEARCH_TOKEN);
+        await exams.gotoAndSearch(EXAM_SEED_SEARCH_TOKEN);
         await exams.expectListRequestSucceeded(() =>
             exams.table.sortByColumn(EXAM_COLUMN.name),
         );
@@ -165,21 +157,21 @@ test.describe("06 Exams - list", () => {
             exams.table.setItemsPerPage(5),
         );
         await exams.table.expectRows([
-            EXAM.upComing,
-            EXAM.upComingNextDay,
-            EXAM.testRun,
-            EXAM.runningByod,
-            EXAM.runningUndefined,
+            SEEDED_EXAM.upComing,
+            SEEDED_EXAM.upComingNextDay,
+            SEEDED_EXAM.testRun,
+            SEEDED_EXAM.runningByod,
+            SEEDED_EXAM.runningUndefined,
         ]);
         expect(await exams.table.hasPage(3)).toBe(false);
 
         await exams.expectListRequestSucceeded(() => exams.table.goToPage(2));
         await exams.table.expectRows([
-            EXAM.finishedByod,
-            EXAM.finishedManaged,
-            EXAM.archivedByod,
-            EXAM.archivedVdi,
-            EXAM.upComingSameDay,
+            SEEDED_EXAM.finishedByod,
+            SEEDED_EXAM.finishedManaged,
+            SEEDED_EXAM.archivedByod,
+            SEEDED_EXAM.archivedVdi,
+            SEEDED_EXAM.upComingSameDay,
         ]);
     });
 });
