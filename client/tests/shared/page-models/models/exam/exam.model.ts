@@ -17,6 +17,18 @@ export type ExamBasicSettingsExpectation = {
     examType: string;
 };
 
+// What the basic settings dialog changes; a field left out keeps its value. Name and URL can only
+// be edited on an exam with URL. Labels are the ones the dialog shows (e.g. EXAM_TYPE_LABELS).
+export type ExamBasicSettingsChanges = {
+    name?: string;
+    url?: string;
+    typeLabel?: string;
+    consecutiveExamName?: string;
+    quitPassword?: string;
+    encryptPassword?: string;
+    screenProctoring?: boolean;
+};
+
 export class ExamModel extends DetailPageModel {
     constructor(page: Page) {
         super(page, {
@@ -50,9 +62,18 @@ export class ExamModel extends DetailPageModel {
         );
     }
 
+    // a password row shows dots until its eye button reveals the value
+    async expectPasswordSettingText(label: string, value: string) {
+        const setting = this.basicSettingValue(label);
+        await setting
+            .getByRole("button", { name: en.general.showPassword })
+            .click();
+        await expect(setting).toHaveText(value);
+    }
+
     //------------side panel-------------
     // the SEB settings and the SEB keys box both show who last changed the exam configuration
-    async expectLastModified(boxTitle: string, value: string) {
+    async expectLastModified(boxTitle: string, value: string | RegExp) {
         await expect(
             this.basicSettingValue(
                 en.examDetail.boxes.lastModifiedBy,
@@ -123,28 +144,72 @@ export class ExamModel extends DetailPageModel {
         await expect(dialog).toBeHidden();
     }
 
-    async changeExamType(typeLabel: string) {
+    async editBasicSettings(changes: ExamBasicSettingsChanges) {
         const dialog = await this.openEditDialog(
             en.examDetail.boxes.basicSettings.title,
         );
-        const typeSelect = dialog
-            .locator(".v-select")
-            .filter({ hasText: en.examDetail.info.type });
+        if (changes.name !== undefined) {
+            await dialog.getByLabel(en.examDetail.info.name).fill(changes.name);
+        }
+        if (changes.url !== undefined) {
+            await dialog.getByLabel(en.examDetail.info.url).fill(changes.url);
+        }
+        if (changes.typeLabel !== undefined) {
+            await this.selectInDialog(
+                dialog,
+                en.examDetail.info.type,
+                changes.typeLabel,
+            );
+        }
+        if (changes.consecutiveExamName !== undefined) {
+            await this.selectInDialog(
+                dialog,
+                en.examDetail.info.consecutiveExam,
+                changes.consecutiveExamName,
+            );
+        }
+        if (changes.quitPassword !== undefined) {
+            await dialog
+                .getByLabel(en.examDetail.info.quitPassword)
+                .fill(changes.quitPassword);
+        }
+        if (changes.encryptPassword !== undefined) {
+            // the eye icon that reveals the password carries the label too
+            await dialog
+                .getByRole("textbox", {
+                    name: en.examDetail.info.encryptPassword,
+                })
+                .fill(changes.encryptPassword);
+        }
+        if (changes.screenProctoring !== undefined) {
+            await dialog
+                .getByRole("checkbox", {
+                    name: en.screenProctoring.enabled.label,
+                })
+                .setChecked(changes.screenProctoring);
+        }
+        await this.saveEditDialog(dialog);
+    }
+
+    private async selectInDialog(
+        dialog: Locator,
+        label: string,
+        optionLabel: string,
+    ) {
+        const select = dialog.locator(".v-select").filter({ hasText: label });
         // the helper clicks with force; wait until the dialog stopped animating,
         // otherwise the click can hit the backdrop and close the dialog
-        await typeSelect.click({ trial: true });
-        await selectVuetifyOptionByName(this.page, typeSelect, typeLabel);
-        await this.saveEditDialog(dialog);
+        await select.click({ trial: true });
+        await selectVuetifyOptionByName(this.page, select, optionLabel);
+    }
+
+    async changeExamType(typeLabel: string) {
+        await this.editBasicSettings({ typeLabel });
     }
 
     // name and url can only be edited on an exam with URL
     async changeNameAndUrl(name: string, url: string) {
-        const dialog = await this.openEditDialog(
-            en.examDetail.boxes.basicSettings.title,
-        );
-        await dialog.getByLabel(en.examDetail.info.name).fill(name);
-        await dialog.getByLabel(en.examDetail.info.url).fill(url);
-        await this.saveEditDialog(dialog);
+        await this.editBasicSettings({ name, url });
     }
 
     // clicks the given supervisors in the "available" list of the picker

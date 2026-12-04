@@ -1,3 +1,7 @@
+import type { Request } from "@playwright/test";
+
+import en from "@/i18n/locales/en.json" with { type: "json" };
+
 import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
@@ -228,6 +232,35 @@ test.describe("09 Archive - READ Get All", () => {
             await archiveExams.expectListRequestSucceeded(
                 () => archiveExams.toggleStatusFilter("FINISHED"),
                 { urlMustContain: [/[?&]status=FINISHED(?:&|$)/] },
+            );
+        });
+    });
+
+    test("I confirming the archive dialog archives the exam", async ({
+        archiveExams,
+    }) => {
+        const isArchive = (request: Request) =>
+            request.method() === "PATCH" &&
+            new RegExp(`/api/exam/${finishedSpsId}/archive$`).test(
+                new URL(request.url()).pathname,
+            );
+        await archiveExams.goto();
+        await archiveExams.expectListRequestSucceeded(() =>
+            archiveExams.search(searchName),
+        );
+
+        await test.step("archive the finished exam", async () => {
+            const request = archiveExams.page.waitForRequest(isArchive);
+            await archiveExams.archive(finishedSpsId);
+            await request;
+        });
+
+        await test.step("the row shows it archived and offers no archive any more", async () => {
+            await expect(
+                archiveExams.table.cell(finishedSpsId, ARCHIVE_COLUMN.status),
+            ).toHaveText(en.ARCHIVED);
+            await expect(archiveExams.archiveButton(finishedSpsId)).toHaveCount(
+                0,
             );
         });
     });

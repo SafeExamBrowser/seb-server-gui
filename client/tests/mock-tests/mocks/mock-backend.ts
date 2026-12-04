@@ -8,6 +8,7 @@ import {
     CREATED_CONFIGURATION_TEMPLATE_SETTINGS,
     CREATED_EXAM_ID,
     CREATED_EXAM_TEMPLATE_ID,
+    DEFAULT_EXAM_CONFIGURATION_NODE,
     EXAM_TEMPLATE_1,
     EXAM_TEMPLATE_1_CLIENT_CONFIGURATION,
     EXAM_TEMPLATE_1_CONFIGURATION_NODE,
@@ -586,13 +587,16 @@ export async function installMockBackend(page: Page, browser: string) {
         },
     );
 
-    // --- configuration nodes (SEB Settings box on the exam-template detail page)
+    // --- configuration nodes (SEB Settings box on the exam-template and the exam detail page)
     await page.route(
         /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/,
         getOnly((route, url) => {
             const id = url.pathname.split("/").pop();
             if (id === String(CREATED_CONFIGURATION_TEMPLATE.id)) {
                 return json(route, CREATED_CONFIGURATION_TEMPLATE);
+            }
+            if (id === String(DEFAULT_EXAM_CONFIGURATION_NODE.id)) {
+                return json(route, DEFAULT_EXAM_CONFIGURATION_NODE);
             }
             if (id !== String(EXAM_TEMPLATE_1_CONFIGURATION_NODE.id)) {
                 return json(route, {}, 404);
@@ -720,7 +724,6 @@ export async function installMockBackend(page: Page, browser: string) {
             lmsSebRestriction: false,
             lastModified: Date.now(),
             additionalAttributes: {},
-            followupId: null,
             excludeFromDeletion: false,
         };
         return json(route, createdExam);
@@ -741,6 +744,84 @@ export async function installMockBackend(page: Page, browser: string) {
             return json(route, {}, 404);
         }
         return json(route, exam);
+    });
+
+    // archived from the archive list (9.1); like the backend, only the status changes
+    await page.route(/\/api\/exam\/\d+\/archive(?:$|\?)/, (route) => {
+        if (route.request().method() !== "PATCH") {
+            return route.fallback();
+        }
+        const id = examIdOf(route.request().url());
+        const exam = currentExam(id);
+        if (!exam) {
+            return json(route, {}, 404);
+        }
+        examChanges.set(id, { ...examChanges.get(id), status: "ARCHIVED" });
+        return json(route, { ...exam, status: "ARCHIVED" });
+    });
+
+    // screen proctoring switched on or off in the basic settings of the exam detail page (6.4)
+    await page.route(
+        /\/api\/exam\/\d+\/screen-proctoring\/activation(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            if (request.method() !== "POST") {
+                return route.fallback();
+            }
+            const url = new URL(request.url());
+            const id = examIdOf(url.pathname);
+            const exam = currentExam(id);
+            if (!exam) {
+                return json(route, {}, 404);
+            }
+            const current = exam.additionalAttributes;
+            const additionalAttributes = {
+                ...(typeof current === "object" ? current : {}),
+                enableScreenProctoring: String(
+                    url.searchParams.get("enableScreenProctoring") === "true",
+                ),
+            };
+            examChanges.set(id, {
+                ...examChanges.get(id),
+                additionalAttributes,
+            });
+            return json(route, { ...exam, additionalAttributes });
+        },
+    );
+
+    // every exam is mapped to DEFAULT_EXAM_CONFIGURATION_NODE; the basic settings of the exam
+    // detail page (6.4) save the encryption password on the mapping
+    const encryptSecrets = new Map<number, string>();
+    const examConfigMapping = (examId: number): Row => ({
+        id: examId,
+        institutionId: MOCK_CURRENT_USER.institutionId,
+        examId,
+        configurationNodeId: DEFAULT_EXAM_CONFIGURATION_NODE.id,
+        ...(encryptSecrets.has(examId)
+            ? { encryptSecret: encryptSecrets.get(examId) }
+            : {}),
+    });
+
+    await page.route(
+        /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/,
+        getOnly((route, url) =>
+            json(route, examConfigMapping(examIdOf(url.pathname))),
+        ),
+    );
+
+    await page.route(/\/api\/exam-configuration-map(?:$|\?)/, (route) => {
+        const request = route.request();
+        if (request.method() !== "PUT") {
+            return route.fallback();
+        }
+        const sent = request.postDataJSON();
+        const examId = Number(sent.examId);
+        if (sent.encryptSecret) {
+            encryptSecrets.set(examId, sent.encryptSecret);
+        } else {
+            encryptSecrets.delete(examId);
+        }
+        return json(route, examConfigMapping(examId));
     });
 
     // client groups of the exams, added and deleted on the exam detail page (6.4);

@@ -43,6 +43,7 @@ export const NOT_RUNNING_EXAM_ID = 9603;
 export const MONITORED_EXAM = {
     id: MONITORED_EXAM_ID,
     institutionId: 11,
+    externalId: "e2e-monitoring-quiz",
     lmsSetupId: 9101,
     quizName: "e2e-monitoring-exam",
     quizStartTime: "2026-01-12T08:00:00.000Z",
