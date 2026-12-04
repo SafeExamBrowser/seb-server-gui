@@ -21,7 +21,7 @@ export const useAnalyzeExams = (
             selectedType.value,
             selectedStatus.value,
         );
-        params.active = "true";
+        params.active = true;
         return getExamsForAnalysis(params);
     });
 };

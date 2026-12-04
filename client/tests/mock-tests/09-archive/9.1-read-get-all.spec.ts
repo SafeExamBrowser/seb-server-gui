@@ -2,7 +2,7 @@ import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-
 import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// useArchiveExams.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
+// useArchiveList.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
 // no status filter is selected, so the up-coming/test-run seeded exams are
 // never visible here without an explicit (and irrelevant) filter.
 const searchName = "e2e-getall-exam";
@@ -123,14 +123,16 @@ test.describe("09 Archive - READ Get All", () => {
     test("D shows error UI when the list request fails with 500", async ({
         archiveExams,
     }) => {
-        await archiveExams.page.route(/\/api\/exam(?:$|\?)/i, (route) =>
-            route.fulfill({
-                status: 500,
-                contentType: "application/json",
-                body: JSON.stringify({
-                    message: "Internal Server Error (forced by Playwright)",
+        await archiveExams.page.route(
+            /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
+            (route) =>
+                route.fulfill({
+                    status: 500,
+                    contentType: "application/json",
+                    body: JSON.stringify({
+                        message: "Internal Server Error (forced by Playwright)",
+                    }),
                 }),
-            }),
         );
 
         await archiveExams.page.goto(archiveExams.config.route);

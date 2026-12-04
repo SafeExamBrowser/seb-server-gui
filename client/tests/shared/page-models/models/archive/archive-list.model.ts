@@ -28,7 +28,7 @@ const config: TableListPageConfig = {
     testIdBase: "archive",
     listRequest: {
         method: "GET",
-        urlRegex: /\/api\/exam(?:$|\?)/i,
+        urlRegex: /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
         expectedStatuses: [200, 304],
     },
 };

@@ -115,7 +115,7 @@ test.describe("06 Exams - READ Get All", () => {
     test("D shows error UI when the list request fails with 500", async ({
         exams,
     }) => {
-        await exams.page.route(/\/api\/exam(?:$|\?)/i, (route) =>
+        await exams.page.route(/\/api\/admin-api\/v1\/exam(?:$|\?)/i, (route) =>
             route.fulfill({
                 status: 500,
                 contentType: "application/json",

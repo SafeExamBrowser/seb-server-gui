@@ -18,7 +18,7 @@ export type OptionalParGetExams = {
     // filterCriteria?: string;
     quizStartTime?: string;
     quizName?: string;
-    active?: string;
+    active?: boolean;
     status?: string;
     type?: string;
     start_timestamp_millis?: number;
