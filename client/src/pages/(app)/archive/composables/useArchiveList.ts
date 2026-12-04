@@ -3,9 +3,9 @@ import { computed } from "vue";
 import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { usePagedListData } from "@/components/widgets/entity-table/composables/usePagedListData.ts";
 import { useUrlTableState } from "@/components/widgets/entity-table/composables/useUrlTableState.ts";
+import { useExamsQuery } from "@/composables/useExamsQuery.ts";
 import { EXAM_STATUS } from "@/models/exam.ts";
 import { useArchiveTableFilters } from "@/pages/(app)/archive/composables/useArchiveTableFilters.ts";
-import { useExamsQuery } from "@/pages/(app)/exam/api/useExamsQuery.ts";
 import {
     EXAM_STATUS_FILTER_KEY,
     TYPE_FILTER_KEY,

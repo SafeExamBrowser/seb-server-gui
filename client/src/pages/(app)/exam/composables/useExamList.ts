@@ -3,7 +3,7 @@ import { computed } from "vue";
 import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { usePagedListData } from "@/components/widgets/entity-table/composables/usePagedListData.ts";
 import { useUrlTableState } from "@/components/widgets/entity-table/composables/useUrlTableState.ts";
-import { useExamsQuery } from "@/pages/(app)/exam/api/useExamsQuery.ts";
+import { useExamsQuery } from "@/composables/useExamsQuery.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { assignExamSelectPagingOptions } from "@/utils/table/tableUtils.ts";
 
