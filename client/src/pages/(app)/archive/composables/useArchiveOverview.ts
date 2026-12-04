@@ -30,8 +30,8 @@ export const useArchiveOverview = () => {
     const list = useArchiveList();
 
     const excludeFromDeletion = useExcludeFromDeletionAction();
-    const toggleExcludeFromDeletion = (item: TableItem): void => {
-        excludeFromDeletion.toggleExcludeFromDeletion(item);
+    const toggleExcludeFromDeletion = async (item: TableItem) => {
+        await excludeFromDeletion.toggleExcludeFromDeletion(item);
         list.reloadList();
     };
 
