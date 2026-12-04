@@ -12,6 +12,7 @@ export class SearchBarModel {
     readonly searchButton: ConfirmButtonModel;
     readonly clearAllButton: Locator;
     readonly filters: FiltersBarModel;
+    readonly dateInput: Locator;
 
     constructor(page: Page, testIdBase: string) {
         this.page = page;
@@ -26,6 +27,9 @@ export class SearchBarModel {
             `${testIdBase}-search-cancel-button`,
         );
         this.filters = new FiltersBarModel(page, testIdBase);
+        this.dateInput = page
+            .getByTestId(`${testIdBase}-search-date`)
+            .locator("input");
     }
 
     async expectVisible() {
@@ -41,6 +45,12 @@ export class SearchBarModel {
     async search(value: string) {
         await this.searchBox.fill(value);
         await this.submit();
+    }
+
+    // `date` as the user types it, dd.MM.yyyy
+    async setDate(date: string) {
+        await this.dateInput.fill(date);
+        await this.dateInput.press("Enter");
     }
 
     async clearAll() {

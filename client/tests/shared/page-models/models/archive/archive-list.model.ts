@@ -12,6 +12,9 @@ export const ARCHIVE_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
+    excludeFromDeletion: "excludeFromDeletion",
 } as const;
 
 // useArchiveTableFilters.ts reuses the exam family's filter keys
@@ -48,6 +51,13 @@ export class ArchiveListModel extends TableListPageModel {
 
     archiveButton(id: string | number) {
         return this.table.rowAction(id, "archiveExam");
+    }
+
+    // shown on archived rows only
+    excludeFromDeletionSwitch(id: string | number) {
+        return this.table
+            .cell(id, ARCHIVE_COLUMN.excludeFromDeletion)
+            .locator("input[type=checkbox]");
     }
 
     // The single-exam ConfirmDialog on 09-archive/index.vue is rendered

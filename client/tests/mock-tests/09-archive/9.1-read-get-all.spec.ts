@@ -196,4 +196,37 @@ test.describe("09 Archive - READ Get All", () => {
             archiveExams.page.getByText("No Data Available"),
         ).toBeVisible();
     });
+
+    test("H asks for running, finished and archived exams unless one of them is selected", async ({
+        archiveExams,
+    }) => {
+        const archiveStatuses =
+            /[?&]status=ARCHIVED(?:,|%2C)FINISHED(?:,|%2C)RUNNING(?:&|$)/;
+
+        await test.step("without a status filter", async () => {
+            await archiveExams.goto();
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.search(searchName),
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an up-coming status from the URL", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                async () => {
+                    await archiveExams.page.goto(
+                        `${archiveExams.config.route}?search=${searchName}&status=UP_COMING`,
+                    );
+                },
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an archive status", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.toggleStatusFilter("FINISHED"),
+                { urlMustContain: [/[?&]status=FINISHED(?:&|$)/] },
+            );
+        });
+    });
 });
