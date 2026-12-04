@@ -340,7 +340,7 @@ export const zExam = z.object({
     lmsSetupId: z.int().optional(),
     externalId: z.string(),
     lmsAvailable: z.boolean().optional(),
-    quizName: z.string().optional(),
+    quizName: z.string().max(255).optional(),
     quizStartTime: z.iso.datetime().optional(),
     quizEndTime: z.iso.datetime().optional(),
     type: z.enum([
@@ -368,7 +368,7 @@ export const zExam = z.object({
     followupId: z.int().optional(),
     excludeFromDeletion: z.boolean().optional(),
     additionalAttributes: z.record(z.string(), z.string()).optional(),
-    quiz_description: z.string().optional(),
+    quiz_description: z.string().max(4000).optional(),
     quiz_start_url: z.string().optional()
 });
 
@@ -467,12 +467,8 @@ export const zExamConfigurationMap = z.object({
     ]).optional(),
     configurationNodeId: z.int(),
     clientGroupId: z.int().optional(),
-    encryptSecret: z.object({
-        empty: z.boolean().optional()
-    }).optional(),
-    confirm_encrypt_secret: z.object({
-        empty: z.boolean().optional()
-    }).optional(),
+    encryptSecret: z.string().optional(),
+    confirm_encrypt_secret: z.string().optional(),
     name: z.string().optional(),
     description: z.string().optional(),
     status: z.enum([
@@ -1310,6 +1306,7 @@ export const zClientMonitoringDataView = z.object({
     grantChecked: z.boolean().optional(),
     grantDenied: z.boolean().optional(),
     sebversionDenied: z.boolean().optional(),
+    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     st: z.enum([
         'UNDEFINED',
         'CONNECTION_REQUESTED',
@@ -1320,7 +1317,6 @@ export const zClientMonitoringDataView = z.object({
     ]).optional(),
     lat: z.int().optional(),
     iv: z.record(z.string(), z.string()).optional(),
-    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     id: z.int().optional()
 });
 
@@ -3527,18 +3523,18 @@ export const zImportCertificateQuery = z.object({
  */
 export const zImportCertificateResponse = zCertificateInfo;
 
-export const zArchivePath = z.object({
+export const zArchiveExamPath = z.object({
     modelId: z.int()
 });
 
-export const zArchiveQuery = z.object({
+export const zArchiveExamQuery = z.object({
     institutionId: z.int().optional()
 });
 
 /**
  * OK
  */
-export const zArchiveResponse = zExam;
+export const zArchiveExamResponse = zExam;
 
 export const zResetTemplateAttributeValuesBody = z.int();
 
