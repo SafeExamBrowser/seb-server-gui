@@ -6,6 +6,7 @@ import { AssessmentToolsListModel } from "../../shared/page-models/models/assess
 import { CertificatesListModel } from "../../shared/page-models/models/certificate/certificates-list.model.ts";
 import { ConnectionConfigurationsListModel } from "../../shared/page-models/models/connection-configuration/connection-configurations-list.model.ts";
 import { ExamModel } from "../../shared/page-models/models/exam/exam.model.ts";
+import { ExamCreateModel } from "../../shared/page-models/models/exam/exam-create.model.ts";
 import { ExamsListModel } from "../../shared/page-models/models/exam/exams-list.model.ts";
 import { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import { ExamTemplateCreateModel } from "../../shared/page-models/models/exam-template/exam-template-create.model.ts";
@@ -14,6 +15,9 @@ import { UserAccountRegisterModel } from "../../shared/page-models/models/user-a
 import { loginAsTestAdmin } from "../../utils/authenticate.ts";
 
 type Fixtures = {
+    // a fixed browser clock (ISO date-time) for a spec whose page defaults to "now", set before the
+    // login so the app schedules its token refresh on the same clock (test.use({ browserTime }))
+    browserTime?: string;
     // the page, logged in as testmain once per test, however many models a spec combines
     loggedInPage: Page;
     login: LoginPageModel;
@@ -26,11 +30,17 @@ type Fixtures = {
     assessmentTools: AssessmentToolsListModel;
     exams: ExamsListModel;
     archiveExams: ArchiveListModel;
+    examCreate: ExamCreateModel;
     exam: ExamModel;
 };
 
 export const test = base.extend<Fixtures>({
-    loggedInPage: async ({ page }, use) => {
+    browserTime: [undefined, { option: true }],
+
+    loggedInPage: async ({ page, browserTime }, use) => {
+        if (browserTime) {
+            await page.clock.setFixedTime(browserTime);
+        }
         await loginAsTestAdmin(page);
         await use(page);
     },
@@ -78,6 +88,10 @@ export const test = base.extend<Fixtures>({
 
     archiveExams: async ({ loggedInPage }, use) => {
         await use(new ArchiveListModel(loggedInPage));
+    },
+
+    examCreate: async ({ loggedInPage }, use) => {
+        await use(new ExamCreateModel(loggedInPage));
     },
 
     exam: async ({ loggedInPage }, use) => {

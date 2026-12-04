@@ -57,6 +57,15 @@ export class DetailPageModel extends BasicPageModel {
         await expect(row).toContainText(type);
     }
 
+    async expectClientGroupRowAbsent(name: string) {
+        await expect(
+            this.tableRow(
+                this.crudTable(en.clientGroups.entityNamePlural),
+                name,
+            ),
+        ).toHaveCount(0);
+    }
+
     async expectSupervisorRowVisible(username: string, fullName: string) {
         const row = this.tableRow(this.box(en.boxSupervisors.title), username);
         await expect(row).toBeVisible();

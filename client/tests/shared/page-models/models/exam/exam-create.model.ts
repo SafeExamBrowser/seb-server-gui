@@ -7,7 +7,33 @@ import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
 const ROUTE = "/exam/create";
 const ROUTE_WITH_URL = "/exam/create/withURL";
 const URL_FIELDS = en.createExam.steps.withURL.fields;
-const QUIZ_TABLE = "create-exam-quiz-table";
+const QUIZ_TABLE_BASE = "create-exam-quiz";
+const QUIZ_TABLE = `${QUIZ_TABLE_BASE}-table`;
+const QUIZ_SEARCH = `${QUIZ_TABLE_BASE}-search`;
+const CLIENT_GROUP_LIST = "create-exam-client-groups";
+
+// What both wizards ask after the exam itself: names as the steps list them, supervisors by username.
+type ExamSetup = {
+    examTemplate: string;
+    // the step only shows for a template with client groups, and preselects all of them; pass the
+    // ones to deselect ([] keeps all)
+    deselectedClientGroups?: string[];
+    // added to the supervisors the template preselects
+    supervisors?: string[];
+    quitPassword?: string;
+};
+
+export type ExamFromQuiz = ExamSetup & {
+    assessmentTool: string;
+    quiz: string;
+};
+
+// start and end keep their defaults (now and now + 1 hour), set the browser clock to choose them
+export type ExamWithURL = ExamSetup & {
+    name: string;
+    description: string;
+    url: string;
+};
 
 // "Prepare exam": the wizard that imports an exam from an assessment tool
 export class ExamCreateModel {
@@ -46,13 +72,63 @@ export class ExamCreateModel {
         await this.stepperSaveButton.click();
     }
 
+    // walks the import from the assessment tool step to the summary
+    async fillExamFromQuiz(exam: ExamFromQuiz) {
+        await this.expectStepVisible(en.createExam.steps.assessmentTool.title);
+        await this.selectAssessmentTool(exam.assessmentTool);
+        await this.goToNextStep();
+
+        await this.expectStepVisible(en.createExam.steps.quiz.title);
+        await this.searchQuiz(exam.quiz);
+        await this.selectQuiz(exam.quiz);
+        await this.goToNextStep();
+
+        await this.fillExamSetup(exam);
+    }
+
+    // walks the exam with URL from its first step to the summary
+    async fillExamWithURLWizard(exam: ExamWithURL) {
+        await this.expectStepVisible(en.createExam.steps.withURL.title);
+        await this.fillExamWithURL(exam);
+        await this.goToNextStep();
+
+        await this.fillExamSetup(exam);
+    }
+
+    private async fillExamSetup(setup: ExamSetup) {
+        await this.expectStepVisible(en.createExam.steps.examTemplate.title);
+        await this.selectExamTemplate(setup.examTemplate);
+        await this.goToNextStep();
+
+        if (setup.deselectedClientGroups) {
+            await this.expectStepVisible(
+                en.createExam.steps.clientGroups.title,
+            );
+            for (const group of setup.deselectedClientGroups) {
+                await this.toggleClientGroup(group);
+            }
+            await this.goToNextStep();
+        }
+
+        await this.expectStepVisible(en.createExam.steps.supervisors.title);
+        for (const username of setup.supervisors ?? []) {
+            await this.selectSupervisor(username);
+        }
+        await this.goToNextStep();
+
+        await this.expectStepVisible(en.createExam.steps.quitPassword.title);
+        if (setup.quitPassword) {
+            await this.setQuitPassword(setup.quitPassword);
+        }
+        await this.goToNextStep();
+
+        await this.expectStepVisible(en.createExam.steps.summary.title);
+    }
+
     //-----------exam with url-------------
-    // start and end keep their defaults (now and now + 1 hour), set the browser clock to choose them
-    async fillExamWithURL(exam: {
-        name: string;
-        description: string;
-        url: string;
-    }) {
+    async fillExamWithURL(
+        exam: Pick<ExamWithURL, "name" | "description" | "url">,
+    ) {
         await this.page.getByLabel(URL_FIELDS.examName.label).fill(exam.name);
         await this.page
             .getByLabel(URL_FIELDS.examDescription.label)
@@ -90,12 +166,36 @@ export class ExamCreateModel {
         await this.quizRow(name).click();
     }
 
+    // The quiz table is paged, so a spec searches for the quiz it imports. The step starts a new
+    // lookup when it opens, and a search sent while that one runs can come back empty, so this waits
+    // for the first quizzes.
+    async searchQuiz(name: string) {
+        await expect(
+            this.page
+                .locator(`[data-testid^="${QUIZ_TABLE_BASE}-row-"]`)
+                .first(),
+        ).toBeVisible();
+        const search = this.page.getByTestId(QUIZ_SEARCH).getByRole("textbox");
+        await search.fill(name);
+        await search.press("Enter");
+    }
+
     //-----------exam template-------------
     async selectExamTemplate(name: string) {
         await this.page
             .getByRole("listitem")
             .filter({ hasText: name })
             .first()
+            .click();
+    }
+
+    //-----------client groups-------------
+    // the step preselects every client group of the exam template; a click deselects or selects one
+    async toggleClientGroup(name: string) {
+        await this.page
+            .getByTestId(CLIENT_GROUP_LIST)
+            .getByRole("listitem")
+            .filter({ hasText: name })
             .click();
     }
 

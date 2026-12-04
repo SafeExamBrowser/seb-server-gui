@@ -22,6 +22,7 @@
             />
             <v-list
                 class="bg-transparent pa-0 d-flex flex-column ga-2"
+                data-testid="create-exam-client-groups"
                 select-strategy="classic"
             >
                 <v-list-item

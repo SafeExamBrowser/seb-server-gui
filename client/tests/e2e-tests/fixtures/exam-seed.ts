@@ -37,6 +37,18 @@ export const DETAIL_EXAM = {
     excludeFromDeletion: { id: 9607, name: "e2e-exam-detail-exclude" },
 } as const;
 
+// The assessment tool and the exam template seeded by seb-server's V307_1__e2e_exam_create.sql
+// (institution 11) for the exam create specs. The template is MANAGED, its supporter is testmain, and
+// the wizard preselects both of its client groups.
+export const CREATE_EXAM = {
+    assessmentTool: "e2e-exam-create-assessment-tool",
+    template: "e2e-exam-create-template",
+    examType: "MANAGED",
+    supervisor: { username: "testmain", fullName: "Main Test" },
+    osGroup: "e2e-exam-create-group-os",
+    ipGroup: "e2e-exam-create-group-ip",
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

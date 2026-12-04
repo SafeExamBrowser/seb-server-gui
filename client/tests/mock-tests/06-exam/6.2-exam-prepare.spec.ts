@@ -1,3 +1,4 @@
+import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import {
@@ -5,6 +6,7 @@ import {
     formatDateTimeUTC,
     splitSupervisorName,
 } from "../../utils/helpers";
+import { waitForRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import {
     CREATED_EXAM_ID,
@@ -12,6 +14,9 @@ import {
     LMS_QUIZZES,
     LMS_SETUPS,
     SUPERVISORS,
+    UPCOMING_EXAM,
+    VDI_TEMPLATE_IP_GROUP,
+    VDI_TEMPLATE_OS_GROUP,
 } from "../mocks/mock-data";
 
 const IMPORT_EXAM_URL = /\/api\/exam(?:$|\?)/;
@@ -162,4 +167,79 @@ test.describe("06 Exam - Prepare exam", () => {
             });
         });
     }
+
+    test("C sends the template's client groups that stay selected", async ({
+        examCreate,
+    }) => {
+        const examTemplate = EXAM_TEMPLATES[2];
+        await examCreate.goto();
+        await examCreate.fillExamFromQuiz({
+            assessmentTool: LMS_SETUPS[0].name,
+            quiz: LMS_QUIZZES[0].quiz_name,
+            examTemplate: examTemplate.name,
+            deselectedClientGroups: [VDI_TEMPLATE_IP_GROUP.name],
+            supervisors: [splitSupervisorName(SUPERVISORS[3].name).username],
+        });
+
+        const importRequest = waitForRequest(
+            examCreate.page,
+            "POST",
+            IMPORT_EXAM_URL,
+        );
+        await examCreate.importExam();
+
+        const body = new URLSearchParams(
+            (await importRequest).postData() ?? "",
+        );
+        expect(body.get("clientGroupIds")).toBe(
+            String(VDI_TEMPLATE_OS_GROUP.id),
+        );
+        expect(body.get("type")).toBe(examTemplate.examType);
+    });
+
+    // The backend answers 206 when it created the exam but part of its setup from the template
+    // failed; the first message holds the new exam's id.
+    test("D opens the new exam when part of its setup failed", async ({
+        examCreate,
+        exam,
+    }) => {
+        await examCreate.page.route(IMPORT_EXAM_URL, (route) => {
+            if (route.request().method() !== "POST") {
+                return route.fallback();
+            }
+            return route.fulfill({
+                status: 206,
+                json: [
+                    {
+                        messageCode: ErrorCode.EXAM_IMPORT_ERROR_AUTO_SETUP,
+                        systemMessage:
+                            "Exam successfully created but some initialization did go wrong",
+                        details: String(UPCOMING_EXAM.id),
+                        attributes: [`modelId=${UPCOMING_EXAM.id}`],
+                    },
+                    {
+                        messageCode: ErrorCode.EXAM_IMPORT_ERROR_AUTO_CONFIG,
+                        systemMessage:
+                            "Failed to create the exam configuration",
+                        details: "mock",
+                        attributes: [],
+                    },
+                ],
+            });
+        });
+
+        await examCreate.goto();
+        await examCreate.fillExamFromQuiz({
+            assessmentTool: LMS_SETUPS[0].name,
+            quiz: LMS_QUIZZES[0].quiz_name,
+            examTemplate: EXAM_TEMPLATES[0].name,
+            supervisors: [splitSupervisorName(SUPERVISORS[3].name).username],
+        });
+        await examCreate.importExam();
+
+        await expect(exam.page).toHaveURL(
+            new RegExp(`/exam/${UPCOMING_EXAM.id}$`),
+        );
+        await exam.expectExamTitleVisible(UPCOMING_EXAM.quizName);
+    });
 });
