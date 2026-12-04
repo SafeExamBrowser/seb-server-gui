@@ -588,13 +588,13 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- configuration nodes (SEB Settings box on the exam-template detail page)
     await page.route(
-        /\/api\/configuration-node\/\d+(?:$|\?)/,
+        /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/,
         getOnly((route, url) => {
             const id = url.pathname.split("/").pop();
             if (id === String(CREATED_CONFIGURATION_TEMPLATE.id)) {
                 return json(route, CREATED_CONFIGURATION_TEMPLATE);
             }
-            if (id !== EXAM_TEMPLATE_1_CONFIGURATION_NODE.id) {
+            if (id !== String(EXAM_TEMPLATE_1_CONFIGURATION_NODE.id)) {
                 return json(route, {}, 404);
             }
             return json(route, EXAM_TEMPLATE_1_CONFIGURATION_NODE);

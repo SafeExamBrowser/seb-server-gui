@@ -2584,6 +2584,7 @@ export const setQuitPassword = <ThrowOnError extends boolean = true>(options: Op
 });
 
 export const importExamConfigOnExistingConfig = <ThrowOnError extends boolean = true>(options: Options<ImportExamConfigOnExistingConfigData, ThrowOnError>): RequestResult<ImportExamConfigOnExistingConfigResponses, ImportExamConfigOnExistingConfigErrors, ThrowOnError> => (options.client ?? client).post<ImportExamConfigOnExistingConfigResponses, ImportExamConfigOnExistingConfigErrors, ThrowOnError>({
+    bodySerializer: null,
     responseType: 'json',
     security: [{
             key: 'oauth',
@@ -2591,7 +2592,11 @@ export const importExamConfigOnExistingConfig = <ThrowOnError extends boolean = 
             type: 'http'
         }],
     url: '/admin-api/v1/configuration-node/{modelId}/import',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/octet-stream',
+        ...options.headers
+    }
 });
 
 /**
@@ -4868,6 +4873,7 @@ export const getFollowup = <ThrowOnError extends boolean = true>(options: Option
 });
 
 export const downloadPlainXmlConfig = <ThrowOnError extends boolean = true>(options: Options<DownloadPlainXmlConfigData, ThrowOnError>): RequestResult<DownloadPlainXmlConfigResponses, DownloadPlainXmlConfigErrors, ThrowOnError> => (options.client ?? client).get<DownloadPlainXmlConfigResponses, DownloadPlainXmlConfigErrors, ThrowOnError>({
+    responseType: 'blob',
     security: [{
             key: 'oauth',
             scheme: 'bearer',

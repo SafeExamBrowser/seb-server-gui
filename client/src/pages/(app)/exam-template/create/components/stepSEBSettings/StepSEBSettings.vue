@@ -7,7 +7,8 @@
         <v-container class="ma-0 pa-0" :max-width="thresholds.xxl">
             <LoadingFallbackComponent :loading="loading" :errors="errors">
                 <SEBSettings
-                    v-model="temporaryConfigTemplateKey"
+                    v-if="configurationTemplateId !== undefined"
+                    :configuration-template-id="configurationTemplateId"
                     data-testid="exam-template-step2"
                 />
             </LoadingFallbackComponent>
@@ -26,7 +27,7 @@ import StepItem from "@/components/widgets/stepItem/StepItem.vue";
 import SEBSettings from "./components/SEBSettings.vue";
 import { useSEBSettings } from "./composables/useSEBSettings.ts";
 
-const { temporaryConfigTemplateKey, loading, errors } = useSEBSettings();
+const { configurationTemplateId, loading, errors } = useSEBSettings();
 
 const { thresholds: thresholdsRef } = useDisplay();
 const thresholds = computed(() => thresholdsRef.value);

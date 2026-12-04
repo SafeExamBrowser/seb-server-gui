@@ -25,7 +25,7 @@ import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ConfigurationNodeInfo } from "@/models/seb-server/configurationNode.ts";
+import type { ConfigurationNode } from "@/models/configurationNode.ts";
 import { SEBKeys } from "@/models/seb-server/sebKeys.ts";
 import { useSaveSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useSaveSEBKeys.ts";
 
@@ -40,7 +40,7 @@ const props = defineProps<{
 
     items: Ref<KeyValueItem[] | undefined>;
     sebKeys: Ref<SEBKeys | undefined>;
-    configNode: Ref<ConfigurationNodeInfo | undefined>;
+    configNode: Ref<ConfigurationNode | undefined>;
 }>();
 
 const saveSEBKeys = useSaveSEBKeys(props.sebKeys);

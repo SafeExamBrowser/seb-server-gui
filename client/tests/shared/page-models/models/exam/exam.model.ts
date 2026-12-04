@@ -51,6 +51,16 @@ export class ExamModel extends DetailPageModel {
     }
 
     //------------side panel-------------
+    // the SEB settings and the SEB keys box both show who last changed the exam configuration
+    async expectLastModified(boxTitle: string, value: string) {
+        await expect(
+            this.basicSettingValue(
+                en.examDetail.boxes.lastModifiedBy,
+                this.box(boxTitle),
+            ),
+        ).toHaveText(value);
+    }
+
     async expectSidePanelStatus(statusLabel: string) {
         await expect(
             this.page.getByTestId("exam-side-panel-status"),

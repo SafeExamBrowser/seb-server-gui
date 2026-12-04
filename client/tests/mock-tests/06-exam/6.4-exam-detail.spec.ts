@@ -23,6 +23,21 @@ import {
 
 const ACTIONS = en.examDetail.sidePanel.actions;
 
+const EXAM_CONFIG_MAPPING_URL =
+    /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
+const CONFIGURATION_NODE_URL =
+    /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
+
+// the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
+const EXAM_CONFIGURATION_NODE = {
+    id: 9501,
+    institutionId: MONITORED_EXAM.institutionId,
+    name: "e2e-monitoring-exam-configuration",
+    type: "EXAM_CONFIG",
+    lastUpdateTime: "2026-11-20T14:05:00.000Z",
+    lastUpdateUserName: "msmith (Smith Maria)",
+};
+
 const activeConfigurations = CLIENT_CONFIGURATIONS.filter((c) => c.active);
 
 const isRequest = (method: string, path: RegExp) => (request: Request) =>
@@ -497,5 +512,45 @@ test.describe("06 Exam - Detail", () => {
                 exam.sidePanelAction(ACTIONS.deleteExam),
             ).toBeDisabled();
         });
+    });
+
+    test("N the SEB settings and SEB keys boxes show who last changed the exam configuration", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        await page.route(EXAM_CONFIG_MAPPING_URL, (route) =>
+            route.fulfill({
+                json: {
+                    id: 1,
+                    institutionId: MONITORED_EXAM.institutionId,
+                    examId: MONITORED_EXAM.id,
+                    configurationNodeId: EXAM_CONFIGURATION_NODE.id,
+                },
+            }),
+        );
+        await page.route(CONFIGURATION_NODE_URL, (route) =>
+            route.fulfill({ json: EXAM_CONFIGURATION_NODE }),
+        );
+
+        const lookup = page.waitForRequest(
+            isRequest(
+                "GET",
+                new RegExp(
+                    `/configuration-node/${EXAM_CONFIGURATION_NODE.id}$`,
+                ),
+            ),
+        );
+        await exam.goto(MONITORED_EXAM.id);
+        await lookup;
+
+        const lastModified = `${EXAM_CONFIGURATION_NODE.lastUpdateUserName} - ${formatDateTimeUTC(EXAM_CONFIGURATION_NODE.lastUpdateTime)}`;
+        await exam.expectLastModified(
+            en.examDetail.boxes.sebSettings.title,
+            lastModified,
+        );
+        await exam.expectLastModified(
+            en.examDetail.boxes.sebKeys.title,
+            lastModified,
+        );
     });
 });

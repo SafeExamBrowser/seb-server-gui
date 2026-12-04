@@ -1,4 +1,4 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
@@ -6,9 +6,10 @@ import { BasicPageModel } from "./basic-page.model.ts";
 
 // Detail pages (exam, exam template, ...) show their data in boxes with key-value lists and tables.
 export class DetailPageModel extends BasicPageModel {
-    // A key-value row is `<div><b>label</b><span>value</span></div>`.
-    basicSettingValue(label: string) {
-        return this.page
+    // A key-value row is `<div><b>label</b><span>value</span></div>`. Pass a scope (e.g. a box)
+    // when several boxes show the same label.
+    basicSettingValue(label: string, scope: Page | Locator = this.page) {
+        return scope
             .locator("b", { hasText: new RegExp(`^\\s*${label}\\s*$`) })
             .locator("xpath=following-sibling::span");
     }

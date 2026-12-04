@@ -1,14 +1,14 @@
 import { computed, type Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
+import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQuery.ts";
 import i18n from "@/i18n";
 import { ConfigurationExamMapping } from "@/models/seb-server/configurationNode";
 import { Exam } from "@/models/seb-server/exam.ts";
 import { GUIAction } from "@/services/ability.ts";
-import { getConfigurationNode } from "@/services/seb-server/configurationNodeService.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
-import { useSebSettingsConfigNode } from "./api/useSebSettingsConfigNode.ts";
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
 export const useSebSettings = (
@@ -30,11 +30,18 @@ export const useSebSettings = (
         () => fullAccess.disabled.value && restrictedAccess.disabled.value,
     );
 
+    // The exam config mapping carries no timestamps itself, but it points to the configuration node
+    // that holds the "last modified" information. Keyed by the node id, so reassigning the mapping
+    // after saving the encryption password doesn't fetch again.
     const {
         data: configNode,
-        loading: lastModifiedLoading,
-        error,
-    } = useSebSettingsConfigNode(configMapping);
+        isLoading: lastModifiedLoading,
+        error: configNodeError,
+        refetch: refetchConfigNode,
+    } = useConfigurationNodeQuery(
+        computed(() => configMapping.value?.configurationNodeId),
+    );
+    const error = computed(() => toAppErrorOrUndefined(configNodeError.value));
 
     const lastModifiedItems = computed<KeyValueItem[]>(() => {
         const node = configNode.value;
@@ -50,7 +57,7 @@ export const useSebSettings = (
                 label: i18n.global.t("examDetail.boxes.lastModifiedBy"),
                 value: {
                     type: "string",
-                    value: `${node.lastUpdateUserName} - ${formatIsoToReadableDateTime(node.lastUpdateTime)}`,
+                    value: `${node.lastUpdateUserName} - ${formatDateToReadableDateTime(node.lastUpdateTime)}`,
                 },
             },
         ];
@@ -58,9 +65,7 @@ export const useSebSettings = (
 
     const reloadConfigNode = async () => {
         if (configMapping.value) {
-            configNode.value = await getConfigurationNode(
-                String(configMapping.value.configurationNodeId),
-            );
+            await refetchConfigNode();
         }
     };
 

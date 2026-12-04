@@ -17,6 +17,7 @@
                     :get-form-fields="getFormFields"
                     :get-item="getEmptyItem"
                     :on-submit="handleImportSEBSettings"
+                    data-test-id="exam-template-seb-settings-import"
                 />
                 <BoxActionButton
                     icon="mdi-download"
@@ -59,11 +60,12 @@ import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SebSettingsDialog from "@/components/widgets/sebSettings/SebSettingsDialog.vue";
 import { SEBSettingsContext } from "@/components/widgets/sebSettings/types.ts";
-import { useDownloadSEBSettings } from "@/pages/(app)/exam-template/[id]/components/BoxSEBSettings/api/useDownloadSEBSettings";
-import { useConfigurationTemplate } from "@/pages/(app)/exam-template/[id]/composables/api/useConfigurationTemplate.ts";
+import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQuery.ts";
+import { useExportSEBSettingsMutation } from "@/pages/(app)/exam-template/api/useExportSEBSettingsMutation.ts";
 import { useSEBSettingsImportForm } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/composables/useSEBSettingsImportForm";
-import { getConfigurationTemplate } from "@/services/seb-server/configurationNodeService";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import { notify } from "@/services/notifications/notify.ts";
+import { downloadBlob } from "@/utils/downloadUtils.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
 const { t } = useI18n();
 
@@ -72,8 +74,11 @@ const { examTemplateName, configTemplateId } = defineProps<{
     configTemplateId: number;
 }>();
 
-const { data: configTemplate, loading } =
-    useConfigurationTemplate(configTemplateId);
+const {
+    data: configTemplate,
+    isLoading: loading,
+    refetch: refetchConfigTemplate,
+} = useConfigurationNodeQuery(computed(() => configTemplateId));
 
 // ---- Init SEB Settings
 
@@ -90,7 +95,7 @@ const seb_settings_context: ComputedRef<SEBSettingsContext> = computed(() => {
 
     return {
         isExam: false,
-        containerId: configTemplate.value.id,
+        containerId: String(configTemplate.value.id),
         readonly: false,
         ignoreSEBService: ref<boolean>(false),
     };
@@ -101,7 +106,7 @@ const info = computed<KeyValueItem[]>(() => {
         const value =
             configTemplate.value.lastUpdateUserName +
             " - " +
-            formatIsoToReadableDateTime(configTemplate.value.lastUpdateTime);
+            formatDateToReadableDateTime(configTemplate.value.lastUpdateTime);
         return [
             {
                 key: "lastModified",
@@ -122,17 +127,20 @@ function editSEBSettings() {
 }
 
 async function sebSettingsSaved() {
-    configTemplate.value = await getConfigurationTemplate(
-        String(configTemplateId),
-    );
+    await refetchConfigTemplate();
 }
 
 // ---- Download SEB Settings
 
-const { downloadSEBLogs } = useDownloadSEBSettings();
+const { mutateAsync: exportSEBSettings } = useExportSEBSettingsMutation();
 
-const handleButtonDownloadClick = () => {
-    downloadSEBLogs(configTemplateId, examTemplateName);
+const handleButtonDownloadClick = async () => {
+    try {
+        const settings = await exportSEBSettings(configTemplateId);
+        downloadBlob(settings, `SEBSettings_${examTemplateName}.seb`);
+    } catch (error) {
+        notify.serverError(error);
+    }
 };
 
 // ---- Import SEB Settings
@@ -143,7 +151,7 @@ async function onConfigImported() {
 }
 
 const { getEmptyItem, getFormFields, handleImportSEBSettings } =
-    useSEBSettingsImportForm(String(configTemplateId), {
+    useSEBSettingsImportForm(configTemplateId, {
         onSuccess: onConfigImported,
     });
 </script>

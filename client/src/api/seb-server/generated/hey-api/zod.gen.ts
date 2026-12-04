@@ -3349,7 +3349,10 @@ export const zSetQuitPasswordPath = z.object({
  */
 export const zSetQuitPasswordResponse = zConfigurationNode;
 
+export const zImportExamConfigOnExistingConfigBody = z.string();
+
 export const zImportExamConfigOnExistingConfigHeaders = z.object({
+    importFile: z.string().optional(),
     importFilePassword: z.string().optional(),
     quitPassword: z.string().optional()
 });
@@ -5125,6 +5128,11 @@ export const zDownloadPlainXmlConfigPath = z.object({
 export const zDownloadPlainXmlConfigQuery = z.object({
     institutionId: z.int().optional()
 });
+
+/**
+ * The SEB settings of the configuration as a plain XML SEB settings file.
+ */
+export const zDownloadPlainXmlConfigResponse = z.string();
 
 export const zGetConfigurationNodeDependenciesPath = z.object({
     modelId: z.string()
