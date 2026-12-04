@@ -1,12 +1,13 @@
 import { computed, Ref } from "vue";
-import { useRules } from "vuetify";
 
-import { EntityName } from "@/api/seb-server/generated/hey-api";
 import {
     FormField,
     TimeRange,
 } from "@/components/widgets/formBuilder/types.ts";
+import { useValidationRules } from "@/composables/useValidationRules.ts";
+import { useZodFormRules } from "@/composables/useZodFormRules.ts";
 import i18n from "@/i18n";
+import { type ExamName, examSchema } from "@/models/exam.ts";
 import {
     ExamTypeEnum,
     SELECTABLE_EXAM_TYPES,
@@ -15,7 +16,7 @@ import { isURL } from "@/utils/generalUtils";
 
 export const useExamBasicSettingsFields = (
     examWithURL: boolean,
-    consecutiveExamNames: Ref<EntityName[] | undefined>,
+    consecutiveExamNames: Ref<ExamName[] | undefined>,
     models: {
         quizName: Ref<string | undefined>;
         description: Ref<string | undefined>;
@@ -29,6 +30,9 @@ export const useExamBasicSettingsFields = (
     },
     screenProctoringDisabled: Ref<boolean>,
 ) => {
+    const rules = useValidationRules();
+    const { fieldRules } = useZodFormRules();
+
     const formFields = computed<FormField[]>(() => {
         const fields: FormField[] = [];
         if (!consecutiveExamNames.value) {
@@ -42,7 +46,10 @@ export const useExamBasicSettingsFields = (
                 model: models.quizName,
                 label: i18n.global.t("examDetail.info.name"),
                 required: true,
-                rules: [useRules().minLength(3), useRules().maxLength(255)],
+                rules: [
+                    rules.minLength(3),
+                    ...fieldRules(examSchema.shape.quizName),
+                ],
             });
             fields.push({
                 type: "textarea" as const,
@@ -50,7 +57,7 @@ export const useExamBasicSettingsFields = (
                 model: models.description,
                 label: i18n.global.t("examDetail.info.description"),
                 required: false,
-                rules: [useRules().maxLength(4000)],
+                rules: fieldRules(examSchema.shape.quiz_description),
             });
             fields.push({
                 type: "time-range" as const,

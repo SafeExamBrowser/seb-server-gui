@@ -298,7 +298,7 @@ const isSPGroupAvailable: ComputedRef<boolean> = computed(() => {
 const isScreenProctoringAvailable: ComputedRef<boolean> = computed(() => {
     return (
         monitoringStore.selectedExam?.additionalAttributes
-            .enableScreenProctoring === "true"
+            ?.enableScreenProctoring === "true"
     );
 });
 
@@ -336,7 +336,7 @@ const hasUserGalleryAccess = (): boolean => {
         return true;
     }
     return (
-        monitoringStore.selectedExam.supporter.indexOf(
+        (monitoringStore.selectedExam.supporter ?? []).indexOf(
             currentUser.value.uuid,
         ) >= 0
     );

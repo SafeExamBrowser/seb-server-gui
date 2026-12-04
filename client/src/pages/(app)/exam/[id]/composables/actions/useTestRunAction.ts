@@ -1,30 +1,20 @@
-import type { Ref } from "vue";
+import { useToggleTestRunMutation } from "@/pages/(app)/exam/api/useToggleTestRunMutation.ts";
+import { notify } from "@/services/notifications/notify.ts";
 
-import { useMutation } from "@/composables/useMutation.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
-
-export const useTestRunAction = (
-    exam: Ref<Exam | undefined>,
-    examId?: number,
-) => {
+export const useTestRunAction = (examId?: number) => {
     // Calling the test-run endpoint again while the test run is active, disables it
-    const testRunMutation = useMutation((id: number) =>
-        monitoringService.applyTestRun(String(id)),
-    );
+    const { mutateAsync: toggleTestRun } = useToggleTestRunMutation();
 
     const handleTestRunToggle = async () => {
         if (examId === undefined) {
             return;
         }
 
-        const updatedExam = await testRunMutation.mutateData(examId);
-
-        if (!updatedExam) {
-            return;
+        try {
+            await toggleTestRun(examId);
+        } catch (error) {
+            notify.serverError(error);
         }
-
-        exam.value = updatedExam;
     };
 
     return { handleTestRunToggle };

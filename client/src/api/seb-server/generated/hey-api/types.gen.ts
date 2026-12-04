@@ -424,12 +424,8 @@ export type ExamConfigurationMap = {
     examStatus?: 'UP_COMING' | 'TEST_RUN' | 'RUNNING' | 'FINISHED' | 'ARCHIVED';
     configurationNodeId: number;
     clientGroupId?: number;
-    encryptSecret?: {
-        empty?: boolean;
-    };
-    confirm_encrypt_secret?: {
-        empty?: boolean;
-    };
+    encryptSecret?: string;
+    confirm_encrypt_secret?: string;
     name?: string;
     description?: string;
     status?: 'CONSTRUCTION' | 'READY_TO_USE' | 'IN_USE' | 'ARCHIVED';
@@ -1338,12 +1334,12 @@ export type ClientMonitoringDataView = {
     grantChecked?: boolean;
     grantDenied?: boolean;
     sebversionDenied?: boolean;
+    nf?: number;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
     lat?: number;
     iv?: {
         [key: string]: string;
     };
-    nf?: number;
     id?: number;
 };
 
@@ -10327,7 +10323,7 @@ export type ImportCertificateResponses = {
 
 export type ImportCertificateResponse = ImportCertificateResponses[keyof ImportCertificateResponses];
 
-export type ArchiveData = {
+export type ArchiveExamData = {
     body?: never;
     path: {
         modelId: number;
@@ -10338,7 +10334,7 @@ export type ArchiveData = {
     url: '/admin-api/v1/exam/{modelId}/archive';
 };
 
-export type ArchiveErrors = {
+export type ArchiveExamErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -10365,16 +10361,16 @@ export type ArchiveErrors = {
     500: Array<ApiMessage>;
 };
 
-export type ArchiveError = ArchiveErrors[keyof ArchiveErrors];
+export type ArchiveExamError = ArchiveExamErrors[keyof ArchiveExamErrors];
 
-export type ArchiveResponses = {
+export type ArchiveExamResponses = {
     /**
      * OK
      */
     200: Exam;
 };
 
-export type ArchiveResponse = ArchiveResponses[keyof ArchiveResponses];
+export type ArchiveExamResponse = ArchiveExamResponses[keyof ArchiveExamResponses];
 
 export type ResetTemplateAttributeValuesData = {
     body?: number;

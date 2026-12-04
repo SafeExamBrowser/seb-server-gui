@@ -157,7 +157,7 @@ const spApplicationsRoute = typedTo({ name: "/(app)/applications-search/" });
 const isScreenProctoringAvailable = computed(
     () =>
         monitoringStore.selectedExam?.additionalAttributes
-            .enableScreenProctoring === "true",
+            ?.enableScreenProctoring === "true",
 );
 
 const statusLabel = computed(() =>
@@ -179,14 +179,14 @@ const statusColor = computed(() =>
 );
 
 const startDate = computed(() =>
-    timeUtils.formatIsoToReadableDateTime(
+    timeUtils.formatDateToReadableDateTime(
         monitoringStore.selectedExam?.quizStartTime,
     ),
 );
 
 const endDate = computed(() =>
     monitoringStore.selectedExam?.quizEndTime
-        ? timeUtils.formatIsoToReadableDateTime(
+        ? timeUtils.formatDateToReadableDateTime(
               monitoringStore.selectedExam.quizEndTime,
           )
         : "-",

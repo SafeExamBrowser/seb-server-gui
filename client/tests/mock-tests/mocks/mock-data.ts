@@ -714,6 +714,17 @@ export function userAccountRows(browser: string) {
     ];
 }
 
+// The exam configuration the mock backend maps every exam to (the real backend creates one per
+// exam). The SEB settings and SEB keys boxes of the exam detail page read it.
+export const DEFAULT_EXAM_CONFIGURATION_NODE = {
+    id: 9361,
+    institutionId: 11,
+    name: "e2e-exam-configuration",
+    type: "EXAM_CONFIG",
+    lastUpdateTime: "2026-11-18T09:30:00.000Z",
+    lastUpdateUserName: "jdoe (Doe John)",
+};
+
 // e2e-authored fixture rows for the 06-exam/07-monitoring/08-analyze/09-archive
 // specs (no upstream Flyway seed to mirror here: exam/monitoring/analyze/
 // archive have no dedicated *ListConfig.ts and instead hit `/exam` and
@@ -722,6 +733,7 @@ export function userAccountRows(browser: string) {
 export const UPCOMING_EXAM = {
     id: 9201,
     institutionId: 11,
+    externalId: "e2e-getall-quiz-01",
     quizName: "e2e-getall-exam-01",
     quizStartTime: "2026-01-10T08:00:00.000Z",
     quizEndTime: "2026-01-10T10:00:00.000Z",
@@ -739,6 +751,7 @@ export const UPCOMING_EXAM = {
 export const URL_EXAM = {
     id: 9202,
     institutionId: 11,
+    externalId: "e2e-getall-quiz-02",
     quizName: "e2e-getall-exam-02",
     quizStartTime: "2026-01-11T08:00:00.000Z",
     quizEndTime: "2026-01-11T10:00:00.000Z",
@@ -758,6 +771,7 @@ export const EXAMS = [
     {
         id: 9203,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-03",
         quizName: "e2e-getall-exam-03",
         quizStartTime: "2026-01-12T08:00:00.000Z",
         quizEndTime: "2026-01-12T10:00:00.000Z",
@@ -768,6 +782,7 @@ export const EXAMS = [
     {
         id: 9204,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-04",
         quizName: "e2e-getall-exam-04",
         quizStartTime: "2026-01-13T08:00:00.000Z",
         quizEndTime: "2026-01-13T10:00:00.000Z",
@@ -779,6 +794,7 @@ export const EXAMS = [
     {
         id: 9205,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-05",
         quizName: "e2e-getall-exam-05",
         quizStartTime: "2026-01-14T08:00:00.000Z",
         quizEndTime: "2026-01-14T10:00:00.000Z",
@@ -789,6 +805,7 @@ export const EXAMS = [
     {
         id: 9206,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-06",
         quizName: "e2e-getall-exam-06",
         quizStartTime: "2026-01-15T08:00:00.000Z",
         quizEndTime: "2026-01-15T10:00:00.000Z",

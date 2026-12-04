@@ -39,7 +39,7 @@ import { computed } from "vue";
 import { VChip } from "vuetify/components";
 
 import { useExamTemplateNames } from "@/composables/useExamTemplateNames.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 

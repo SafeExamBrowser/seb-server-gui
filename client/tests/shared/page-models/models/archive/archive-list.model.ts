@@ -83,4 +83,11 @@ export class ArchiveListModel extends TableListPageModel {
     async expectArchiveDialogHidden() {
         await expect(this.archiveDialogTitle()).toBeHidden();
     }
+
+    async archive(id: string | number) {
+        await this.archiveButton(id).click();
+        await this.expectArchiveDialogVisible();
+        await this.archiveDialogConfirmButton().click();
+        await this.expectArchiveDialogHidden();
+    }
 }

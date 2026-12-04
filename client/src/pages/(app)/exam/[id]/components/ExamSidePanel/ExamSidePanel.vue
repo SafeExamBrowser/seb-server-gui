@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import { VDivider } from "vuetify/components";
 
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 
 import DeleteExamAction from "./components/DeleteExamAction.vue";
 import DownloadConnectionAction from "./components/DownloadConnectionAction/DownloadConnectionAction.vue";

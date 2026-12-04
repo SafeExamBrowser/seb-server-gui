@@ -65,22 +65,6 @@ export type Exam = {
     excludeFromDeletion: boolean;
 };
 
-export type BasicSettings = Pick<
-    Exam,
-    | "quizName"
-    | "quiz_description"
-    | "quiz_start_url"
-    | "quizStartTime"
-    | "quizEndTime"
-    | "type"
-    | "status"
-    | "followupId"
-    | "quitPassword"
-> & {
-    encryptPassword?: string;
-    screenProctoringEnabled: boolean;
-};
-
 export type Exams = {
     number_of_pages: number;
     page_number: number;

@@ -16,6 +16,27 @@ export const SEEDED_EXAM = {
     upComingSameDay: 9511,
 } as const;
 
+// The exams seeded by seb-server's V306_1__e2e_exam_detail.sql (institution 11), one per exam detail
+// flow, so no two specs change the same exam. Their names don't contain EXAM_SEED_SEARCH_TOKEN.
+export const DETAIL_EXAM = {
+    read: {
+        id: 9601,
+        name: "e2e-exam-detail-read",
+        startUrl: "https://lms.example.org/e2e-exam-detail-read",
+        start: "July 1, 2099 • 12:00",
+        end: "July 1, 2099 • 14:00",
+    },
+    // an exam with URL (no assessment tool), so name and URL are editable
+    edit: { id: 9602, name: "e2e-exam-detail-edit" },
+    encryptPassword: { id: 9603, name: "e2e-exam-detail-encrypt" },
+    testRun: { id: 9604, name: "e2e-exam-detail-test-run" },
+    delete: { id: 9605, name: "e2e-exam-detail-delete" },
+    // finished
+    archive: { id: 9606, name: "e2e-exam-detail-archive" },
+    // archived, not excluded from deletion yet
+    excludeFromDeletion: { id: 9607, name: "e2e-exam-detail-exclude" },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

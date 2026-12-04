@@ -33,7 +33,8 @@
                             :screen-proctoring-edit-disabled="
                                 basicSettingsScreenProctoringEditDisabled
                             "
-                            @change="handleBasicSettingsChange"
+                            :save="saveBasicSettings"
+                            :save-error="basicSettingsSaveError"
                         />
                     </template>
 
@@ -139,7 +140,8 @@ const {
     editHidden: basicSettingsEditHidden,
     editDisabled: basicSettingsEditDisabled,
     screenProctoringEditDisabled: basicSettingsScreenProctoringEditDisabled,
-    handleChange: handleBasicSettingsChange,
+    save: saveBasicSettings,
+    saveError: basicSettingsSaveError,
 } = basicSettings;
 
 const {

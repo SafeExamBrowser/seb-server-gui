@@ -5,8 +5,8 @@ import { useFetch } from "@/composables/useFetch.ts";
 import { useMutation } from "@/composables/useMutation.ts";
 import i18n from "@/i18n";
 import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
+import type { Exam } from "@/models/exam.ts";
 import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
 import {
     parseExamClientGroup,
     toExamClientGroup,
@@ -20,7 +20,7 @@ import { getScreenProctoringForExam } from "@/utils/clientGroup.ts";
 
 export const useClientGroupsBox = (
     examId: number,
-    exam: Ref<Exam | undefined>,
+    exam: Readonly<Ref<Exam | undefined>>,
     refetchExam: () => Promise<void>,
 ) => {
     const groupsFetch = useFetch(

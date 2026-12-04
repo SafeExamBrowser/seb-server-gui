@@ -61,7 +61,7 @@ const monitoringStore = useMonitoringStore();
 const screenProctoringEnabled = computed(() => {
     return (
         monitoringStore.selectedExam?.additionalAttributes
-            .enableScreenProctoring === "true"
+            ?.enableScreenProctoring === "true"
     );
 });
 const currentView = ref<"proctoring" | "logs">(

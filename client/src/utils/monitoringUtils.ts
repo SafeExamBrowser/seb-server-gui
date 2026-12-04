@@ -1,6 +1,6 @@
+import type { Exam } from "@/models/exam.ts";
 import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { NotificationEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";

@@ -2,10 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { LocationQueryRaw } from "vue-router";
 
+import type { Exam } from "@/models/exam.ts";
 import { AppSignatureKeysWithGrantValues } from "@/models/seb-server/appSignatureKey";
 import { SebClientConnection } from "@/models/seb-server/clientConnectionList";
 import { ClientGroup, ClientGroups } from "@/models/seb-server/clientGroup";
-import { Exam } from "@/models/seb-server/exam";
 import { Indicators } from "@/models/seb-server/indicators";
 import {
     ClientEvent,

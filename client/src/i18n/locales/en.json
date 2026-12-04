@@ -2511,6 +2511,7 @@
                     "delete": "Error deleting exam template"
                 },
                 "exam": {
+                    "put": "Error updating exam",
                     "archive": {
                         "patch": "Error archiving exam"
                     }

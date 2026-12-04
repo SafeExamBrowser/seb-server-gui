@@ -3,19 +3,19 @@ import { useRoute } from "vue-router";
 import { z } from "zod";
 
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
-import { useMutation } from "@/composables/useMutation.ts";
+import { useExamQuery } from "@/composables/useExamQuery.ts";
 import i18n from "@/i18n";
-import { Exam } from "@/models/seb-server/exam.ts";
 import { useSEBKeyItems } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/useSEBKeyItems.ts";
-import { isNotFoundError } from "@/services/errors/toAppError.ts";
+import { useExamConfigMappingQuery } from "@/pages/(app)/exam/api/useExamConfigMappingQuery.ts";
+import {
+    isNotFoundError,
+    toAppErrorOrUndefined,
+} from "@/services/errors/toAppError.ts";
 import { notify } from "@/services/notifications/notify.ts";
-import * as examService from "@/services/seb-server/examService.ts";
 
 import { useDeleteExamAction } from "./actions/useDeleteExamAction.ts";
 import { useSebLockAction } from "./actions/useSebLockAction.ts";
 import { useTestRunAction } from "./actions/useTestRunAction.ts";
-import { useExam } from "./api/useExam.ts";
-import { useExamConfigMapping } from "./api/useExamConfigMapping.ts";
 import { useBasicSettings } from "./useBasicSettings.ts";
 import { useSebSettings } from "./useSebSettings.ts";
 import { useSupervisorsBox } from "./useSupervisorsBox.ts";
@@ -26,85 +26,45 @@ export const useExamDetailPage = () => {
     const route = useRoute("/(app)/exam/[id]/");
     const parseResult = idSchema.safeParse(route.params.id);
     const examId = parseResult.success ? parseResult.data : undefined;
+    const examIdRef = computed(() => examId);
 
     const {
         data: exam,
-        loading: examLoading,
-        error: examError,
-    } = useExam(examId);
-
-    // silent refresh: updates the exam in place without flipping the
-    // page-level loading state (which would unmount the whole panel)
-    const refetchExamMutation = useMutation(() =>
-        examService.getExam(String(examId)),
+        isLoading: examLoading,
+        error: examQueryError,
+        refetch,
+    } = useExamQuery(examIdRef);
+    const examError = computed(() =>
+        toAppErrorOrUndefined(examQueryError.value),
     );
 
+    // silent refresh: the page keeps showing the exam while it reloads
     const refetchExam = async () => {
-        if (examId === undefined) {
-            return;
+        const { error } = await refetch();
+
+        if (error) {
+            notify.serverError(error);
         }
-
-        const fresh = await refetchExamMutation.mutateData();
-
-        if (!fresh) {
-            notify.serverError(refetchExamMutation.error.value);
-
-            return;
-        }
-
-        exam.value = fresh;
     };
 
     const {
         data: configMapping,
-        loading: configMappingLoading,
-        error: configMappingError,
-    } = useExamConfigMapping(examId);
+        isLoading: configMappingLoading,
+        error: configMappingQueryError,
+    } = useExamConfigMappingQuery(examIdRef);
+    const configMappingError = computed(() =>
+        toAppErrorOrUndefined(configMappingQueryError.value),
+    );
 
     // Exams created "with URL" have no assessment tool attached and allow editing quiz data
-    const examWithURL = computed(
-        () =>
-            exam.value?.lmsSetupId === null ||
-            exam.value?.lmsSetupId === undefined,
-    );
+    const examWithURL = computed(() => exam.value?.lmsSetupId === undefined);
 
-    const updateExamMutation = useMutation((updated: Exam) =>
-        examService.updateExam(updated),
-    );
-
-    const updateExam = async (patch: Partial<Exam>) => {
-        if (!exam.value) {
-            return undefined;
-        }
-
-        const examUpdated = await updateExamMutation.mutateData({
-            ...exam.value,
-            ...patch,
-        });
-
-        if (!examUpdated) {
-            notify.serverError(updateExamMutation.error.value);
-
-            return undefined;
-        }
-
-        exam.value = examUpdated;
-
-        return examUpdated;
-    };
-
-    const basicSettings = useBasicSettings(
-        exam,
-        examWithURL,
-        updateExam,
-        configMapping,
-        refetchExam,
-    );
+    const basicSettings = useBasicSettings(exam, examWithURL, configMapping);
     const sebSettings = useSebSettings(exam, configMapping);
-    const supervisors = useSupervisorsBox(exam, updateExam);
+    const supervisors = useSupervisorsBox(exam);
     const sebKeys = computed(() =>
         useSEBKeyItems(
-            exam.value?.lmsSetupId != null,
+            exam.value?.lmsSetupId !== undefined,
             exam.value?.id.toString() ?? "",
             sebSettings.configNode,
         ),
@@ -130,7 +90,8 @@ export const useExamDetailPage = () => {
             );
         }
 
-        if (examError.value && !notFound.value) {
+        // a failed refresh keeps the exam on the page; refetchExam notifies about it
+        if (examError.value && !notFound.value && !exam.value) {
             messages.push(examError.value);
         }
 
@@ -151,7 +112,7 @@ export const useExamDetailPage = () => {
 
     const title = computed(() => {
         if (exam.value) {
-            return exam.value.quizName;
+            return exam.value.quizName ?? "";
         }
 
         if (loading.value) {
@@ -172,7 +133,7 @@ export const useExamDetailPage = () => {
         ...(exam.value ? [{ label: title.value }] : []),
     ]);
 
-    const { handleTestRunToggle } = useTestRunAction(exam, examId);
+    const { handleTestRunToggle } = useTestRunAction(examId);
     const { sebLockActive, handleSebLockToggle } = useSebLockAction(examId);
     const { handleDeleteExam } = useDeleteExamAction(examId);
 

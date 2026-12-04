@@ -10,6 +10,7 @@ import {
 import { expect, test } from "../fixtures/table-list-fixtures";
 import {
     CLIENT_CONFIGURATIONS,
+    DEFAULT_EXAM_CONFIGURATION_NODE,
     EXAM_TEMPLATE_NAMES,
     EXAMS,
     SUPERVISORS,
@@ -24,9 +25,10 @@ import {
 const ACTIONS = en.examDetail.sidePanel.actions;
 
 const EXAM_CONFIG_MAPPING_URL =
-    /\/api\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
 const CONFIGURATION_NODE_URL =
     /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
+const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
 
 // the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
 const EXAM_CONFIGURATION_NODE = {
@@ -236,7 +238,9 @@ test.describe("06 Exam - Detail", () => {
         await test.step("with a default configuration, the file downloads without the dialog", async () => {
             const defaultConfiguration = activeConfigurations[2];
             await page.route(
-                new RegExp(`/api/exam/${UPCOMING_EXAM.id}(?:$|\\?)`),
+                new RegExp(
+                    `/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`,
+                ),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({
@@ -470,7 +474,7 @@ test.describe("06 Exam - Detail", () => {
         await test.step("the archived exam can not edit the basic settings", async () => {
             // the archived exam of the mock data is excluded from deletion, which M covers
             await exam.page.route(
-                new RegExp(`/api/exam/${archived.id}(?:$|\\?)`),
+                new RegExp(`/api/admin-api/v1/exam/${archived.id}(?:$|\\?)`),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({
@@ -552,5 +556,97 @@ test.describe("06 Exam - Detail", () => {
             en.examDetail.boxes.sebKeys.title,
             lastModified,
         );
+    });
+
+    test("O a consecutive exam is chosen from the offered exams and shown", async ({
+        exam,
+    }) => {
+        const followup = EXAMS[2];
+        await exam.page.route(FOLLOWUP_URL, (route) =>
+            route.fulfill({
+                json: [
+                    {
+                        entityType: "EXAM",
+                        modelId: String(followup.id),
+                        name: followup.quizName,
+                    },
+                ],
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+        const request = exam.page.waitForRequest(isRequest("PUT", /\/exam$/));
+
+        await test.step("choose the offered exam in the basic settings", async () => {
+            await exam.editBasicSettings({
+                consecutiveExamName: followup.quizName,
+            });
+        });
+
+        await test.step("the request carries its id and the box shows its name", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                id: UPCOMING_EXAM.id,
+                followupId: followup.id,
+            });
+            await exam.expectBasicSettingText(
+                en.examDetail.info.consecutiveExam,
+                followup.quizName,
+            );
+        });
+    });
+
+    test("P the encryption password is saved on the exam configuration mapping", async ({
+        exam,
+    }) => {
+        const encryptPassword = "e2e-encrypt";
+        await exam.goto(UPCOMING_EXAM.id);
+        const request = exam.page.waitForRequest(
+            isRequest("PUT", /\/exam-configuration-map$/),
+        );
+
+        await test.step("set the password in the basic settings", async () => {
+            await exam.editBasicSettings({ encryptPassword });
+        });
+
+        await test.step("the mapping is saved with the password twice and the box shows it", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                examId: UPCOMING_EXAM.id,
+                configurationNodeId: DEFAULT_EXAM_CONFIGURATION_NODE.id,
+                encryptSecret: encryptPassword,
+                confirm_encrypt_secret: encryptPassword,
+            });
+            await exam.expectPasswordSettingText(
+                en.examDetail.info.encryptPassword,
+                encryptPassword,
+            );
+        });
+    });
+
+    test("Q switching screen proctoring on activates it for the exam", async ({
+        exam,
+    }) => {
+        const label = en.screenProctoring.enabled.label;
+        await exam.goto(UPCOMING_EXAM.id);
+        await exam.expectBasicSettingFlag(label, false);
+        const request = exam.page.waitForRequest(
+            isRequest(
+                "POST",
+                new RegExp(
+                    `/exam/${UPCOMING_EXAM.id}/screen-proctoring/activation$`,
+                ),
+            ),
+        );
+
+        await test.step("switch screen proctoring on in the basic settings", async () => {
+            await exam.editBasicSettings({ screenProctoring: true });
+        });
+
+        await test.step("the activation is requested and the box shows it on", async () => {
+            expect(
+                new URL((await request).url()).searchParams.get(
+                    "enableScreenProctoring",
+                ),
+            ).toBe("true");
+            await exam.expectBasicSettingFlag(label, true);
+        });
     });
 });

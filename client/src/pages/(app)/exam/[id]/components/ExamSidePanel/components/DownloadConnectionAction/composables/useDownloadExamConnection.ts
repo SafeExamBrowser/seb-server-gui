@@ -2,7 +2,7 @@ import { computed, ref } from "vue";
 
 import { useMutation } from "@/composables/useMutation.ts";
 import i18n from "@/i18n";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { notify } from "@/services/notifications/notify.ts";
 import * as connectionConfigurationService from "@/services/seb-server/connectionConfigurationInfoService.ts";
 import { downloadBlob } from "@/utils/downloadUtils.ts";
@@ -55,7 +55,7 @@ export const useDownloadExamConnection = ({
             return;
         }
 
-        const name = currentExam.quizName.replaceAll(" ", "_");
+        const name = (currentExam.quizName ?? "").replaceAll(" ", "_");
         downloadBlob(blob, `${name}_${timeUtils.getCurrentDateString()}.seb`);
     };
 

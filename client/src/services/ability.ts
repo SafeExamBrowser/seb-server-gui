@@ -2,8 +2,8 @@ import { computed } from "vue";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser";
 import { useGuiAbilitiesQuery } from "@/composables/useGuiAbilities";
+import type { Exam } from "@/models/exam.ts";
 import { GUIAction, GUIComponent } from "@/models/guiAbilities";
-import { Exam } from "@/models/seb-server/exam";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum";
 import * as generalUtils from "@/utils/generalUtils";
 
@@ -126,9 +126,7 @@ export const useAbilities = () => {
         if (user == null) return false;
 
         // check if the user is assigned as supporter
-        if (exam.supporter.includes(user.uuid)) return true;
-
-        return false;
+        return exam.supporter?.includes(user.uuid) ?? false;
     }
 
     function canDoExamAction(action: GUIAction, exam: Exam | null): boolean {
