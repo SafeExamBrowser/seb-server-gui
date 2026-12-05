@@ -13,6 +13,7 @@
                     v-for="template in examTemplates?.content ?? []"
                     :key="template.id"
                     :active="store.selectedExamTemplate?.id === template.id"
+                    :disabled="unknownExamTypeOf(template) !== undefined"
                     class="border rounded-lg pa-4"
                     rounded
                     @click="handleSelect(template)"
@@ -25,7 +26,18 @@
                     <v-list-item-title class="font-weight-medium">
                         {{ template.name }}
                     </v-list-item-title>
-                    <v-list-item-subtitle class="text-medium-emphasis">
+                    <v-list-item-subtitle
+                        v-if="unknownExamTypeOf(template) !== undefined"
+                        class="text-warning"
+                    >
+                        {{
+                            $t(
+                                "createExam.steps.examTemplate.unknownExamType",
+                                { value: unknownExamTypeOf(template) },
+                            )
+                        }}
+                    </v-list-item-subtitle>
+                    <v-list-item-subtitle v-else class="text-medium-emphasis">
                         {{
                             template.description ||
                             $t("createExam.steps.examTemplate.noDescription")
@@ -77,7 +89,11 @@ import ExamTemplateDialog from "@/components/widgets/ExamTemplateDialog.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
-import { ExamTemplateSelection } from "@/models/examTemplate.ts";
+import { unknownEnumValue } from "@/models/codecs.ts";
+import {
+    EXAM_TEMPLATE_EXAM_TYPES,
+    ExamTemplateSelection,
+} from "@/models/examTemplate.ts";
 import { useStepClientGroupsStore } from "@/pages/(app)/exam/create/components/stepClientGroups/composables/store/useStepClientGroupsStore.ts";
 import { useStepQuitPasswordStore } from "@/pages/(app)/exam/create/components/stepQuitPassword/composables/store/useStepQuitPasswordStore.ts";
 import { useStepSupervisorsStore } from "@/pages/(app)/exam/create/components/stepSupervisors/composables/store/useStepSupervisorsStore.ts";
@@ -123,8 +139,15 @@ const errors = computed(() =>
     [errorLoading.value].filter((error) => error !== undefined),
 );
 
+// the exam takes its type from the template, so a type this GUI doesn't know can't be used
+const unknownExamTypeOf = (template: ExamTemplateSelection) =>
+    unknownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, template.examType);
+
 const handleSelect = async (template: ExamTemplateSelection) => {
-    if (store.selectedExamTemplate?.id === template.id) {
+    if (
+        store.selectedExamTemplate?.id === template.id ||
+        unknownExamTypeOf(template) !== undefined
+    ) {
         return;
     }
 

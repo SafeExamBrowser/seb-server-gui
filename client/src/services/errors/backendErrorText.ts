@@ -123,7 +123,7 @@ export function hasUntranslatableContent(
             (message) => !isApiMessageTranslatable(message),
         );
     }
-    return error.kind === "unknown";
+    return error.kind === "unknown" || error.kind === "unreadable";
 }
 
 function serverStatusTitle(status: number | undefined): string | undefined {
@@ -141,6 +141,9 @@ export function getBackendMessageTitle(
         onlyMessages?: APIMessage[];
     },
 ): string {
+    if (error.kind === "unreadable") {
+        return translate("errors.backend.unreadable.title");
+    }
     const contextLabel = context?.contextLabel;
     const method = context?.method?.toLowerCase();
     if (contextLabel) {
@@ -206,5 +209,30 @@ export function getBackendMessageLines(
     if (error.kind === "network") {
         return [translate("errors.backend.network.text")];
     }
+    if (error.kind === "unreadable") {
+        return unreadableLines(error);
+    }
     return [translate("errors.backend.unexpected.text")];
+}
+
+function unreadableLines(error: Extract<AppError, { kind: "unreadable" }>) {
+    const fields = [
+        ...new Set(error.issues.map((issue) => issue.path).filter(Boolean)),
+    ];
+    const lines = [translate("errors.backend.unreadable.text")];
+    if (error.entityId) {
+        lines.push(
+            translate("errors.backend.unreadable.entity", {
+                id: error.entityId,
+            }),
+        );
+    }
+    if (fields.length > 0) {
+        lines.push(
+            translate("errors.backend.unreadable.fields", {
+                fields: fields.join(", "),
+            }),
+        );
+    }
+    return lines;
 }

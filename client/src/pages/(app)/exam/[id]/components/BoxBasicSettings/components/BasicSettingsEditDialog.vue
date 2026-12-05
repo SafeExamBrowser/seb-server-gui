@@ -56,7 +56,8 @@ import {
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import { TimeRange } from "@/components/widgets/formBuilder/types";
-import type { ExamName } from "@/models/exam.ts";
+import { unknownEnumValue } from "@/models/codecs.ts";
+import { EXAM_TYPE_VALUES, type ExamName } from "@/models/exam.ts";
 import {
     ExamTypeEnum,
     toApiExamType,
@@ -121,6 +122,7 @@ const { formFields } = useExamBasicSettingsFields(
         screenProctoring: screenProctoringTransient,
     },
     computed(() => screenProctoringEditDisabled),
+    computed(() => unknownEnumValue(EXAM_TYPE_VALUES, basicSettings.type)),
 );
 
 // the backend names the fields after the exam and its configuration mapping

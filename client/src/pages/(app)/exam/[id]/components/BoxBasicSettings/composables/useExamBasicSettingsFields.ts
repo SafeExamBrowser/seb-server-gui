@@ -29,6 +29,8 @@ export const useExamBasicSettingsFields = (
         screenProctoring: Ref<boolean>;
     },
     screenProctoringDisabled: Ref<boolean>,
+    // a type this GUI doesn't know (models/codecs.ts tolerantEnum): the user picks a known one
+    unknownType: Ref<string | undefined>,
 ) => {
     const rules = useValidationRules();
     const { fieldRules } = useZodFormRules();
@@ -102,6 +104,13 @@ export const useExamBasicSettingsFields = (
                 text: i18n.global.t(enumValue),
             })),
             label: i18n.global.t("examDetail.info.type"),
+            required: unknownType.value !== undefined,
+            info:
+                unknownType.value === undefined
+                    ? undefined
+                    : i18n.global.t("general.unknownValueToReplace", {
+                          value: unknownType.value,
+                      }),
         });
 
         fields.push({

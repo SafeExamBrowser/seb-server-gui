@@ -1,3 +1,4 @@
+import type { SkippedRow } from "@/models/types.ts";
 import { ERROR_CODE_NAMES } from "@/services/errors/backendErrorText.ts";
 import type { APIMessage, AppError } from "@/services/errors/types.ts";
 
@@ -36,8 +37,38 @@ export function formatErrorReport(
         lines.push("Messages:", ...error.messages.map(describeMessage));
     } else if (error.kind === "rate-limit") {
         lines.push(`Code:    ${error.code ?? "none"}`);
+    } else if (error.kind === "unreadable") {
+        lines.push(
+            `Entity:  ${error.entityId ?? "unknown"}`,
+            "Unreadable data:",
+            ...error.issues.map(
+                (issue) =>
+                    `  - ${issue.path || "(response)"}: ${issue.message}`,
+            ),
+        );
     } else {
         lines.push(`Message: ${error.message}`);
+    }
+    return lines.join("\n");
+}
+
+// the rows of a list the GUI skipped because it couldn't read them
+export function formatSkippedRowsReport(
+    skippedRows: SkippedRow[],
+    now: Date = new Date(),
+) {
+    const lines = [
+        "SEB Server GUI report: entries the GUI couldn't read",
+        `Time:    ${now.toISOString()}`,
+        "Entries:",
+    ];
+    for (const row of skippedRows) {
+        lines.push(`  - row ${row.index}, entry ${row.entityId ?? "unknown"}`);
+        lines.push(
+            ...row.issues.map(
+                (issue) => `      ${issue.path || "(row)"}: ${issue.message}`,
+            ),
+        );
     }
     return lines.join("\n");
 }

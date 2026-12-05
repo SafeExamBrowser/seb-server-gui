@@ -6,6 +6,7 @@ import {
     zPageInstitution,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { requiredInt } from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 // T == M (ActivatableEntityController<Institution, Institution>): no zInstitutionMod.
 // id is optional on the wire (omitted on create) but required on a persisted entity.
@@ -46,9 +47,11 @@ export const institutionPageSchema = zPageInstitution
         sort: true,
     })
     .extend({ content: z.array(institutionSchema).optional() });
-export type InstitutionPage = z.infer<typeof institutionPageSchema> & {
-    content?: Institution[];
-};
+export type InstitutionPage = DecodedPage<
+    z.infer<typeof institutionPageSchema> & {
+        content?: Institution[];
+    }
+>;
 
 // Lookup/dropdown shape (EntityName) for the institution name endpoints.
 export const institutionNameSchema = zEntityName.pick({

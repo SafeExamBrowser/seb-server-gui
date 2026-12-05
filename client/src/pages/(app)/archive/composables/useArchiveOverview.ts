@@ -6,7 +6,8 @@ import { useMultiRowSelection } from "@/components/widgets/entity-table/composab
 import { useMultiSelectionFlow } from "@/components/widgets/entity-table/composables/useMultiSelectionFlow.ts";
 import { TableItem } from "@/components/widgets/entity-table/types.ts";
 import { SearchBarAction } from "@/components/widgets/searches/types.ts";
-import { EXAM_STATUS } from "@/models/exam.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import { EXAM_STATUS, EXAM_STATUS_VALUES } from "@/models/exam.ts";
 import { useArchiveExamMutation } from "@/pages/(app)/archive/api/useArchiveExamMutation.ts";
 import { useArchiveList } from "@/pages/(app)/archive/composables/useArchiveList.ts";
 import { useArchiveTableActions } from "@/pages/(app)/archive/composables/useArchiveTableAdditions.ts";
@@ -130,6 +131,7 @@ export const useArchiveOverview = () => {
         list: reactive({
             items: list.items,
             pageCount: list.pageCount,
+            skippedRows: list.skippedRows,
             errors: list.errors,
             options: list.options,
             headers,
@@ -168,6 +170,11 @@ export const useArchiveOverview = () => {
     };
 };
 
+// a status this GUI doesn't know may not be archivable, so it offers no archiving
 function canArchive(item: TableItem): boolean {
-    return item.status !== EXAM_STATUS.ARCHIVED;
+    return (
+        typeof item.status === "string" &&
+        isKnownEnumValue(EXAM_STATUS_VALUES, item.status) &&
+        item.status !== EXAM_STATUS.ARCHIVED
+    );
 }

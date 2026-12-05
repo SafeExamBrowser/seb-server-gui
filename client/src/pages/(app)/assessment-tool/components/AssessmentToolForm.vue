@@ -15,6 +15,20 @@
                 :data-testid="`${dataTestPrefix}-info-text`"
             />
 
+            <v-alert
+                v-if="unknownLmsType"
+                type="warning"
+                variant="tonal"
+                density="compact"
+                class="mx-6 mt-2"
+                :data-testid="`${dataTestPrefix}-unknown-type`"
+                :text="
+                    $t('assessmentToolConnections.unknownLmsType', {
+                        type: unknownLmsType,
+                    })
+                "
+            />
+
             <v-row class="px-6 mt-2" no-gutters>
                 <v-col cols="8" class="pa-0">
                     <LoadingFallbackComponent
@@ -131,7 +145,10 @@
                 <ConfirmButton
                     :data-testid="`${dataTestPrefix}-save-button`"
                     text="general.saveButton"
-                    :disabled="mode !== 'create' && !isDirty"
+                    :disabled="
+                        (mode !== 'create' && !isDirty) ||
+                        unknownLmsType !== undefined
+                    "
                     @click="submit"
                 />
             </div>
@@ -142,6 +159,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import {
+    VAlert,
     VBtn,
     VBtnToggle,
     VCol,
@@ -166,7 +184,9 @@ import {
     type AssessmentToolCreateRequest,
     assessmentToolCreateSchema,
     type AssessmentToolEditRequest,
+    LMS_TYPES,
 } from "@/models/assessmentTool.ts";
+import { unknownEnumValue } from "@/models/codecs.ts";
 import {
     type AssessmentToolFormMode,
     useAssessmentToolFormFields,
@@ -222,6 +242,11 @@ const {
     proxyUsername,
     proxyPassword,
 } = useAssessmentToolFormFields(props.mode);
+
+// a type this GUI doesn't know (a newer backend's) can't be sent back, so the save is disabled
+const unknownLmsType = computed(() =>
+    unknownEnumValue(LMS_TYPES, props.initialTool?.lmsType),
+);
 
 const breadCrumb = computed<BreadCrumbItem[]>(() => [
     {

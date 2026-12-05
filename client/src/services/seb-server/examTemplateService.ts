@@ -40,18 +40,23 @@ import {
     indicatorSchema,
 } from "@/models/examTemplate.ts";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
-import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
+import {
+    decodePage,
+    decodeRows,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 export const getExamTemplatePage = (
     query?: GetExamTemplatesData["query"],
 ): Promise<ExamTemplatePage> =>
-    getExamTemplatesSdk({ client, query }).then(({ data }) =>
-        decodeWire(examTemplatePageSchema, data),
+    getExamTemplatesSdk({ client, query }).then(({ data, config }) =>
+        decodePage(examTemplatePageSchema, data, config),
     );
 
 export const getExamTemplateById = (modelId: string): Promise<ExamTemplate> =>
-    getExamTemplateByIdSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(examTemplateSchema, data),
+    getExamTemplateByIdSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => decodeWire(examTemplateSchema, data, config),
     );
 
 export const fullCreateExamTemplate = (
@@ -60,30 +65,31 @@ export const fullCreateExamTemplate = (
     fullCreateExamTemplateSdk({
         client,
         body: encodeWire(examTemplateCreateSchema, body),
-    }).then(({ data }) => decodeWire(examTemplateSchema, data));
+    }).then(({ data, config }) => decodeWire(examTemplateSchema, data, config));
 
 export const editExamTemplate = (body: ExamTemplate): Promise<ExamTemplate> =>
     editExamTemplateSdk({
         client,
         body: encodeWire(examTemplateSchema, body),
-    }).then(({ data }) => decodeWire(examTemplateSchema, data));
+    }).then(({ data, config }) => decodeWire(examTemplateSchema, data, config));
 
 export const deleteExamTemplate = (modelId: string): Promise<void> =>
-    deleteExamTemplateSdk({ client, path: { modelId } }).then(({ data }) =>
-        throwOnEntityProcessingErrors(data),
+    deleteExamTemplateSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
 export const copyExamTemplate = (
     modelId: string,
 ): Promise<ExamTemplateListItem> =>
-    copyExamTemplateSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(examTemplateListItemSchema, data),
+    copyExamTemplateSdk({ client, path: { modelId } }).then(
+        ({ data, config }) =>
+            decodeWire(examTemplateListItemSchema, data, config),
     );
 
 export const createTemporaryConfigTemplate =
     (): Promise<ConfigurationTemplateKey> =>
-        createTemporaryConfigTemplateSdk({ client }).then(({ data }) =>
-            decodeWire(configurationTemplateKeySchema, data),
+        createTemporaryConfigTemplateSdk({ client }).then(({ data, config }) =>
+            decodeWire(configurationTemplateKeySchema, data, config),
         );
 
 // The backend reads thresholds of this form-encoded endpoint as "value|color" strings
@@ -120,7 +126,9 @@ export const createIndicatorTemplate = (
         client,
         body: { ...encodeWire(indicatorSchema, indicator), examTemplateId },
         bodySerializer: serializeIndicatorTemplateForm,
-    }).then(({ data }) => decodeWire(indicatorExistingSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(indicatorExistingSchema, data, config),
+    );
 
 export const saveIndicatorTemplate = (
     examTemplateId: number,
@@ -132,7 +140,9 @@ export const saveIndicatorTemplate = (
             ...encodeWire(indicatorExistingSchema, indicator),
             examTemplateId,
         },
-    }).then(({ data }) => decodeWire(indicatorExistingSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(indicatorExistingSchema, data, config),
+    );
 
 export const deleteIndicatorTemplate = async (
     examTemplateId: number,
@@ -153,20 +163,22 @@ export const deleteIndicatorTemplate = async (
 export const getExamTemplateSelectionPage = (
     query?: GetExamTemplatesData["query"],
 ): Promise<ExamTemplateSelectionPage> =>
-    getExamTemplatesSdk({ client, query }).then(({ data }) =>
-        decodeWire(examTemplateSelectionPageSchema, data),
+    getExamTemplatesSdk({ client, query }).then(({ data, config }) =>
+        decodePage(examTemplateSelectionPageSchema, data, config),
     );
 
 export const getExamTemplateSelectionById = (
     modelId: string,
 ): Promise<ExamTemplateSelection> =>
-    getExamTemplateByIdSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(examTemplateSelectionSchema, data),
+    getExamTemplateByIdSdk({ client, path: { modelId } }).then(
+        ({ data, config }) =>
+            decodeWire(examTemplateSelectionSchema, data, config),
     );
 
 export const getExamTemplateNames = (): Promise<ExamTemplateName[]> =>
-    getExamTemplateNamesSdk({ client }).then(({ data }) =>
-        (data ?? []).map((name) => decodeWire(examTemplateNameSchema, name)),
+    getExamTemplateNamesSdk({ client }).then(
+        ({ data, config }) =>
+            decodeRows(examTemplateNameSchema, data, config).rows,
     );
 
 export const getExamTemplateScreenProctoringSettings = (
@@ -175,4 +187,6 @@ export const getExamTemplateScreenProctoringSettings = (
     getExamTemplateScreenProctoringSettingsSdk({
         client,
         path: { modelId },
-    }).then(({ data }) => decodeWire(examTemplateScreenProctoringSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(examTemplateScreenProctoringSchema, data, config),
+    );

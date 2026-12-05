@@ -14,27 +14,29 @@ import {
     type ScheduledDeleteReport,
     scheduledDeleteReportSchema,
 } from "@/models/scheduledDeletion.ts";
-import { decodeWire } from "@/services/errors/wireCodec.ts";
+import { decodePage, decodeWire } from "@/services/errors/wireCodec.ts";
 
 export const getScheduledDeletes = (
     query?: GetScheduledDeletesData["query"],
 ): Promise<ScheduledDeletePage> =>
-    getScheduledDeletesSdk({ client, query }).then(({ data }) =>
-        decodeWire(scheduledDeletePageSchema, data),
+    getScheduledDeletesSdk({ client, query }).then(({ data, config }) =>
+        decodePage(scheduledDeletePageSchema, data, config),
     );
 
 export const getScheduledDeleteReport = (
     modelId: string,
 ): Promise<ScheduledDeleteReport> =>
     getScheduledDeleteReportSdk({ client, path: { modelId } }).then(
-        ({ data }) => decodeWire(scheduledDeleteReportSchema, data),
+        ({ data, config }) =>
+            decodeWire(scheduledDeleteReportSchema, data, config),
     );
 
 export const createScheduledDelete = (
     deleteDueTime: number,
 ): Promise<ScheduledDeleteReport> =>
     createScheduledDeleteSdk({ client, body: { deleteDueTime } }).then(
-        ({ data }) => decodeWire(scheduledDeleteReportSchema, data),
+        ({ data, config }) =>
+            decodeWire(scheduledDeleteReportSchema, data, config),
     );
 
 export const deleteScheduledDelete = async (modelId: string): Promise<void> => {

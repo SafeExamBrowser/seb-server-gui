@@ -42,44 +42,49 @@ import { Exam as LegacyExam } from "@/models/seb-server/exam";
 import { SEBKeys } from "@/models/seb-server/sebKeys";
 import * as apiService from "@/services/apiService";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
-import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
+import {
+    decodePage,
+    decodeRows,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 const baseUrl = "/exam" as const;
 
 export const getExams = (
     query?: GetExamAdministrationsData["query"],
 ): Promise<ExamPage> =>
-    getExamAdministrationsSdk({ client, query }).then(({ data }) =>
-        decodeWire(examPageSchema, data),
+    getExamAdministrationsSdk({ client, query }).then(({ data, config }) =>
+        decodePage(examPageSchema, data, config),
     );
 
 export const getExamById = (examId: number): Promise<Exam> =>
     getExamAdministrationByIdSdk({
         client,
         path: { modelId: String(examId) },
-    }).then(({ data }) => decodeWire(examSchema, data));
+    }).then(({ data, config }) => decodeWire(examSchema, data, config));
 
 export const editExam = (exam: Exam): Promise<Exam> =>
     editExamAdministrationSdk({
         client,
         body: encodeWire(examSchema, exam),
-    }).then(({ data }) => decodeWire(examSchema, data));
+    }).then(({ data, config }) => decodeWire(examSchema, data, config));
 
 export const deleteExam = (examId: number): Promise<void> =>
     deleteExamAdministrationSdk({
         client,
         path: { modelId: String(examId) },
-    }).then(({ data }) => throwOnEntityProcessingErrors(data));
+    }).then(({ data, config }) => throwOnEntityProcessingErrors(data, config));
 
 export const archiveExam = (examId: number): Promise<Exam> =>
-    archiveExamSdk({ client, path: { modelId: examId } }).then(({ data }) =>
-        decodeWire(examSchema, data),
+    archiveExamSdk({ client, path: { modelId: examId } }).then(
+        ({ data, config }) => decodeWire(examSchema, data, config),
     );
 
 // applies the test run to an up-coming exam, or ends the test run of an exam in test run
 export const toggleTestRun = (examId: number): Promise<Exam> =>
     toggleTestRunForExamSdk({ client, path: { modelId: examId } }).then(
-        ({ data }) => decodeWire(examSchema, data),
+        ({ data, config }) => decodeWire(examSchema, data, config),
     );
 
 export const activateScreenProctoring = (
@@ -90,18 +95,19 @@ export const activateScreenProctoring = (
         client,
         path: { modelId: examId },
         query: { enableScreenProctoring },
-    }).then(({ data }) => decodeWire(examSchema, data));
+    }).then(({ data, config }) => decodeWire(examSchema, data, config));
 
 export const getConsecutiveExamNames = (examId: number): Promise<ExamName[]> =>
     getExamKeysForFollowupSdk({ client, path: { modelId: examId } }).then(
-        ({ data }) => decodeWire(examNameSchema.array(), data),
+        ({ data, config }) => decodeRows(examNameSchema, data, config).rows,
     );
 
 export const getExamConfigMapping = (
     examId: number,
 ): Promise<ExamConfigurationMap> =>
     getExamConfigMappingsSdk({ client, path: { modelId: examId } }).then(
-        ({ data }) => decodeWire(examConfigurationMapSchema, data),
+        ({ data, config }) =>
+            decodeWire(examConfigurationMapSchema, data, config),
     );
 
 export const editExamConfigMapping = (
@@ -110,7 +116,9 @@ export const editExamConfigMapping = (
     editExamConfigurationMappingSdk({
         client,
         body: encodeWire(examConfigurationMapSchema, mapping),
-    }).then(({ data }) => decodeWire(examConfigurationMapSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(examConfigurationMapSchema, data, config),
+    );
 
 // a 206 holds the new exam's id in its first message
 const toCreatedExamId = (response: ExamCreateResponse) => {
@@ -127,8 +135,8 @@ const toCreatedExamId = (response: ExamCreateResponse) => {
 };
 
 const postExamCreate = (body: CreateExamAdministrationData["body"]) =>
-    createExamAdministrationSdk({ client, body }).then(({ data }) =>
-        toCreatedExamId(decodeWire(examCreateResponseSchema, data)),
+    createExamAdministrationSdk({ client, body }).then(({ data, config }) =>
+        toCreatedExamId(decodeWire(examCreateResponseSchema, data, config)),
     );
 
 export const createExam = (exam: ExamCreate): Promise<number> =>
