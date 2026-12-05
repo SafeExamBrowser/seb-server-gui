@@ -1,6 +1,5 @@
-import { test as base } from "@playwright/test";
-
 import { SERVER_ADMIN_STORAGE_STATE } from "../../config/auth.ts";
+import { test as base } from "../../shared/fixtures/wireWarnings.ts";
 import { NotFoundPageModel } from "../../shared/page-models/layout/not-found-page.model.ts";
 import { ProfileMenuModel } from "../../shared/page-models/layout/profile-menu.model.ts";
 import { AnalyzeListModel } from "../../shared/page-models/models/analyze/analyze-list.model.ts";
