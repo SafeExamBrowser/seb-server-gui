@@ -38,6 +38,12 @@ on the filesystem if they clash:
   folder (in `client/src/composables` when several pages share it), calling the domain service in `client/src/services`.
   Nothing else calls the service. The legacy
   `client/src/composables/useFetch.ts` / `useMutation.ts` belong only to code that is not migrated yet; don't use them in new code.
+- Reads tolerate old data and a newer backend (the GUI is updated independently of the backend): services decode with
+  `decodeWire` / `decodePage` / `decodeRows` (`client/src/services/errors/wireCodec.ts`), and every enum of a read model is a
+  `tolerantEnum` (`client/src/models/codecs.ts`). A value the GUI doesn't know shows as "Unknown (…)" (`enumValueLabel`),
+  matches no known value (gate actions on allow-lists, not deny-lists) and is never guessed or written back: a form that
+  edits the field makes the user pick a known value, and a save that would send it back is disabled. Never replace a
+  field of an entity with a fallback value.
 - Avoid writing custom CSS. Use Vuetify utility classes whenever possible.
 - Comments:
   - Make sure, existing comments are updated when the underlying code is updated
