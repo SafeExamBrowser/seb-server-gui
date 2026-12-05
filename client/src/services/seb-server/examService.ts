@@ -1,5 +1,6 @@
 import {
     archiveExam as archiveExamSdk,
+    createExamAdministration as createExamAdministrationSdk,
     deleteExamAdministration as deleteExamAdministrationSdk,
     editExamAdministration as editExamAdministrationSdk,
     editExamConfigurationMapping as editExamConfigurationMappingSdk,
@@ -10,15 +11,24 @@ import {
     screenProctoringActivation as screenProctoringActivationSdk,
     toggleTestRunForExam as toggleTestRunForExamSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
-import type { GetExamAdministrationsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
+import type {
+    CreateExamAdministrationData,
+    GetExamAdministrationsData,
+} from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type Exam,
+    type ExamCreate,
+    type ExamCreateResponse,
+    examCreateResponseSchema,
+    examCreateSchema,
     type ExamName,
     examNameSchema,
     type ExamPage,
     examPageSchema,
     examSchema,
+    type ExamWithURLCreate,
+    examWithURLCreateSchema,
 } from "@/models/exam.ts";
 import {
     type ExamConfigurationMap,
@@ -28,11 +38,7 @@ import {
     AppSignatureKey,
     GrantedAppSignatureKey,
 } from "@/models/seb-server/appSignatureKey";
-import {
-    CreateExamPar,
-    CreateExamWithURLPar,
-    Exam as LegacyExam,
-} from "@/models/seb-server/exam";
+import { Exam as LegacyExam } from "@/models/seb-server/exam";
 import { SEBKeys } from "@/models/seb-server/sebKeys";
 import * as apiService from "@/services/apiService";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
@@ -106,31 +112,30 @@ export const editExamConfigMapping = (
         body: encodeWire(examConfigurationMapSchema, mapping),
     }).then(({ data }) => decodeWire(examConfigurationMapSchema, data));
 
-export const createExam = async (
-    createExamPar: CreateExamPar,
-): Promise<LegacyExam> =>
-    (
-        await apiService.postRequest({
-            url: baseUrl,
-            data: createExamPar,
-            options: {
-                _authType: "seb",
-            },
-        })
-    ).data;
+// a 206 holds the new exam's id in its first message
+const toCreatedExamId = (response: ExamCreateResponse) => {
+    if (!Array.isArray(response)) {
+        return response.id;
+    }
+    const examId = Number(response[0]?.details);
+    if (!Number.isInteger(examId)) {
+        throw new Error(
+            "Exam creation returned a partial response with no exam id",
+        );
+    }
+    return examId;
+};
 
-export const createExamWithURL = async (
-    createExamPar: CreateExamWithURLPar,
-): Promise<LegacyExam> =>
-    (
-        await apiService.postRequest({
-            url: baseUrl,
-            data: createExamPar,
-            options: {
-                _authType: "seb",
-            },
-        })
-    ).data;
+const postExamCreate = (body: CreateExamAdministrationData["body"]) =>
+    createExamAdministrationSdk({ client, body }).then(({ data }) =>
+        toCreatedExamId(decodeWire(examCreateResponseSchema, data)),
+    );
+
+export const createExam = (exam: ExamCreate): Promise<number> =>
+    postExamCreate(encodeWire(examCreateSchema, exam));
+
+export const createExamWithURL = (exam: ExamWithURLCreate): Promise<number> =>
+    postExamCreate(encodeWire(examWithURLCreateSchema, exam));
 
 export const getExamAppSignatureKeys = async (
     id: string,

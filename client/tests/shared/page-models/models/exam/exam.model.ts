@@ -38,6 +38,12 @@ export class ExamModel extends DetailPageModel {
         });
     }
 
+    // waits for the detail page of a newly created exam and returns its id
+    async expectCreatedExamPage() {
+        await expect(this.page).toHaveURL(/\/exam\/\d+$/);
+        return Number(/\/exam\/(\d+)$/.exec(this.page.url())?.[1]);
+    }
+
     async expectExamTitleVisible(title: string) {
         await this.expectTitle(title);
     }

@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 import {
+    zApiMessage,
     zEntityName,
     zExam,
     zPageExam,
+    zQuizData,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { isoDateTimeCodec, requiredInt } from "@/models/codecs.ts";
 
@@ -64,3 +66,58 @@ export const examNameSchema = zEntityName.pick({
     name: true,
 });
 export type ExamName = z.infer<typeof examNameSchema>;
+
+// The create is a form post that reads more than the Exam its API docs name as the body: the quiz
+// and assessment tool to import, and the exam template's client groups to keep. Its picks therefore
+// extend zExam, and keep the fields the Exam body requires (institutionId, externalId, type), filled
+// with the values the backend would otherwise derive.
+
+// the exam template's client groups to create for the exam, sent comma-separated
+const clientGroupIdsCodec = z.codec(z.string(), z.array(z.int()), {
+    decode: (ids) => (ids ? ids.split(",").map(Number) : []),
+    encode: (ids) => ids.join(","),
+});
+
+// the form create reads epoch milliseconds (the JSON edit sends ISO date-times)
+const formTimeCodec = z.codec(z.string(), z.date(), {
+    decode: (millis) => new Date(Number(millis)),
+    encode: (date) => String(date.getTime()),
+});
+
+const examCreateCommonSchema = zExam
+    .pick({
+        institutionId: true,
+        externalId: true,
+        type: true,
+        examTemplateId: true,
+        quitPassword: true,
+        supporter: true,
+    })
+    .extend({
+        clientGroupIds: clientGroupIdsCodec,
+    });
+
+// an exam imported from a quiz of an assessment tool
+export const examCreateSchema = examCreateCommonSchema.extend({
+    quiz_id: zQuizData.shape.quiz_id,
+    lms_setup_id: zQuizData.shape.lms_setup_id,
+});
+export type ExamCreate = z.infer<typeof examCreateSchema>;
+
+export const examWithURLCreateSchema = examCreateCommonSchema.extend({
+    quizName: zExam.shape.quizName.unwrap(),
+    quiz_description: zExam.shape.quiz_description,
+    quizStartTime: formTimeCodec,
+    quizEndTime: formTimeCodec.optional(),
+    quiz_start_url: zExam.shape.quiz_start_url.unwrap(),
+});
+export type ExamWithURLCreate = z.infer<typeof examWithURLCreateSchema>;
+
+// The create answers with the new exam, or with messages (206) when it created the exam but part of
+// its setup from the exam template failed. The API docs only name the 200, and the SDK doesn't
+// validate responses, so this union decodes both.
+export const examCreateResponseSchema = z.union([
+    examSchema.pick({ id: true }),
+    z.array(zApiMessage),
+]);
+export type ExamCreateResponse = z.infer<typeof examCreateResponseSchema>;

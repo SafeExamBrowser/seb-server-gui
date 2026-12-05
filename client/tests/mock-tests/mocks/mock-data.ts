@@ -200,6 +200,25 @@ export const EXAM_TEMPLATE_NAMES = [9201, 9202].map((id) => ({
     name: `e2e-exam-template-${id}`,
 }));
 
+// The client groups of the VDI template, which the exam create wizard offers (6.2 C).
+export const VDI_TEMPLATE_OS_GROUP = {
+    id: 1,
+    examTemplateId: 8,
+    name: "e2e-template-vdi-group-os",
+    type: "CLIENT_OS",
+    clientOS: "WINDOWS",
+    screenProctoringEnabled: false,
+};
+export const VDI_TEMPLATE_IP_GROUP = {
+    id: 2,
+    examTemplateId: 8,
+    name: "e2e-template-vdi-group-ip",
+    type: "IP_V4_RANGE",
+    ipRangeStart: "10.0.0.1",
+    ipRangeEnd: "10.0.0.50",
+    screenProctoringEnabled: false,
+};
+
 export const EXAM_TEMPLATES = [
     {
         id: 7,
@@ -253,7 +272,7 @@ export const EXAM_TEMPLATES = [
         lmsIntegration: true,
         clientConfigurationId: 1001,
         indicatorTemplates: [],
-        CLIENT_GROUP_TEMPLATES: [],
+        CLIENT_GROUP_TEMPLATES: [VDI_TEMPLATE_OS_GROUP, VDI_TEMPLATE_IP_GROUP],
         EXAM_ATTRIBUTES: {
             spsCollectingStrategy: "APPLY_SEB_GROUPS",
             spsCollectingGroupName: "Fallback Group",

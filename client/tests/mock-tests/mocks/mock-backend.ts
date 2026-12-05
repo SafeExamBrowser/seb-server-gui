@@ -612,8 +612,8 @@ export async function installMockBackend(page: Page, browser: string) {
         getOnly((route, url) => json(route, pagedEnvelope([], url, ["alias"]))),
     );
 
-    // --- exams (06-exam and 09-archive both read the /exam collection and the detail page
-    // puts to it through the SDK; the create wizard still posts to the legacy /exam) ---
+    // --- exams (06-exam and 09-archive both read the /exam collection, the create wizard posts
+    // to it and the detail page puts to it) ---
     // the exam imported by the create wizard, so the list and its detail page show what was imported
     let createdExam: Row | undefined;
 
@@ -632,7 +632,7 @@ export async function installMockBackend(page: Page, browser: string) {
     const examIdOf = (url: string) =>
         Number(/\/(\d+)(?:\/|$|\?)/.exec(url)?.[1]);
 
-    await page.route(/\/api(?:\/admin-api\/v1)?\/exam(?:$|\?)/, (route) => {
+    await page.route(/\/api\/admin-api\/v1\/exam(?:$|\?)/, (route) => {
         const request = route.request();
 
         if (request.method() === "GET") {
@@ -665,7 +665,7 @@ export async function installMockBackend(page: Page, browser: string) {
             return route.fallback();
         }
 
-        // the import is posted form-urlencoded (apiService.postRequest)
+        // the create is posted form-urlencoded, one supporter field per supervisor
         const body = new URLSearchParams(request.postData() ?? "");
         const quiz = LMS_QUIZZES.find(
             (candidate) => candidate.quiz_id === body.get("quiz_id"),
@@ -686,8 +686,8 @@ export async function installMockBackend(page: Page, browser: string) {
               }
             : {
                   institutionId: MOCK_CURRENT_USER.institutionId,
-                  // the backend generates a UUID for an exam with URL
-                  externalId: "e2e-url-exam-external-id",
+                  // the GUI sends a UUID for an exam with URL, which the backend keeps
+                  externalId: body.get("externalId"),
                   quizName: body.get("quizName"),
                   quiz_description: body.get("quiz_description") ?? "",
                   quiz_start_url: body.get("quiz_start_url"),
@@ -716,10 +716,7 @@ export async function installMockBackend(page: Page, browser: string) {
             type: body.get("type"),
             examTemplateId: Number(body.get("examTemplateId")),
             quitPassword: body.get("quitPassword") ?? undefined,
-            supporter: [
-                ...body.getAll("supporter"),
-                ...body.getAll("supporter[]"),
-            ],
+            supporter: body.getAll("supporter"),
             owner: MOCK_CURRENT_USER.uuid,
             status: "UP_COMING",
             active: true,

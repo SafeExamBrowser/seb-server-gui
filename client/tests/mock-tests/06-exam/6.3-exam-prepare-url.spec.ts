@@ -12,7 +12,7 @@ import {
     SUPERVISORS,
 } from "../mocks/mock-data";
 
-const CREATE_EXAM_URL = /\/api\/exam(?:$|\?)/;
+const CREATE_EXAM_URL = /\/api\/admin-api\/v1\/exam(?:$|\?)/;
 const ONE_HOUR = 60 * 60 * 1000;
 
 // the same create, once per data set; the url step starts at "now" and ends an hour later,

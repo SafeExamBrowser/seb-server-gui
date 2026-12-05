@@ -9,6 +9,7 @@
                 <v-col cols="5">
                     <v-text-field
                         v-model="searchName"
+                        data-testid="create-exam-quiz-search"
                         :label="$t('createExam.steps.quiz.fields.search.label')"
                         :placeholder="
                             $t(
