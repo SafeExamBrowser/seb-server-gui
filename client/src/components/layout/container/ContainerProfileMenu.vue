@@ -161,6 +161,7 @@ import {
 import UserAvatar from "@/components/widgets/UserAvatar.vue";
 import { isTeacherOnlyAccount, type UserAccount } from "@/models/userAccount";
 import { typedTo } from "@/router/typedTo";
+import { userRoleLabel } from "@/utils/userRole.ts";
 
 const props = defineProps<{
     userAccount?: UserAccount;
@@ -185,20 +186,22 @@ const rolePriority = [
 const sortedUserRoles = computed(() => {
     const userRoles = props.userAccount?.userRoles ?? [];
 
-    return [...userRoles].sort((a, b) => {
-        const indexA = rolePriority.indexOf(a);
-        const indexB = rolePriority.indexOf(b);
-        return indexA - indexB;
-    });
+    return [...userRoles].sort((a, b) => priorityOf(a) - priorityOf(b));
 });
+
+// a role this GUI doesn't know goes last, so it never becomes the primary role
+function priorityOf(role: string) {
+    const index = rolePriority.indexOf(role);
+    return index === -1 ? rolePriority.length : index;
+}
 
 const primaryRoleLabel = computed(() => {
     const primaryRole = sortedUserRoles.value[0];
-    return primaryRole ? translateUserRole(primaryRole) : "";
+    return primaryRole ? userRoleLabel(primaryRole) : "";
 });
 
 const translatedRoles = computed(() =>
-    sortedUserRoles.value.map((role) => translateUserRole(role)),
+    sortedUserRoles.value.map((role) => userRoleLabel(role)),
 );
 
 const initials = computed(() => {
@@ -242,12 +245,6 @@ const quickActions = computed(() => {
     // return isTeacherAccount.value ? [docs] : [profileSettings, docs];
     return isTeacherAccount.value ? [] : [profileSettings];
 });
-
-function translateUserRole(role: string): string {
-    const translationKey = `general.userRoles.${role}`;
-    const translatedRole = t(translationKey);
-    return translatedRole === translationKey ? role : translatedRole;
-}
 
 function closeMenu() {
     isOpen.value = false;

@@ -46,6 +46,7 @@
                     :headers="list.headers"
                     :items="list.items"
                     :page-count="list.pageCount"
+                    :skipped-rows="list.skippedRows"
                     :options="list.options"
                     :loading="list.loading"
                     :detail-route="list.detailRoute"

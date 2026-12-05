@@ -22,9 +22,14 @@ export const CLIENT_OS_VALUES = clientOSSchema.options;
 export type ClientOS = z.infer<typeof clientOSSchema>;
 
 const clientOSCodec = z.codec(shape.clientOS, clientOSSchema, {
-    decode: (clientOS) => {
+    decode: (clientOS, ctx) => {
         if (clientOS === undefined || clientOS === "NONE") {
-            throw new Error("Client OS group is missing its client OS");
+            ctx.issues.push({
+                code: "custom",
+                message: "Client OS group is missing its client OS",
+                input: clientOS,
+            });
+            return z.NEVER;
         }
         return clientOS;
     },
@@ -101,10 +106,15 @@ export const examTemplateClientGroupSchema = z.codec(
     zClientGroupTemplate,
     clientGroupExistingSchema,
     {
-        decode: (group) => {
+        decode: (group, ctx) => {
             const { type } = group;
             if (type === "NONE") {
-                throw new Error(`Client group ${group.name} has no type`);
+                ctx.issues.push({
+                    code: "custom",
+                    message: `Client group ${group.name} has no type`,
+                    input: group,
+                });
+                return z.NEVER;
             }
             return { ...group, type };
         },

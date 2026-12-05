@@ -49,6 +49,8 @@
     "general": {
         "loadingText": "Loading... Please wait",
         "somethingWentWrong": "Something went wrong",
+        "unknownValue": "Unknown ({value})",
+        "unknownValueToReplace": "This version of the GUI doesn't know the current value, {value}. Choose one to save.",
         "addButton": "Add",
         "prepareButton": "Prepare",
         "cancelButton": "Cancel",
@@ -327,7 +329,8 @@
                 "title": "Choose Exam Template",
                 "subtitle": "Click on the Exam Template you want to use for the exam.",
                 "noDescription": "No description",
-                "openInfo": "Open template info"
+                "openInfo": "Open template info",
+                "unknownExamType": "This version of the GUI doesn't know its exam type, {value}, so it can't create an exam from it."
             },
             "clientGroups": {
                 "title": "Add Groups",
@@ -463,6 +466,8 @@
             "failed": "Failed Deletions",
             "examsInfoTitle": "Exams to be deleted",
             "examsDeleted": "Deleted Exams",
+            "exams": "Exams",
+            "spsInfo": "Screen Proctoring Data without Exam",
             "spsInfoTitle": "Screen Proctoring Data without Exam to be deleted",
             "deletedSPSInfo": "Deleted Screen Proctoring Data without Exam",
             "spsGroupsTitle": "Screen Proctoring Groups:",
@@ -681,6 +686,7 @@
         "selected": "exam(s) selected"
     },
     "userAccount": {
+        "unknownRoles": "This account has roles this version of the GUI doesn't know: {roles}. It can't be edited here, because saving it would remove them.",
         "notFound": {
             "message": "User account not found",
             "backToList": "Back to user accounts"
@@ -814,6 +820,7 @@
         }
     },
     "assessmentToolConnections": {
+        "unknownLmsType": "This connection has a type this version of the GUI doesn't know: {type}. It can't be edited here.",
         "notFound": {
             "message": "Assessment tool connection not found",
             "backToList": "Back to assessment tool connections"
@@ -932,6 +939,7 @@
         }
     },
     "connectionConfigurations": {
+        "unknownVdiSetup": "This configuration has a VDI setup this version of the GUI doesn't know: {value}. It can't be saved here, because saving it would overwrite the VDI setup.",
         "notFound": {
             "message": "Connection configuration not found",
             "backToList": "Back to connection configurations"
@@ -2618,6 +2626,13 @@
             "network": {
                 "title": "Connection problem",
                 "text": "The server could not be reached. Please check your connection and try again."
+            },
+            "unreadable": {
+                "title": "Data can't be shown",
+                "text": "The server sent data that this version of the GUI can't read. This usually means an old or inconsistent entry in the database, or a GUI version that doesn't match the server.",
+                "entity": "Entry: {id}",
+                "fields": "Affected fields: {fields}",
+                "skippedRows": "No entry couldn't be displayed. | 1 entry couldn't be displayed because it contains data that this version of the GUI can't read. | {count} entries couldn't be displayed because they contain data that this version of the GUI can't read."
             },
             "codes": {
                 "GENERIC": "Generic error",

@@ -20,7 +20,9 @@ export const createExamTemplateClientGroup = (
     createExamTemplateClientGroupSdk({
         client,
         body: { ...encodeWire(clientGroupSchema, group), examTemplateId },
-    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(examTemplateClientGroupSchema, data, config),
+    );
 
 export const editExamTemplateClientGroup = (
     examTemplateId: number,
@@ -32,7 +34,9 @@ export const editExamTemplateClientGroup = (
             ...encodeWire(clientGroupExistingSchema, group),
             examTemplateId,
         },
-    }).then(({ data }) => decodeWire(examTemplateClientGroupSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(examTemplateClientGroupSchema, data, config),
+    );
 
 export const deleteExamTemplateClientGroup = async (
     examTemplateId: number,

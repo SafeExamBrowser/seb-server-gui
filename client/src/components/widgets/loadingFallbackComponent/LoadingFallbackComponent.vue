@@ -11,6 +11,15 @@ TODO @andrei: Refactor LoadingFallbackComponent:
         :style="{ minHeight: '320px' }"
     >
         <ErrorState
+            v-if="unreadable"
+            icon="mdi-alert-circle-outline"
+            color="error"
+            :message="getBackendMessageTitle(unreadable)"
+            :details="getBackendMessageLines(unreadable).join(' ')"
+            :report="formatErrorReport(unreadable)"
+        />
+        <ErrorState
+            v-else
             icon="mdi-alert-circle-outline"
             color="error"
             :message="$t('general.somethingWentWrong')"
@@ -37,6 +46,11 @@ import { computed, watchEffect } from "vue";
 import { VProgressCircular } from "vuetify/components";
 
 import ErrorState from "@/components/widgets/errorState/ErrorState.vue";
+import {
+    getBackendMessageLines,
+    getBackendMessageTitle,
+} from "@/services/errors/backendErrorText.ts";
+import { formatErrorReport } from "@/services/errors/errorReport.ts";
 import { markErrorHandled } from "@/services/errors/handledErrors.ts";
 import { appErrorToMessage } from "@/services/errors/toAppError.ts";
 import type { AppError } from "@/services/errors/types.ts";
@@ -45,6 +59,14 @@ const props = defineProps<{
     loading: boolean;
     errors?: (string | AppError)[];
 }>();
+
+// data the GUI can't read gets its own explanation and the report for technical support
+const unreadable = computed(() =>
+    props.errors?.find(
+        (error): error is Extract<AppError, { kind: "unreadable" }> =>
+            typeof error !== "string" && error.kind === "unreadable",
+    ),
+);
 
 const messages = computed(() =>
     (props.errors ?? []).map((error) =>

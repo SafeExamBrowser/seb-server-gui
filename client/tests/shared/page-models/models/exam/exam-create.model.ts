@@ -181,12 +181,29 @@ export class ExamCreateModel {
     }
 
     //-----------exam template-------------
-    async selectExamTemplate(name: string) {
-        await this.page
+    examTemplateItem(name: string) {
+        return this.page
             .getByRole("listitem")
             .filter({ hasText: name })
-            .first()
-            .click();
+            .first();
+    }
+
+    async selectExamTemplate(name: string) {
+        await this.examTemplateItem(name).click();
+    }
+
+    // A template whose exam type this GUI doesn't know is listed with the reason, but can't be
+    // picked. The list item is only disabled by style: it has neither a disabled attribute nor
+    // aria-disabled, so toBeDisabled() can not see it.
+    async expectExamTemplateUnusable(name: string, examType: string) {
+        const item = this.examTemplateItem(name);
+        await expect(item).toContainText(
+            en.createExam.steps.examTemplate.unknownExamType.replace(
+                "{value}",
+                examType,
+            ),
+        );
+        await expect(item).toHaveClass(/v-list-item--disabled/);
     }
 
     //-----------client groups-------------

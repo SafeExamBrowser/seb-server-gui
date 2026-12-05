@@ -5,6 +5,8 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
 import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 import { ErrorStateModel } from "../../widgets/error-state.model.ts";
+import { FormDialogModel } from "../../widgets/form-dialog.model.ts";
+import { FormFieldModel } from "../../widgets/form-field.model.ts";
 import { SEBSettingsPanelModel } from "../../widgets/seb-settings-panel.model.ts";
 import type { ExamTemplateNamingInput } from "./exam-template-create.model.ts";
 import { SEBSettingsImportDialogModel } from "./seb-settings-import-dialog.model.ts";
@@ -19,6 +21,9 @@ export class ExamTemplateModel extends DetailPageModel {
     readonly breadCrumb: Locator;
     readonly clientGroups: ClientGroupsTableModel;
     readonly sebSettingsImportDialog: SEBSettingsImportDialogModel;
+    // one per indicator row, so it is opened from the row (openIndicatorEditDialog)
+    readonly indicatorEditDialog: FormDialogModel;
+    readonly indicatorNameField: FormFieldModel;
 
     constructor(page: Page) {
         super(page, {
@@ -32,6 +37,12 @@ export class ExamTemplateModel extends DetailPageModel {
         this.sebSettingsImportDialog = new SEBSettingsImportDialogModel(
             page,
             SEB_SETTINGS_IMPORT,
+        );
+        this.indicatorEditDialog = new FormDialogModel(page, "indicators-edit");
+        this.indicatorNameField = new FormFieldModel(
+            page,
+            `${this.indicatorEditDialog.formTestId}-field-name`,
+            "text",
         );
     }
 
@@ -147,6 +158,12 @@ export class ExamTemplateModel extends DetailPageModel {
         for (const threshold of thresholds) {
             await expect(row).toContainText(threshold);
         }
+    }
+
+    async openIndicatorEditDialog(name: string) {
+        await this.indicatorEditDialog.open(
+            this.tableRow(this.crudTable(en.indicators.entityNamePlural), name),
+        );
     }
 
     //---------client groups---------

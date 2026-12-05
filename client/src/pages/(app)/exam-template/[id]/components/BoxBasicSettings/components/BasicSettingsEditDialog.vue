@@ -53,7 +53,11 @@ import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import i18n from "@/i18n";
-import { BasicSettings } from "@/models/examTemplate.ts";
+import { unknownEnumValue } from "@/models/codecs.ts";
+import {
+    BasicSettings,
+    EXAM_TEMPLATE_EXAM_TYPES,
+} from "@/models/examTemplate.ts";
 import {
     toApiClientConfigurationId,
     toSelectableClientConfigurationId,
@@ -103,6 +107,9 @@ const { formFields, loading, errors } = useExamTemplateBasicSettingsFields(
     {
         screenProctoringEnabled: screenProctoringEnabledTransient,
         nameToExcludeFromBlacklist: computed(() => basicSettings.name),
+        unknownExamType: computed(() =>
+            unknownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, basicSettings.examType),
+        ),
     },
 );
 

@@ -33,7 +33,12 @@ import {
     userAccountSchema,
 } from "@/models/userAccount.ts";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
-import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
+import {
+    decodePage,
+    decodeRows,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 // TODO(backend): userRoles should not be mandatory on the register schema. The /register
 // endpoint already assigns EXAM_SUPPORTER server-side; it is sent here only because the shared
@@ -50,24 +55,24 @@ export const registerUserAccount = (
             ...encodeWire(userAccountRegisterSchema, body),
             userRoles: SELF_REGISTER_ROLES,
         },
-    }).then(({ data }) => decodeWire(userAccountSchema, data));
+    }).then(({ data, config }) => decodeWire(userAccountSchema, data, config));
 
 export const getUserAccounts = (
     query?: GetUserAccountsData["query"],
 ): Promise<UserAccountPage> =>
-    getUserAccountsSdk({ client, query }).then(({ data }) =>
-        decodeWire(userAccountPageSchema, data),
+    getUserAccountsSdk({ client, query }).then(({ data, config }) =>
+        decodePage(userAccountPageSchema, data, config),
     );
 
 export const getUserAccountById = (modelId: string): Promise<UserAccount> =>
     getUserAccountByIdSdk({
         client,
         path: { modelId },
-    }).then(({ data }) => decodeWire(userAccountSchema, data));
+    }).then(({ data, config }) => decodeWire(userAccountSchema, data, config));
 
 export const getCurrentUserAccount = (): Promise<UserAccount> =>
-    getCurrentUserAccountSdk({ client }).then(({ data }) =>
-        decodeWire(userAccountSchema, data),
+    getCurrentUserAccountSdk({ client }).then(({ data, config }) =>
+        decodeWire(userAccountSchema, data, config),
     );
 
 export const getUserAccountSupervisors = (
@@ -76,8 +81,9 @@ export const getUserAccountSupervisors = (
     getUserAccountSupervisorsSdk({
         client,
         query,
-    }).then(({ data }) =>
-        (data ?? []).map((name) => decodeWire(userAccountNameSchema, name)),
+    }).then(
+        ({ data, config }) =>
+            decodeRows(userAccountNameSchema, data, config).rows,
     );
 
 export const logUserAccountLogout = async (): Promise<void> => {
@@ -90,13 +96,13 @@ export const createUserAccount = (
     createUserAccountSdk({
         client,
         body: encodeWire(userAccountCreateSchema, body),
-    }).then(({ data }) => decodeWire(userAccountSchema, data));
+    }).then(({ data, config }) => decodeWire(userAccountSchema, data, config));
 
 export const editUserAccount = (body: UserAccount): Promise<UserAccount> =>
     editUserAccountSdk({
         client,
         body: encodeWire(userAccountSchema, body),
-    }).then(({ data }) => decodeWire(userAccountSchema, data));
+    }).then(({ data, config }) => decodeWire(userAccountSchema, data, config));
 
 export const changeUserAccountPassword = (
     body: UserAccountPasswordChange,
@@ -104,19 +110,19 @@ export const changeUserAccountPassword = (
     changeUserAccountPasswordSdk({
         client,
         body: encodeWire(userAccountPasswordChangeSchema, body),
-    }).then(({ data }) => decodeWire(userAccountSchema, data));
+    }).then(({ data, config }) => decodeWire(userAccountSchema, data, config));
 
 export const deleteUserAccount = (modelId: string): Promise<void> =>
-    deleteUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        throwOnEntityProcessingErrors(data),
+    deleteUserAccountSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
 export const activateUserAccount = (modelId: string): Promise<void> =>
-    activateUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        throwOnEntityProcessingErrors(data),
+    activateUserAccountSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
 export const deactivateUserAccount = (modelId: string): Promise<void> =>
-    deactivateUserAccountSdk({ client, path: { modelId } }).then(({ data }) =>
-        throwOnEntityProcessingErrors(data),
+    deactivateUserAccountSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );

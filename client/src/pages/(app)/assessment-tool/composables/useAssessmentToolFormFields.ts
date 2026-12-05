@@ -14,7 +14,10 @@ import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export type AuthMode = "client" | "token";
 
-const LMS_TYPE_LABEL_I18N_KEYS: Record<(typeof LMS_TYPES)[number], string> = {
+export const LMS_TYPE_LABEL_I18N_KEYS: Record<
+    (typeof LMS_TYPES)[number],
+    string
+> = {
     MOCKUP: "assessmentToolConnections.lmsTypes.MOCKUP",
     OPEN_EDX: "assessmentToolConnections.lmsTypes.OPEN_EDX",
     MOODLE: "assessmentToolConnections.lmsTypes.MOODLE",

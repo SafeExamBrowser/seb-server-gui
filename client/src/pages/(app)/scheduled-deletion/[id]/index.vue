@@ -59,12 +59,7 @@
                                 >
                             </v-row>
                             <v-row v-if="info.errorType" class="ma-0">
-                                {{
-                                    $t(
-                                        "scheduledDelete.report.errorType." +
-                                            info.errorType,
-                                    )
-                                }}
+                                {{ deletionErrorTypeLabel(info.errorType) }}
                                 <v-tooltip
                                     activator="parent"
                                     location="top left"
@@ -104,16 +99,7 @@
                     "
                 >
                     <v-col>
-                        <DetailBox
-                            :title="
-                                report.scheduledDelete?.state ===
-                                ScheduledDeleteStatusEnum.PENDING
-                                    ? $t(
-                                          'scheduledDelete.report.examsInfoTitle',
-                                      )
-                                    : $t('scheduledDelete.report.examsDeleted')
-                            "
-                        >
+                        <DetailBox :title="examsTitle">
                             <template #action>
                                 <v-chip
                                     size="small"
@@ -166,14 +152,7 @@
                 <v-row
                     v-if="report.spsDeletions && report.spsDeletions.length > 0"
                 >
-                    <DetailBox
-                        :title="
-                            report.scheduledDelete?.state ===
-                            ScheduledDeleteStatusEnum.PENDING
-                                ? $t('scheduledDelete.report.spsInfoTitle')
-                                : $t('scheduledDelete.report.deletedSPSInfo')
-                        "
-                    >
+                    <DetailBox :title="spsTitle">
                         <template #action>
                             <v-chip size="small" variant="tonal" color="blue">
                                 {{ report.spsDeletions.length }}
@@ -224,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { VChip, VCol, VDivider, VRow, VTooltip } from "vuetify/components";
@@ -233,11 +213,14 @@ import NotFoundPage from "@/components/layout/pages/NotFoundPage.vue";
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import {
+    SCHEDULED_DELETE_STATES,
     ScheduledDeleteStatusEnum,
     SPSGroupInfo,
 } from "@/models/scheduledDeletion.ts";
 import { useScheduledDeletionReport } from "@/pages/(app)/scheduled-deletion/composables/useScheduledDeletionReport";
+import { deletionErrorTypeLabel } from "@/pages/(app)/scheduled-deletion/scheduledDeletionLabels.ts";
 import { typedTo } from "@/router/typedTo";
 import { formatTimestampToFullDate } from "@/utils/timeUtils";
 
@@ -254,6 +237,39 @@ const route = useRoute();
 const id = route.params.id;
 
 const { report } = useScheduledDeletionReport(id);
+
+// pending lists what will be deleted, a known later state what was; a state this GUI doesn't
+// know claims neither
+const deletionPhase = computed(() => {
+    const state = report.scheduledDelete?.state;
+    if (state === ScheduledDeleteStatusEnum.PENDING) {
+        return "pending";
+    }
+    if (
+        state !== undefined &&
+        isKnownEnumValue(SCHEDULED_DELETE_STATES, state)
+    ) {
+        return "done";
+    }
+    return "unknown";
+});
+
+const EXAMS_TITLE_I18N_KEYS = {
+    pending: "scheduledDelete.report.examsInfoTitle",
+    done: "scheduledDelete.report.examsDeleted",
+    unknown: "scheduledDelete.report.exams",
+};
+
+const SPS_TITLE_I18N_KEYS = {
+    pending: "scheduledDelete.report.spsInfoTitle",
+    done: "scheduledDelete.report.deletedSPSInfo",
+    unknown: "scheduledDelete.report.spsInfo",
+};
+
+const examsTitle = computed(() =>
+    t(EXAMS_TITLE_I18N_KEYS[deletionPhase.value]),
+);
+const spsTitle = computed(() => t(SPS_TITLE_I18N_KEYS[deletionPhase.value]));
 
 const notFoundBackLink = {
     label: t("scheduledDelete.notFound.backToList"),

@@ -11,8 +11,9 @@
         <template v-if="headingLevel" #title>
             <component :is="`h${headingLevel}`">{{ message }}</component>
         </template>
-        <template v-if="backLink" #actions>
+        <template v-if="backLink || report" #actions>
             <v-btn
+                v-if="backLink"
                 class="rounded"
                 color="primary"
                 rounded="sm"
@@ -22,6 +23,16 @@
             >
                 {{ backLink.label }}
             </v-btn>
+            <v-btn
+                v-if="report"
+                class="rounded"
+                rounded="sm"
+                variant="text"
+                :data-testid="ERROR_STATE_COPY_TEST_ID"
+                @click="handleCopyDetails"
+            >
+                {{ $t("errors.backend.unexpected.copyAction") }}
+            </v-btn>
         </template>
     </v-empty-state>
 </template>
@@ -30,11 +41,15 @@
 import { VBtn, VEmptyState } from "vuetify/components";
 
 import type { HeadingLevel } from "@/components/widgets/types";
+import { copyErrorReport } from "@/services/notifications/notify.ts";
 
-import { ERROR_STATE_TEST_ID } from "./errorStateContracts.ts";
+import {
+    ERROR_STATE_COPY_TEST_ID,
+    ERROR_STATE_TEST_ID,
+} from "./errorStateContracts.ts";
 import type { ErrorStateBackLink } from "./types.ts";
 
-defineProps<{
+const props = defineProps<{
     icon: string;
     message: string;
     headline?: string;
@@ -42,5 +57,14 @@ defineProps<{
     color?: string;
     backLink?: ErrorStateBackLink;
     headingLevel?: HeadingLevel;
+    // an error report for technical support, offered as "Copy details"
+    report?: string;
 }>();
+
+const handleCopyDetails = () => {
+    if (!props.report) {
+        return;
+    }
+    void copyErrorReport(props.report);
+};
 </script>

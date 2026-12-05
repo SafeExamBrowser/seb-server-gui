@@ -7,6 +7,7 @@ import { onBeforeMount } from "vue";
 import { useRouter } from "vue-router";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser.ts";
+import { knownUserRoles } from "@/models/userAccount.ts";
 import { getLandingRoute } from "@/router/getLandingRoute.ts";
 
 // The former home page is now a role-based landing redirect. The auth guard
@@ -15,7 +16,7 @@ const router = useRouter();
 const { data: currentUser } = useCurrentUserQuery();
 
 onBeforeMount(() => {
-    const userRoles = currentUser.value?.userRoles ?? [];
+    const userRoles = knownUserRoles(currentUser.value?.userRoles ?? []);
     void router.replace(getLandingRoute(userRoles));
 });
 </script>

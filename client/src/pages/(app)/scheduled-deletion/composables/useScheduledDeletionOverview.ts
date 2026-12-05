@@ -25,6 +25,7 @@ export const useScheduledDeletionOverview = () => {
     const {
         items,
         pageCount,
+        skippedRows,
         loading,
         errors,
         options,
@@ -71,6 +72,7 @@ export const useScheduledDeletionOverview = () => {
         list: reactive({
             items,
             pageCount,
+            skippedRows,
             errors,
             options,
             dateValue,

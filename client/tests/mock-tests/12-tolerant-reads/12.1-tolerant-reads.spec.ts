@@ -1,0 +1,352 @@
+import type { Page } from "@playwright/test";
+
+import en from "@/i18n/locales/en.json" with { type: "json" };
+import { CONNECTION_CONFIG_FIELD } from "@/pages/(app)/connection-configuration/connectionConfigurationFormConfig.ts";
+import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormConfig.ts";
+
+import {
+    connectionConfigurationByIdRequest,
+    EDIT_CONFIG_ID,
+} from "../../shared/page-models/models/connection-configuration/connection-configuration-edit.model.ts";
+import {
+    EDIT_USER_UUID,
+    USER_ACCOUNT_SAVE_REQUEST,
+    userAccountByIdRequest,
+} from "../../shared/page-models/models/user-account/user-account-edit.model.ts";
+import { ErrorStateModel } from "../../shared/page-models/widgets/error-state.model.ts";
+import { EXAM_TYPE_LABELS } from "../../utils/helpers";
+import { expectNoRequest } from "../../utils/networkAssertions";
+import { expect, test } from "../fixtures/table-list-fixtures";
+import { getOnly, json } from "../mocks/mock-backend";
+import {
+    EXAM_TEMPLATES,
+    GUI_ABILITIES,
+    UPCOMING_EXAM,
+} from "../mocks/mock-data";
+
+// SEB Server runs at many institutions, with data we can't see: some of it is older than
+// today's validation, and a newer backend sends values this GUI doesn't know. The GUI shows
+// what it can read, says what it can't, and never writes back what it couldn't read.
+
+const EXAM_LIST_REQUEST = /\/api\/admin-api\/v1\/exam(?:$|\?)/;
+const EXAM_REQUEST = new RegExp(
+    `/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`,
+);
+const GUI_ABILITIES_REQUEST =
+    /\/api\/admin-api\/v1\/useraccount\/me\/gui-abilities(?:$|\?)/;
+
+const EXAM_TEMPLATE_LIST_REQUEST =
+    /\/api\/admin-api\/v1\/exam-template(?:$|\?)/;
+
+const UNKNOWN_STATUS_EXAM_ID = 9902;
+const NEW_TYPE_TEMPLATE_ID = 9903;
+
+const existingUser = {
+    uuid: EDIT_USER_UUID,
+    institutionId: 11,
+    name: "Editme",
+    surname: "e2e-tolerant-reads",
+    username: "e2e-tolerant-reads",
+    email: "e2e-tolerant-reads@example.com",
+    active: true,
+    language: "en",
+    timezone: "UTC",
+    userRoles: ["EXAM_ADMIN", "EXAM_SUPPORTER"],
+};
+
+const unknownValue = (value: string) =>
+    en.general.unknownValue.replace("{value}", value);
+
+const serve = (page: Page, url: RegExp, body: unknown) =>
+    page.route(
+        url,
+        getOnly((route) => json(route, body)),
+    );
+
+const clipboardText = (page: Page) =>
+    page.evaluate(() => navigator.clipboard.readText());
+
+test.describe("12 Tolerant reads", () => {
+    // these specs serve such data on purpose
+    test.use({
+        allowWireWarnings: true,
+        permissions: ["clipboard-read", "clipboard-write"],
+        timezoneId: "UTC",
+    });
+
+    test("A a list shows the rows it can read and says which it skipped", async ({
+        exams,
+    }) => {
+        const overlongName = `e2e-tolerant-reads-${"x".repeat(260)}`;
+        await serve(exams.page, EXAM_LIST_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 10,
+            complete: true,
+            content: [
+                { ...UPCOMING_EXAM, quizName: overlongName },
+                {
+                    ...UPCOMING_EXAM,
+                    id: UNKNOWN_STATUS_EXAM_ID,
+                    quizName: "e2e-tolerant-reads-paused",
+                    status: "PAUSED",
+                },
+                {
+                    ...UPCOMING_EXAM,
+                    id: undefined,
+                    quizName: "e2e-tolerant-reads-no-id",
+                },
+            ],
+        });
+
+        await exams.goto();
+
+        await test.step("a name longer than today's limit is shown", async () => {
+            await expect(
+                exams.table.cell(UPCOMING_EXAM.id, "quizName"),
+            ).toContainText(overlongName);
+        });
+
+        await test.step("a status this GUI doesn't know is shown as unknown", async () => {
+            await expect(
+                exams.table.cell(UNKNOWN_STATUS_EXAM_ID, "status"),
+            ).toHaveText(unknownValue("PAUSED"));
+        });
+
+        await test.step("the row without an id is skipped, and the list says so", async () => {
+            await expect(exams.table.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
+            await exams.table.skippedRowsCopyButton.click();
+            await expect
+                .poll(() => clipboardText(exams.page))
+                .toContain("row 2, entry unknown");
+            await expect
+                .poll(() => clipboardText(exams.page))
+                .toContain("id: Exam response is missing its id");
+        });
+    });
+
+    test("B an exam it can't read names the fields, and copies the details to report", async ({
+        exam,
+    }) => {
+        await serve(exam.page, EXAM_REQUEST, {
+            ...UPCOMING_EXAM,
+            status: undefined,
+        });
+        const errorState = new ErrorStateModel(exam.page);
+
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the error says what can't be shown and which field", async () => {
+            await errorState.expectVisible();
+            await expect(errorState.root).toContainText(
+                en.errors.backend.unreadable.title,
+            );
+            await expect(errorState.root).toContainText(
+                en.errors.backend.unreadable.entity.replace(
+                    "{id}",
+                    String(UPCOMING_EXAM.id),
+                ),
+            );
+            await expect(errorState.root).toContainText(
+                en.errors.backend.unreadable.fields.replace(
+                    "{fields}",
+                    "status",
+                ),
+            );
+        });
+
+        await test.step("Copy details copies the request, the entry and the issue", async () => {
+            await errorState.copyButton.click();
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain("status: Exam response is missing its status");
+            const report = await clipboardText(exam.page);
+            expect(report).toContain(`Entity:  ${UPCOMING_EXAM.id}`);
+            expect(report).toMatch(
+                new RegExp(`Request: GET \\S*/exam/${UPCOMING_EXAM.id}`),
+            );
+        });
+    });
+
+    test("C an exam type this GUI doesn't know is shown, and a save asks for a known one", async ({
+        exam,
+    }) => {
+        await serve(exam.page, EXAM_REQUEST, {
+            ...UPCOMING_EXAM,
+            type: "NEW_TYPE",
+        });
+
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the basic settings show the type as unknown", async () => {
+            await exam.expectBasicSettingText(
+                en.examDetail.info.type,
+                unknownValue("NEW_TYPE"),
+            );
+        });
+
+        await test.step("the supervisors can't be edited, their save would send the type back", async () => {
+            await exam.expectEditButtonDisabled(en.boxSupervisors.dialogTitle);
+        });
+
+        await test.step("the basic settings ask for a known type before saving", async () => {
+            const dialog = await exam.openEditDialog(
+                en.examDetail.boxes.basicSettings.title,
+            );
+            await expect(dialog).toContainText(
+                en.general.unknownValueToReplace.replace("{value}", "NEW_TYPE"),
+            );
+            await dialog
+                .getByRole("button", { name: en.general.cancelButton })
+                .click();
+            await expect(dialog).toBeHidden();
+        });
+
+        await test.step("with a known type, the exam saves", async () => {
+            const request = exam.page.waitForRequest(
+                (candidate) =>
+                    candidate.method() === "PUT" &&
+                    EXAM_LIST_REQUEST.test(candidate.url()),
+            );
+            await exam.changeExamType(EXAM_TYPE_LABELS.MANAGED);
+            expect((await request).postDataJSON()).toMatchObject({
+                id: UPCOMING_EXAM.id,
+                type: "MANAGED",
+            });
+        });
+    });
+
+    test("D a user account with an old over-long name and invalid email loads, and the form flags them", async ({
+        userAccountEdit,
+    }) => {
+        const page = userAccountEdit.page;
+        const overlongName = "x".repeat(300);
+        await serve(page, userAccountByIdRequest(EDIT_USER_UUID), {
+            ...existingUser,
+            name: overlongName,
+            email: "not-an-email",
+        });
+
+        await userAccountEdit.goto();
+        await userAccountEdit
+            .field(USER_ACCOUNT_FIELD.name)
+            .expectValue(overlongName);
+        await userAccountEdit
+            .field(USER_ACCOUNT_FIELD.email)
+            .expectValue("not-an-email");
+
+        await expectNoRequest({
+            page,
+            method: "PUT",
+            urlRegex: USER_ACCOUNT_SAVE_REQUEST,
+            action: async () => {
+                await userAccountEdit
+                    .field(USER_ACCOUNT_FIELD.surname)
+                    .set("e2e-tolerant-reads-changed");
+                await userAccountEdit.submit();
+                await userAccountEdit
+                    .field(USER_ACCOUNT_FIELD.name)
+                    .expectError();
+                await userAccountEdit
+                    .field(USER_ACCOUNT_FIELD.email)
+                    .expectError();
+            },
+        });
+    });
+
+    test("E a user account with a role this GUI doesn't know is read-only", async ({
+        userAccountEdit,
+    }) => {
+        const page = userAccountEdit.page;
+        await serve(page, userAccountByIdRequest(EDIT_USER_UUID), {
+            ...existingUser,
+            userRoles: [...existingUser.userRoles, "AUDITOR"],
+        });
+
+        await userAccountEdit.gotoReadOnly();
+
+        await userAccountEdit.expectReadOnlyWithUnknownRole("AUDITOR");
+        await userAccountEdit
+            .field(USER_ACCOUNT_FIELD.surname)
+            .expectValue(existingUser.surname);
+    });
+
+    test("F abilities this GUI doesn't know don't lock the user out", async ({
+        exams,
+    }) => {
+        await serve(exams.page, GUI_ABILITIES_REQUEST, {
+            ...GUI_ABILITIES,
+            components: [...GUI_ABILITIES.components, "A_NEWER_COMPONENT"],
+            actions: [...GUI_ABILITIES.actions, "A_NEWER_ACTION"],
+        });
+
+        await exams.goto();
+
+        await exams.table.expectRowVisible(UPCOMING_EXAM.id);
+    });
+
+    test("G an exam template with an exam type this GUI doesn't know can't be used for a new exam", async ({
+        examCreate,
+    }) => {
+        const [knownTemplate] = EXAM_TEMPLATES;
+        const newTypeTemplate = {
+            ...knownTemplate,
+            id: NEW_TYPE_TEMPLATE_ID,
+            name: "e2e-tolerant-reads-new-type-template",
+            examType: "NEW_TYPE",
+        };
+        await serve(examCreate.page, EXAM_TEMPLATE_LIST_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 500,
+            content: [knownTemplate, newTypeTemplate],
+        });
+
+        await examCreate.gotoWithURL();
+        await examCreate.fillExamWithURL({
+            name: "e2e-tolerant-reads-exam",
+            description: "",
+            url: "https://example.org/e2e-tolerant-reads",
+        });
+        await examCreate.goToNextStep();
+        await examCreate.expectStepVisible(
+            en.createExam.steps.examTemplate.title,
+        );
+
+        await examCreate.expectExamTemplateUnusable(
+            newTypeTemplate.name,
+            newTypeTemplate.examType,
+        );
+        await examCreate.selectExamTemplate(knownTemplate.name);
+    });
+
+    test("H a connection configuration with a VDI setup this GUI doesn't know can't be saved", async ({
+        connectionConfigurationEdit,
+    }) => {
+        await serve(
+            connectionConfigurationEdit.page,
+            connectionConfigurationByIdRequest(EDIT_CONFIG_ID),
+            {
+                id: EDIT_CONFIG_ID,
+                institutionId: 11,
+                name: "e2e-tolerant-reads-connection-config",
+                sebConfigPurpose: "START_EXAM",
+                sebServerPingTime: 1000,
+                vdiSetup: "CITRIX",
+                sebServerFallback: false,
+                active: false,
+            },
+        );
+
+        await connectionConfigurationEdit.goto();
+        await connectionConfigurationEdit
+            .field(CONNECTION_CONFIG_FIELD.name)
+            .set("e2e-tolerant-reads-connection-config-changed");
+
+        await connectionConfigurationEdit.expectSaveBlockedByUnknownVdiSetup(
+            "CITRIX",
+        );
+    });
+});

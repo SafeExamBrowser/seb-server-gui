@@ -17,7 +17,9 @@ export const getConfigurationNode = (
     getConfigurationNodeByIdSdk({
         client,
         path: { modelId: String(configurationNodeId) },
-    }).then(({ data }) => decodeWire(configurationNodeSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(configurationNodeSchema, data, config),
+    );
 
 export const exportSEBSettings = (configurationNodeId: number): Promise<Blob> =>
     downloadPlainXmlConfigSdk({

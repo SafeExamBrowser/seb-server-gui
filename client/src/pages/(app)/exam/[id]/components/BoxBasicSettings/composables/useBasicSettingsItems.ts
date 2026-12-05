@@ -2,13 +2,11 @@ import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import i18n from "@/i18n";
-import {
-    ExamTypeEnum,
-    toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_TYPE_VALUES } from "@/models/exam.ts";
 import type { BasicSettings } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
 import { useConsecutiveExamNamesQuery } from "@/pages/(app)/exam/api/useConsecutiveExamNamesQuery.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
 
 export const useBasicSettingsItems = (
@@ -109,9 +107,10 @@ export const useBasicSettingsItems = (
             label: i18n.global.t("examDetail.info.type"),
             value: {
                 type: "string",
-                value: i18n.global.t(
-                    toSelectableExamType(basicSettings.value.type) ??
-                        ExamTypeEnum.UNDEFINED,
+                value: enumValueLabel(
+                    EXAM_TYPE_VALUES,
+                    basicSettings.value.type,
+                    (type) => i18n.global.t(type),
                 ),
             },
         });
