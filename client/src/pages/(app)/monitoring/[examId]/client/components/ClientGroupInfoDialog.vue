@@ -1,5 +1,5 @@
 <template>
-    <v-card>
+    <v-card data-testid="monitoring-clients-group-dialog">
         <v-toolbar color="transparent">
             <v-toolbar-title
                 :id="titleId"
@@ -27,6 +27,7 @@
                             <v-col>
                                 <v-text-field
                                     v-model="groupNameField"
+                                    data-testid="monitoring-clients-group-dialog-name"
                                     density="compact"
                                     hide-details
                                     readonly
@@ -45,6 +46,7 @@
                             <v-col>
                                 <v-select
                                     v-model="clientGroupTypeSelect"
+                                    data-testid="monitoring-clients-group-dialog-type"
                                     density="compact"
                                     hide-details
                                     :items="clientGroupItems"
@@ -85,6 +87,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="startIpField"
+                                        data-testid="monitoring-clients-group-dialog-ipRangeStart"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -103,6 +106,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="endIpField"
+                                        data-testid="monitoring-clients-group-dialog-ipRangeEnd"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -132,6 +136,7 @@
                                 <v-col>
                                     <v-select
                                         v-model="clientOsField"
+                                        data-testid="monitoring-clients-group-dialog-clientOS"
                                         density="compact"
                                         hide-details
                                         :items="clientOSItems"
@@ -161,6 +166,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="startLetterField"
+                                        data-testid="monitoring-clients-group-dialog-nameRangeStartLetter"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -181,6 +187,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="endLetterField"
+                                        data-testid="monitoring-clients-group-dialog-nameRangeEndLetter"
                                         density="compact"
                                         hide-details
                                         readonly

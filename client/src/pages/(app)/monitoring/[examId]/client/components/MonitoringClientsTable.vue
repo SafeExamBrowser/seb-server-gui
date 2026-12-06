@@ -102,6 +102,7 @@
                                         class="mb-2"
                                         :class="[groupIndex == 0 ? 'mt-2' : '']"
                                         color="primary"
+                                        data-testid="monitoring-clients-group-chip"
                                         size="small"
                                         variant="tonal"
                                         @click.stop="

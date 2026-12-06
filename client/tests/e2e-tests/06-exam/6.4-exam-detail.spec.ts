@@ -1,23 +1,84 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-list.model.ts";
+import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import { EXAM_TYPE_LABELS } from "../../utils/helpers.ts";
 import {
+    CLIENT_GROUPS_EXAM,
     DETAIL_EXAM,
     SEB_RESTRICTION_EXAM,
     TESTMAIN_TIME_ZONE,
 } from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// Each test changes its own exam from V306_1 or V308_1. Not covered here, because a real backend can't produce
-// them: switching screen proctoring on needs the screen proctoring server, and the consecutive exam
-// needs an assessment tool with full LMS integration (the MOCKUP one has none, so the backend offers
-// no candidates). The mocked 6.4 covers both.
+// Each test changes its own exam, or its own client groups, from V306_1, V308_1 or V309_1. Not covered here,
+// because a real backend can't produce them: switching screen proctoring on and applying the
+// screen-proctored client groups need the screen proctoring server, and the consecutive exam needs an
+// assessment tool with full LMS integration (the MOCKUP one has none, so the backend offers no
+// candidates). The mocked 6.4 covers them; M reads a screen-proctored group that V309_1 seeds.
 
 const ACTIONS = en.examDetail.sidePanel.actions;
 
 // "<user> - <date>" of the last change of the exam configuration
 const LAST_MODIFIED = /^.+ - \w+ \d{1,2}, \d{4} • \d{2}:\d{2}$/;
+
+// the client groups V309_1 seeds
+const GROUP_TO_EDIT = {
+    type: "IP_V4_RANGE",
+    name: "e2e-exam-group-edit",
+    ipRangeStart: "10.2.0.1",
+    ipRangeEnd: "10.2.0.50",
+} satisfies ClientGroupInput;
+
+const GROUP_TO_DELETE = {
+    type: "NAME_ALPHABETICAL_RANGE",
+    name: "e2e-exam-group-delete",
+    nameRangeStartLetter: "A",
+    nameRangeEndLetter: "M",
+} satisfies ClientGroupInput;
+
+// no spec changes it, so once it is listed, the table has loaded
+const KEPT_GROUP = {
+    type: "CLIENT_OS",
+    name: "e2e-exam-group-kept",
+    clientOS: "I_OS",
+} satisfies ClientGroupInput;
+
+const SCREEN_PROCTORED_GROUP = {
+    type: "CLIENT_OS",
+    name: "e2e-exam-group-screen-proctored",
+    clientOS: "WINDOWS",
+    screenProctoringEnabled: true,
+} satisfies ClientGroupInput;
+
+const NOT_SCREEN_PROCTORED_GROUP = {
+    type: "IP_V4_RANGE",
+    name: "e2e-exam-group-not-screen-proctored",
+    ipRangeStart: "10.3.0.1",
+    ipRangeEnd: "10.3.0.50",
+    screenProctoringEnabled: false,
+} satisfies ClientGroupInput;
+
+// names no seed uses
+const NEW_GROUPS = [
+    {
+        type: "IP_V4_RANGE",
+        name: "e2e-exam-group-ip-range",
+        ipRangeStart: "192.168.20.1",
+        ipRangeEnd: "192.168.20.200",
+    },
+    {
+        type: "CLIENT_OS",
+        name: "e2e-exam-group-client-os",
+        clientOS: "MAC_OS",
+    },
+    {
+        type: "NAME_ALPHABETICAL_RANGE",
+        name: "e2e-exam-group-name-range",
+        nameRangeStartLetter: "N",
+        nameRangeEndLetter: "Z",
+    },
+] satisfies ClientGroupInput[];
 
 test.use({ timezoneId: TESTMAIN_TIME_ZONE });
 
@@ -284,6 +345,89 @@ test.describe("06 Exam - Detail", () => {
                 keys.browserExamKey,
                 newBrowserExamKey,
             );
+        });
+    });
+
+    test("J client groups of each type are added to the exam and kept", async ({
+        exam,
+    }) => {
+        const { id } = CLIENT_GROUPS_EXAM.groups;
+        await exam.goto(id);
+
+        for (const group of NEW_GROUPS) {
+            await test.step(`add the ${group.type} group "${group.name}"`, async () => {
+                await exam.clientGroups.add(group);
+                await exam.clientGroups.expectRow(group);
+            });
+        }
+
+        await test.step("after a reload the table lists them with their values", async () => {
+            await exam.goto(id);
+            for (const group of NEW_GROUPS) {
+                await exam.clientGroups.expectRow(group);
+                await exam.clientGroups.expectEditDialogValues(group);
+            }
+        });
+    });
+
+    test("K an edited client group keeps its changes", async ({ exam }) => {
+        const { id } = CLIENT_GROUPS_EXAM.groups;
+        const edited = {
+            ...GROUP_TO_EDIT,
+            name: "e2e-exam-group-renamed",
+            ipRangeEnd: "10.2.0.99",
+        } satisfies ClientGroupInput;
+        await exam.goto(id);
+
+        await test.step("change the name and the IP range of the group", async () => {
+            await exam.clientGroups.edit(GROUP_TO_EDIT.name, edited);
+            await exam.clientGroups.expectRow(edited);
+        });
+
+        await test.step("after a reload the table shows the new values", async () => {
+            await exam.goto(id);
+            await exam.clientGroups.expectRow(edited);
+            await exam.clientGroups.expectRowAbsent(GROUP_TO_EDIT.name);
+            await exam.clientGroups.expectEditDialogValues(edited);
+        });
+    });
+
+    test("L a deleted client group stays deleted", async ({ exam }) => {
+        const { id } = CLIENT_GROUPS_EXAM.groups;
+        await exam.goto(id);
+        await exam.clientGroups.expectRow(GROUP_TO_DELETE);
+
+        await test.step("delete the group", async () => {
+            await exam.clientGroups.delete(GROUP_TO_DELETE.name);
+            await exam.clientGroups.expectRowAbsent(GROUP_TO_DELETE.name);
+        });
+
+        await test.step("after a reload the table doesn't list it", async () => {
+            await exam.goto(id);
+            await exam.clientGroups.expectRow(KEPT_GROUP);
+            await exam.clientGroups.expectRowAbsent(GROUP_TO_DELETE.name);
+        });
+    });
+
+    test("M an exam with screen proctoring shows which client groups are screen-proctored", async ({
+        exam,
+    }) => {
+        const { id, fallbackGroupName } = CLIENT_GROUPS_EXAM.screenProctoring;
+        await exam.goto(id);
+
+        await test.step("the table flags the screen-proctored group only", async () => {
+            await exam.clientGroups.expectRow(SCREEN_PROCTORED_GROUP);
+            await exam.clientGroups.expectRow(NOT_SCREEN_PROCTORED_GROUP);
+        });
+
+        await test.step("the edit dialog shows the flag on", async () => {
+            await exam.clientGroups.expectEditDialogValues(
+                SCREEN_PROCTORED_GROUP,
+            );
+        });
+
+        await test.step("the fallback group of screen proctoring is listed", async () => {
+            await exam.clientGroups.expectFallbackRow(fallbackGroupName);
         });
     });
 });

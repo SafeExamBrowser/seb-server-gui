@@ -60,6 +60,19 @@ export const SEB_RESTRICTION_EXAM = {
     },
 } as const;
 
+// The exams seeded by seb-server's V309_1__e2e_exam_client_groups.sql (institution 11), up-coming, for
+// the client group specs.
+export const CLIENT_GROUPS_EXAM = {
+    // the specs add, edit and delete its groups
+    groups: { id: 9901, name: "e2e-exam-client-groups" },
+    // screen proctoring on, with one screen-proctored group; read-only
+    screenProctoring: {
+        id: 9902,
+        name: "e2e-exam-client-groups-sp",
+        fallbackGroupName: "e2e-exam-client-groups-fallback",
+    },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

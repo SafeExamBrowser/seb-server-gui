@@ -12,8 +12,17 @@ const PAGE_TEST_ID = "monitoring-detail-clients-page";
 
 // columns before the optional indicator columns, so their position is fixed
 const ICONS_COLUMN = 1;
-const GROUPS_COLUMN = 3;
 const STATUS_COLUMN = 5;
+
+const GROUP_CHIP = "monitoring-clients-group-chip";
+const GROUP_DIALOG = "monitoring-clients-group-dialog";
+
+type GroupDialogField =
+    | "name"
+    | "ipRangeStart"
+    | "ipRangeEnd"
+    | "nameRangeStartLetter"
+    | "nameRangeEndLetter";
 
 // the testIdSuffix of the filter sections in useMonitoringClientsFilters.ts
 export const MONITORING_CLIENTS_FILTER = {
@@ -83,12 +92,36 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async expectRowGroups(sessionName: string, groupNames: string[]) {
-        await expect(
-            this.row(sessionName)
-                .locator("td")
-                .nth(GROUPS_COLUMN)
-                .locator(".v-chip"),
-        ).toHaveText(groupNames);
+        await expect(this.groupChips(sessionName)).toHaveText(groupNames);
+    }
+
+    // a group chip opens a dialog with the group's values
+    async openGroupDialog(sessionName: string, groupName: string) {
+        await this.groupChips(sessionName)
+            .filter({ hasText: groupName })
+            .click();
+        await expect(this.groupDialog()).toBeVisible();
+    }
+
+    // the values of the group dialog's text fields
+    async expectGroupDialogValues(
+        values: Partial<Record<GroupDialogField, string>>,
+    ) {
+        for (const [field, value] of Object.entries(values)) {
+            await expect(
+                this.page
+                    .getByTestId(`${GROUP_DIALOG}-${field}`)
+                    .locator("input"),
+            ).toHaveValue(value);
+        }
+    }
+
+    private groupChips(sessionName: string): Locator {
+        return this.row(sessionName).getByTestId(GROUP_CHIP);
+    }
+
+    private groupDialog(): Locator {
+        return this.page.getByTestId(GROUP_DIALOG);
     }
 
     async expectLockPendingIcon(sessionName: string, visible: boolean) {
