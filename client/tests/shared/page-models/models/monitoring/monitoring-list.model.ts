@@ -9,6 +9,8 @@ export const MONITORING_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
 } as const;
 
 // useMonitoringFilters.ts defines these filter sections without a

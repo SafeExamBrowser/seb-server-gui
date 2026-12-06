@@ -10,6 +10,8 @@ export const ANALYZE_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
 } as const;
 
 // useAnalyzeTableFilters.ts reuses the exam family's filter keys
@@ -50,5 +52,12 @@ export class AnalyzeListModel extends TableListPageModel {
 
     downloadSebLogsButton(id: string | number) {
         return this.table.rowAction(id, "downloadSEBLogs");
+    }
+
+    // resolves with the download the SEB log export of the exam in the given row starts
+    async downloadSebLogs(id: string | number) {
+        const download = this.page.waitForEvent("download");
+        await this.downloadSebLogsButton(id).click();
+        return download;
     }
 }

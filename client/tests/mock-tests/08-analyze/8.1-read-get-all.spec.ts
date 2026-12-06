@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { ANALYZE_COLUMN } from "../../shared/page-models/models/analyze/analyze-list.model.ts";
 import { waitForRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
@@ -8,6 +10,7 @@ const searchName = "e2e-getall-exam";
 const finishedSpsId = 9204;
 const archivedId = 9205;
 const finishedUndefinedId = 9206;
+const EXPORT_URL = /\/api\/seb-client-event\/export(?:$|\?)/i;
 
 test.describe("08 Analyze - READ Get All", () => {
     test("A searches by name and shows the matching row", async ({
@@ -174,7 +177,7 @@ test.describe("08 Analyze - READ Get All", () => {
             const requestPromise = waitForRequest(
                 analyzeExams.page,
                 "GET",
-                /\/api\/seb-client-event\/export(?:$|\?)/i,
+                EXPORT_URL,
             );
             await analyzeExams.downloadSebLogsButton(archivedId).click();
             const request = await requestPromise;
@@ -204,5 +207,36 @@ test.describe("08 Analyze - READ Get All", () => {
         await expect(
             analyzeExams.page.getByText("No Data Available"),
         ).toBeVisible();
+    });
+
+    test("H exports the SEB logs of an exam as a CSV file named after it", async ({
+        analyzeExams,
+    }) => {
+        await analyzeExams.goto();
+        await analyzeExams.expectListRequestSucceeded(() =>
+            analyzeExams.search(searchName),
+        );
+        await analyzeExams.table.expectRowVisible(archivedId);
+
+        const requestPromise = waitForRequest(
+            analyzeExams.page,
+            "GET",
+            EXPORT_URL,
+        );
+        const download = await analyzeExams.downloadSebLogs(archivedId);
+
+        const params = new URL((await requestPromise).url()).searchParams;
+        expect(Object.fromEntries(params)).toMatchObject({
+            examId: String(archivedId),
+            exportType: "CSV",
+            includeExamDetails: "true",
+            includeConnectionDetails: "true",
+        });
+        expect(download.suggestedFilename()).toMatch(
+            new RegExp(`^SEBClientLogs_${searchName}-05_.+\\.csv$`),
+        );
+        expect(await readFile(await download.path(), "utf8")).toBe(
+            "exam,client,event\n",
+        );
     });
 });

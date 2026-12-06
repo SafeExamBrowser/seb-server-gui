@@ -84,6 +84,30 @@ export const CONNECTION_EXAM = {
     activeSebClients: { id: 9313, name: "e2e-exam-active-clients" },
 } as const;
 
+// The exams seeded by seb-server's V311_1__e2e_monitoring_lists.sql (institution 11, read-only), each
+// set more than one page at page_size 5. The lists' search, filters and sort run on SEEDED_EXAM.
+export const MONITORING_LIST_EXAM = {
+    searchToken: "e2e-monitoring-list",
+    // running
+    ids: [9411, 9412, 9413, 9414, 9415, 9416],
+} as const;
+
+export const ANALYZE_LIST_EXAM = {
+    searchToken: "e2e-analyze-list",
+    // finished
+    ids: [9421, 9422, 9423, 9424, 9425, 9426],
+    // screen proctoring enabled, and one SEB client connection whose three events its log export lists
+    withLogs: {
+        id: 9421,
+        name: "e2e-analyze-list-01",
+        events: [
+            "e2e-analyze-export-info",
+            "e2e-analyze-export-warning",
+            "e2e-analyze-export-error",
+        ],
+    },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend
