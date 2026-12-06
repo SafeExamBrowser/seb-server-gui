@@ -15,6 +15,7 @@
                 <v-select
                     v-model="selectedConnectionId"
                     class="mt-4"
+                    data-testid="exam-connection-configuration-select"
                     density="compact"
                     hide-details
                     item-title="name"

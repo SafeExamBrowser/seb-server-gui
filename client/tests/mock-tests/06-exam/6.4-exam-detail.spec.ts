@@ -1,5 +1,6 @@
 import type { Request } from "@playwright/test";
 
+import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
@@ -24,12 +25,17 @@ import {
 } from "../mocks/monitoring-mock-data.ts";
 
 const ACTIONS = en.examDetail.sidePanel.actions;
+const SEB_SETTINGS = en.examDetail.boxes.sebSettings;
 
 const EXAM_CONFIG_MAPPING_URL =
     /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
 const CONFIGURATION_NODE_URL =
     /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
 const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
+const ACTIVE_SEB_CLIENTS_URL =
+    /\/api\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/;
+const CONNECTION_DOWNLOAD_URL =
+    /\/api\/client_configuration\/download\/\d+(?:$|\?)/;
 
 // the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
 const EXAM_CONFIGURATION_NODE = {
@@ -792,5 +798,57 @@ test.describe("06 Exam - Detail", () => {
             await exam.clientGroups.expectRowAbsent(macs.name);
             await exam.clientGroups.expectFallbackRow(fallbackGroupName);
         });
+    });
+
+    test("T the SEB settings can only be viewed while SEB clients are connected to the exam", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        const isActiveClientsLookup = isRequest(
+            "GET",
+            new RegExp(
+                `/exam/seb-settings/${UPCOMING_EXAM.id}/active-seb-clients$`,
+            ),
+        );
+
+        await test.step("without connected SEB clients, the SEB settings can be edited", async () => {
+            const lookup = page.waitForRequest(isActiveClientsLookup);
+            await exam.goto(UPCOMING_EXAM.id);
+            await (await lookup).response();
+            await exam.expectBoxButtonVisible(SEB_SETTINGS.edit);
+        });
+
+        // the dialog's notice is covered by the full 6.4 O: its SEB settings aren't mocked
+        await test.step("with connected SEB clients, they can only be viewed", async () => {
+            await page.route(ACTIVE_SEB_CLIENTS_URL, (route) =>
+                route.fulfill({ json: 2 }),
+            );
+            await exam.goto(UPCOMING_EXAM.id);
+            await exam.expectBoxButtonVisible(SEB_SETTINGS.view);
+        });
+    });
+
+    test("U a failing connection download shows an error", async ({ exam }) => {
+        const page = exam.page;
+        await page.route(CONNECTION_DOWNLOAD_URL, (route) =>
+            route.fulfill({
+                status: 400,
+                json: [
+                    {
+                        messageCode: ErrorCode.ILLEGAL_API_ARGUMENT,
+                        systemMessage: "Download failed (forced by Playwright)",
+                    },
+                ],
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await exam.startConnectionDownload(activeConfigurations[0].name);
+
+        await expect(
+            page.locator(".v-snackbar__content").first(),
+        ).toContainText(
+            en.examDetail.sidePanel.errors.downloadExamConnectionFailed,
+        );
     });
 });

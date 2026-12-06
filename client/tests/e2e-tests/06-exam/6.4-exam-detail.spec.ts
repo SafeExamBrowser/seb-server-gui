@@ -4,20 +4,27 @@ import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import { EXAM_TYPE_LABELS } from "../../utils/helpers.ts";
 import {
+    createConnectionConfiguration,
+    setExamDefaultConnectionConfiguration,
+} from "../fixtures/backend-api.ts";
+import { readConnectionConfigurationFile } from "../fixtures/connection-configuration-file.ts";
+import {
     CLIENT_GROUPS_EXAM,
+    CONNECTION_EXAM,
     DETAIL_EXAM,
     SEB_RESTRICTION_EXAM,
     TESTMAIN_TIME_ZONE,
 } from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// Each test changes its own exam, or its own client groups, from V306_1, V308_1 or V309_1. Not covered here,
+// Each test changes its own exam, or its own client groups, from V306_1, V308_1, V309_1 or V310_1. Not covered here,
 // because a real backend can't produce them: switching screen proctoring on and applying the
 // screen-proctored client groups need the screen proctoring server, and the consecutive exam needs an
 // assessment tool with full LMS integration (the MOCKUP one has none, so the backend offers no
 // candidates). The mocked 6.4 covers them; M reads a screen-proctored group that V309_1 seeds.
 
 const ACTIONS = en.examDetail.sidePanel.actions;
+const SEB_SETTINGS = en.examDetail.boxes.sebSettings;
 
 // "<user> - <date>" of the last change of the exam configuration
 const LAST_MODIFIED = /^.+ - \w+ \d{1,2}, \d{4} • \d{2}:\d{2}$/;
@@ -79,6 +86,18 @@ const NEW_GROUPS = [
         nameRangeEndLetter: "Z",
     },
 ] satisfies ClientGroupInput[];
+
+// The default connection configuration N downloads, created through the REST API (see
+// createConnectionConfiguration); a name no seed uses. Its ping interval is its own, so its file
+// names it.
+const DEFAULT_CONFIGURATION = {
+    name: "e2e-exam-download-default-configuration",
+    pingInterval: 1500,
+};
+
+// the downloaded SEB settings connect SEB to the given exam
+const examEntry = (examId: number) =>
+    new RegExp(`<key>exam</key>\\s*<string>${examId}</string>`);
 
 test.use({ timezoneId: TESTMAIN_TIME_ZONE });
 
@@ -429,5 +448,51 @@ test.describe("06 Exam - Detail", () => {
         await test.step("the fallback group of screen proctoring is listed", async () => {
             await exam.clientGroups.expectFallbackRow(fallbackGroupName);
         });
+    });
+
+    test("N an exam with a default connection configuration downloads it without asking", async ({
+        exam,
+        request,
+    }) => {
+        const { id } = CONNECTION_EXAM.downloadDefault;
+        const configurationId = await createConnectionConfiguration(
+            request,
+            DEFAULT_CONFIGURATION.name,
+            DEFAULT_CONFIGURATION.pingInterval,
+        );
+        await setExamDefaultConnectionConfiguration(
+            request,
+            id,
+            configurationId,
+        );
+        await exam.goto(id);
+
+        const download = await exam.downloadConnection();
+
+        await expect(exam.connectionDialog()).toBeHidden();
+        const settings = await readConnectionConfigurationFile(
+            await download.path(),
+        );
+        expect(settings).toMatch(examEntry(id));
+        expect(settings).toMatch(
+            new RegExp(
+                `<key>pingInterval</key>\\s*<integer>${DEFAULT_CONFIGURATION.pingInterval}</integer>`,
+            ),
+        );
+    });
+
+    test("O the SEB settings of an exam with connected SEB clients can only be viewed", async ({
+        exam,
+    }) => {
+        await exam.goto(CONNECTION_EXAM.activeSebClients.id);
+
+        const dialog = await exam.openEditDialog(SEB_SETTINGS.view);
+
+        await expect(dialog).toContainText(
+            en.examDetail.main.activeSEBClientsNote,
+        );
+        await expect(
+            dialog.getByRole("button", { name: en.general.saveButton }),
+        ).toBeDisabled();
     });
 });

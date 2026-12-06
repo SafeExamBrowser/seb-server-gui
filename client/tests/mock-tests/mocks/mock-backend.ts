@@ -985,7 +985,13 @@ export async function installMockBackend(page: Page, browser: string) {
         },
     );
 
-    // --- exam connection download (6.3 exam detail) -------------------------------
+    // --- active SEB clients (SEB settings box, 6.4 exam detail): none connected -----
+    await page.route(
+        /\/api\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/,
+        getOnly((route) => json(route, 0)),
+    );
+
+    // --- exam connection download (6.4 exam detail) -------------------------------
     await page.route(
         /\/api\/client_configuration\/active(?:$|\?)/,
         getOnly((route, url) =>
