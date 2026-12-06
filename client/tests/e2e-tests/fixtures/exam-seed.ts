@@ -73,6 +73,17 @@ export const CLIENT_GROUPS_EXAM = {
     },
 } as const;
 
+// The exams seeded by seb-server's V310_1__e2e_exam_seb_settings_box_downloads.sql (institution 11),
+// up-coming, for the connection download and the active SEB client specs.
+export const CONNECTION_EXAM = {
+    // no default connection configuration, so the download asks for one
+    downloadFromDialog: { id: 9311, name: "e2e-exam-download-dialog" },
+    // the spec sets its default connection configuration
+    downloadDefault: { id: 9312, name: "e2e-exam-download-default" },
+    // two SEB clients connected; read-only
+    activeSebClients: { id: 9313, name: "e2e-exam-active-clients" },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

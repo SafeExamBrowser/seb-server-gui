@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { ERROR_STATE_TEST_ID } from "@/components/widgets/errorState/errorStateContracts.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
@@ -128,6 +129,41 @@ export class ExamModel extends DetailPageModel {
         });
     }
 
+    // without a default connection configuration on the exam, a dialog asks which one to download
+    async startConnectionDownload(configurationName?: string) {
+        await this.sidePanelAction(
+            en.examDetail.sidePanel.actions.downloadExamConnection,
+        ).click();
+        if (configurationName === undefined) {
+            return;
+        }
+        const dialog = this.connectionDialog();
+        const select = dialog.getByTestId(
+            "exam-connection-configuration-select",
+        );
+        // wait until the dialog stopped animating
+        await select.click({ trial: true });
+        await select.click();
+        // The select lists every active connection configuration, more than its virtual list
+        // renders at once, and scrolling it to an option re-renders the options. Typing the name
+        // scrolls to it, like in a native select.
+        await this.page.keyboard.type(configurationName);
+        await this.page
+            .locator(".v-overlay--active")
+            .getByRole("option", { name: configurationName, exact: true })
+            .click();
+        await dialog
+            .getByRole("button", { name: en.general.downloadButton })
+            .click();
+    }
+
+    // resolves with the download the connection download starts
+    async downloadConnection(configurationName?: string) {
+        const download = this.page.waitForEvent("download");
+        await this.startConnectionDownload(configurationName);
+        return download;
+    }
+
     //------------box edit dialogs-------------
     // the pencil button of a box is labelled like the dialog it opens
     async openEditDialog(label: string): Promise<Locator> {
@@ -137,6 +173,25 @@ export class ExamModel extends DetailPageModel {
         const dialog = this.page.getByRole("dialog", { name: label });
         await expect(dialog).toBeVisible();
         return dialog;
+    }
+
+    // a box that can only be viewed has an eye button instead, labelled the same way
+    async expectBoxButtonVisible(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeVisible();
+    }
+
+    async expectBoxButtonHidden(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeHidden();
+    }
+
+    async expectBoxError(boxTitle: string) {
+        await expect(
+            this.box(boxTitle).getByTestId(ERROR_STATE_TEST_ID),
+        ).toBeVisible();
     }
 
     // the pencil buttons (BoxActionButton) are only disabled by style: they have neither

@@ -117,3 +117,64 @@ export async function enableExamTemplateScreenProctoring(
         ),
     );
 }
+
+// A connection configuration's download holds its client credentials, which are stored encrypted, so
+// a seed can't hold a downloadable configuration (V230's download as an empty file). Creates an
+// active connection configuration with the given SEB ping interval (ms) and resolves with its id.
+export async function createConnectionConfiguration(
+    request: APIRequestContext,
+    name: string,
+    pingInterval = 1000,
+) {
+    const authorization = await adminAuthorization(request);
+    const response = await ensureOk(
+        await request.post("/api/admin-api/v1/client_configuration", {
+            headers: { Authorization: authorization },
+            form: {
+                name,
+                sebConfigPurpose: "START_EXAM",
+                sebServerPingTime: pingInterval,
+            },
+        }),
+    );
+    const { id } = await response.json();
+    await ensureOk(
+        await request.post(
+            `/api/admin-api/v1/client_configuration/${id}/active`,
+            {
+                headers: { Authorization: authorization },
+            },
+        ),
+    );
+    return Number(id);
+}
+
+// An exam gets its default connection configuration from its exam template when it is created, so a
+// seeded exam has none. Sets it through the exam's edit.
+export async function setExamDefaultConnectionConfiguration(
+    request: APIRequestContext,
+    examId: number,
+    connectionConfigurationId: number,
+) {
+    const authorization = await adminAuthorization(request);
+    const response = await ensureOk(
+        await request.get(`/api/admin-api/v1/exam/${examId}`, {
+            headers: { Authorization: authorization },
+        }),
+    );
+    const exam = await response.json();
+    await ensureOk(
+        await request.put("/api/admin-api/v1/exam", {
+            headers: { Authorization: authorization },
+            data: {
+                ...exam,
+                additionalAttributes: {
+                    ...exam.additionalAttributes,
+                    DEFAULT_CONNECTION_CONFIGURATION: String(
+                        connectionConfigurationId,
+                    ),
+                },
+            },
+        }),
+    );
+}

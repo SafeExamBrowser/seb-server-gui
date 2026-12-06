@@ -3,12 +3,15 @@ import {
     createSebClientConfig as createSebClientConfigSdk,
     deactivateSebClientConfig as deactivateSebClientConfigSdk,
     deleteSebClientConfig as deleteSebClientConfigSdk,
+    downloadSebConfig as downloadSebConfigSdk,
     editSebClientConfig as editSebClientConfigSdk,
+    getActiveSebClientConfigs as getActiveSebClientConfigsSdk,
     getSebClientConfigById as getSebClientConfigByIdSdk,
     getSebClientConfigNames as getSebClientConfigNamesSdk,
     getSebClientConfigs as getSebClientConfigsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
+    GetActiveSebClientConfigsData,
     GetSebClientConfigNamesData,
     GetSebClientConfigsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
@@ -38,6 +41,15 @@ export const getConnectionConfigurations = (
 ): Promise<ConnectionConfigurationPage> =>
     getSebClientConfigsSdk({ client, query }).then(({ data, config }) =>
         decodePage(connectionConfigurationPageSchema, data, config),
+    );
+
+export const getActiveConnectionConfigurations = (
+    query?: GetActiveSebClientConfigsData["query"],
+): Promise<ConnectionConfiguration[]> =>
+    getActiveSebClientConfigsSdk({ client, query }).then(
+        ({ data, config }) =>
+            decodePage(connectionConfigurationPageSchema, data, config)
+                .content ?? [],
     );
 
 export const getConnectionConfigurationById = (
@@ -96,3 +108,16 @@ export const deactivateConnectionConfiguration = (
     deactivateSebClientConfigSdk({ client, path: { modelId } }).then(
         ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
+
+export const downloadConnectionConfiguration = ({
+    connectionConfigurationId,
+    examId,
+}: {
+    connectionConfigurationId: number;
+    examId: number;
+}): Promise<Blob> =>
+    downloadSebConfigSdk({
+        client,
+        path: { modelId: String(connectionConfigurationId) },
+        query: { id: examId },
+    }).then(({ data }) => data);
