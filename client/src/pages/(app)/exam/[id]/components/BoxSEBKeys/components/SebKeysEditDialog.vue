@@ -2,7 +2,7 @@
     <BoxActionButton
         icon="mdi-pencil"
         :label="$t('examDetail.boxes.sebKeys.edit')"
-        :disabled="disabled"
+        :disabled="disabled || !sebRestriction"
         @click="handleButtonEditClick"
     />
 
@@ -17,9 +17,11 @@
                 {{ $t("examDetail.boxes.sebKeys.edit") }}
             </v-card-title>
             <v-card-text>
-                <LoadingFallbackComponent :loading="loading">
-                    <FormBuilder v-model="formReady" :fields="formFields" />
-                </LoadingFallbackComponent>
+                <FormBuilder
+                    ref="formRef"
+                    v-model="formReady"
+                    :fields="formFields"
+                />
             </v-card-text>
             <v-card-actions>
                 <v-spacer />
@@ -28,7 +30,8 @@
                 </v-btn>
                 <v-btn
                     color="primary"
-                    :disabled="!formReady"
+                    :disabled="!formReady || saving"
+                    :loading="saving"
                     @click="handleButtonSaveClick"
                 >
                     {{ $t("general.saveButton") }}
@@ -53,9 +56,11 @@ import {
 
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
-import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import type { SebRestriction } from "@/models/sebRestriction.ts";
 import { useSEBKeyFields } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/useSEBKeyFields";
+import { useSaveSebRestrictionMutation } from "@/pages/(app)/exam/api/useSaveSebRestrictionMutation.ts";
+import { applyBackendFieldErrors } from "@/services/errors/formErrorMapping.ts";
+import { submitWithFormErrors } from "@/services/errors/submitWithFormErrors.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 const props = withDefaults(
     defineProps<{
@@ -73,16 +78,35 @@ const thresholds = computed(() => thresholdsRef.value);
 const dialogOpen = ref(false);
 const titleId = useId();
 const formReady = ref(false);
+const formRef = ref<InstanceType<typeof FormBuilder>>();
 
-const emit = defineEmits<{
-    (e: "change", value: SebRestriction): void;
-}>();
-
-const { sebRestriction, formFields, loading, reset, browserExamKeyRef } =
+const { sebRestriction, formFields, fillWithSavedKeys, editedSebRestriction } =
     useSEBKeyFields(props.examId);
 
+const {
+    mutateAsync: saveSebRestriction,
+    isPending: saving,
+    error: saveMutationError,
+} = useSaveSebRestrictionMutation();
+const saveError = computed(() =>
+    toAppErrorOrUndefined(saveMutationError.value),
+);
+
+const BACKEND_FIELD_ALIASES = { browserExamKeys: "browserExamKey" };
+
+const applyBackendErrors = (error: unknown) =>
+    applyBackendFieldErrors(error, {
+        aliases: BACKEND_FIELD_ALIASES,
+        forms: [
+            {
+                form: formRef.value,
+                fields: formFields.value.map((field) => field.name),
+            },
+        ],
+    });
+
 const handleButtonEditClick = () => {
-    reset();
+    fillWithSavedKeys();
     dialogOpen.value = true;
 };
 
@@ -90,15 +114,28 @@ const handleButtonCloseClick = () => {
     dialogOpen.value = false;
 };
 
-const handleButtonSaveClick = () => {
-    if (!sebRestriction.value) {
+const handleButtonSaveClick = async () => {
+    const edited = editedSebRestriction();
+    if (!edited) {
         return;
     }
 
-    emit("change", {
-        ...sebRestriction.value,
-        browserExamKeys: browserExamKeyRef.value.split("\n"),
+    const saved = await submitWithFormErrors({
+        run: async () => {
+            await saveSebRestriction({
+                examId: props.examId,
+                sebRestriction: edited,
+            });
+            return true;
+        },
+        applyErrors: applyBackendErrors,
+        error: saveError,
+        contextLabel: "exam",
     });
+    if (!saved) {
+        return;
+    }
+
     dialogOpen.value = false;
 };
 </script>

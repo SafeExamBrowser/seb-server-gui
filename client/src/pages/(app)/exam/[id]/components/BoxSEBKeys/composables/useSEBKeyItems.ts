@@ -2,7 +2,7 @@ import { computed, type Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types";
 import i18n from "@/i18n";
-import { ALTERNATIVE_BROWSER_EXAM_KEY } from "@/models/sebRestriction.ts";
+import { getAlternativeBrowserExamKey } from "@/models/sebRestriction.ts";
 import { useSebRestrictionQuery } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
@@ -37,7 +37,7 @@ export const useSEBKeyItems = (
         });
 
         const alternativeBrowserExamKey =
-            restriction.additionalProperties?.[ALTERNATIVE_BROWSER_EXAM_KEY];
+            getAlternativeBrowserExamKey(restriction);
         if (alternativeBrowserExamKey) {
             result.push({
                 key: "sebServerExamKey",

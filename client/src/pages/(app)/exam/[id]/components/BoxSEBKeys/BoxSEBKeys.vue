@@ -1,11 +1,7 @@
 <template>
     <DetailBox :title="$t('examDetail.boxes.sebKeys.title')">
         <template #action>
-            <SebKeysEditDialog
-                :exam-id="examId"
-                :disabled="editDisabled"
-                @change="handleChange"
-            />
+            <SebKeysEditDialog :exam-id="examId" :disabled="editDisabled" />
         </template>
 
         <LoadingFallbackComponent
@@ -24,9 +20,6 @@ import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import type { SebRestriction } from "@/models/sebRestriction.ts";
-import { useSaveSebRestrictionMutation } from "@/pages/(app)/exam/api/useSaveSebRestrictionMutation.ts";
-import { notify } from "@/services/notifications/notify.ts";
 
 import SebKeysEditDialog from "./components/SebKeysEditDialog.vue";
 import { useSEBKeyItems } from "./composables/useSEBKeyItems.ts";
@@ -45,14 +38,4 @@ const { items, loading, error } = useSEBKeyItems(
     toRef(() => props.hasBrowserExamKeys),
     toRef(() => props.lastModifiedItems),
 );
-
-const { mutateAsync: saveSebRestriction } = useSaveSebRestrictionMutation();
-
-const handleChange = async (sebRestriction: SebRestriction) => {
-    try {
-        await saveSebRestriction({ examId: props.examId, sebRestriction });
-    } catch (error) {
-        notify.serverError(error);
-    }
-};
 </script>

@@ -5,26 +5,21 @@ import { checkSebRestrictionQueryKey } from "@/api/seb-server/generated/hey-api/
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
 import { isSebLockApplied } from "@/services/seb-server/examService.ts";
 
-const disabledSebLockQueryKey = ["checkSebRestriction", "disabled"];
-
-export const sebLockQueryKey = (examId: number) =>
+export const sebLockQueryKey = (examId?: number) =>
     checkSebRestrictionQueryKey({
         client: heySebServerClient,
-        path: { modelId: examId },
+        path: { modelId: examId ?? 0 },
     });
 
 export const useSebLockQuery = (examId: Readonly<Ref<number | undefined>>) =>
     useQuery({
-        queryKey: computed(() =>
-            examId.value === undefined
-                ? disabledSebLockQueryKey
-                : sebLockQueryKey(examId.value),
-        ),
+        queryKey: computed(() => sebLockQueryKey(examId.value)),
         queryFn: () => {
-            if (examId.value === undefined) {
-                throw new Error("unreachable: enabled guards the exam id");
+            const id = examId.value;
+            if (id === undefined) {
+                throw new Error("Exam id is missing");
             }
-            return isSebLockApplied(examId.value);
+            return isSebLockApplied(id);
         },
         enabled: computed(() => examId.value !== undefined),
     });

@@ -1,29 +1,26 @@
-import { computed, ref, watch } from "vue";
-import { useRules } from "vuetify";
+import { computed, ref } from "vue";
 
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
+import { useValidationRules } from "@/composables/useValidationRules.ts";
 import i18n from "@/i18n";
-import { ALTERNATIVE_BROWSER_EXAM_KEY } from "@/models/sebRestriction.ts";
+import { getAlternativeBrowserExamKey } from "@/models/sebRestriction.ts";
 import { useSebRestrictionQuery } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
 
 export const useSEBKeyFields = (examId: number) => {
-    const rules = useRules();
-    const { data: sebRestriction, isLoading: loading } =
-        useSebRestrictionQuery(examId);
+    const rules = useValidationRules();
+    const { data: sebRestriction } = useSebRestrictionQuery(examId);
 
     const browserExamKeyRef = ref<string>("");
-    const sebServerBEKRef = ref<string>("");
+    const sebServerExamKeyRef = ref<string>("");
     const configKeyRef = ref<string>("");
 
-    const alternativeBrowserExamKey = computed(
-        () =>
-            sebRestriction.value?.additionalProperties?.[
-                ALTERNATIVE_BROWSER_EXAM_KEY
-            ],
+    const alternativeBrowserExamKey = computed(() =>
+        sebRestriction.value
+            ? getAlternativeBrowserExamKey(sebRestriction.value)
+            : undefined,
     );
 
-    // fills the form with the saved keys
-    const reset = () => {
+    const fillWithSavedKeys = () => {
         const restriction = sebRestriction.value;
         if (!restriction) {
             return;
@@ -33,9 +30,20 @@ export const useSEBKeyFields = (examId: number) => {
         browserExamKeyRef.value = (restriction.browserExamKeys ?? []).join(
             "\n",
         );
-        sebServerBEKRef.value = alternativeBrowserExamKey.value ?? "";
+        sebServerExamKeyRef.value = alternativeBrowserExamKey.value ?? "";
     };
-    watch(sebRestriction, reset, { immediate: true });
+
+    const editedSebRestriction = () => {
+        const restriction = sebRestriction.value;
+        if (!restriction) {
+            return undefined;
+        }
+
+        return {
+            ...restriction,
+            browserExamKeys: browserExamKeyRef.value.split("\n"),
+        };
+    };
 
     const formFields = computed<FormField[]>(() => {
         const fields: FormField[] = [];
@@ -56,7 +64,7 @@ export const useSEBKeyFields = (examId: number) => {
             fields.push({
                 type: "text" as const,
                 name: "sebServerExamKey",
-                model: sebServerBEKRef,
+                model: sebServerExamKeyRef,
                 label: i18n.global.t(
                     "examDetail.boxes.sebKeys.sebServerExamKey",
                 ),
@@ -81,9 +89,7 @@ export const useSEBKeyFields = (examId: number) => {
     return {
         sebRestriction,
         formFields,
-        loading,
-        reset,
-
-        browserExamKeyRef,
+        fillWithSavedKeys,
+        editedSebRestriction,
     };
 };
