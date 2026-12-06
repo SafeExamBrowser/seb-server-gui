@@ -894,7 +894,8 @@ export async function installMockBackend(page: Page, browser: string) {
                     browserExamKeys: browserExamKeys.get(id) ?? [
                         `browser-exam-key-${id}`,
                     ],
-                    additionalProperties: {},
+                    // a property the SEB keys save sends back: the backend replaces the stored ones with those it gets
+                    additionalProperties: { "mock-property": "kept" },
                 });
             }
             if (request.method() === "POST") {
