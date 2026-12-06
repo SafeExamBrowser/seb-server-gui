@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 
-import { invalidateAfterClientGroupWrite } from "@/composables/useExamClientGroupsQuery.ts";
+import { invalidateExamAndClientGroups } from "@/composables/useExamClientGroupsQuery.ts";
 import { deleteExamClientGroup } from "@/services/seb-server/examClientGroupService.ts";
 
 export const useDeleteExamClientGroupMutation = () => {
@@ -13,6 +13,6 @@ export const useDeleteExamClientGroupMutation = () => {
             clientGroupId: number;
         }) => deleteExamClientGroup(clientGroupId),
         onSuccess: (_result, { examId }) =>
-            invalidateAfterClientGroupWrite(queryClient, examId),
+            invalidateExamAndClientGroups(queryClient, examId),
     });
 };

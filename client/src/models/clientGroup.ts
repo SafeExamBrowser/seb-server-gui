@@ -10,9 +10,10 @@ import type { DecodedPage } from "@/models/types.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
 // Screen-Proctored Client Group). The app schemas below decode the field shapes of the
-// exam template wire (`zClientGroupTemplate`), so another wire plugs in with one codec
-// that maps its group onto those shapes and pipes into `clientGroupExistingSchema`, the
-// way `examTemplateClientGroupSchema` narrows the exam template wire.
+// exam template wire (`zClientGroupTemplate`), so another wire plugs in with codecs
+// that map its group onto those shapes and pipe into `clientGroupSchema` (a new group)
+// or `clientGroupExistingSchema`, the way `examTemplateClientGroupSchema` narrows the
+// exam template wire and the exam codecs at the end map the exam wire.
 
 const { shape } = zClientGroupTemplate;
 

@@ -4,14 +4,14 @@ import { getClientGroupsQueryKey } from "@/api/seb-server/generated/hey-api/@tan
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
 import { examQueryKey } from "@/composables/useExamQuery.ts";
 import {
-    EXAM_CLIENT_GROUPS_PAGE_SIZE,
+    examClientGroupsListQuery,
     getExamClientGroups,
 } from "@/services/seb-server/examClientGroupService.ts";
 
 export const examClientGroupsQueryKey = (examId: number) =>
     getClientGroupsQueryKey({
         client: heySebServerClient,
-        query: { examId, page_size: EXAM_CLIENT_GROUPS_PAGE_SIZE },
+        query: examClientGroupsListQuery(examId),
     });
 
 // for loaders outside a component, e.g. queryClient.fetchQuery(examClientGroupsQueryOptions(examId))
@@ -25,8 +25,9 @@ export const useExamClientGroupsQuery = (examId: number) =>
     useQuery(examClientGroupsQueryOptions(examId));
 
 // A group write also changes the exam's screen proctoring attributes (the groups selection, the
-// fallback group name), so it reloads the exam as well.
-export const invalidateAfterClientGroupWrite = (
+// fallback group name), and switching screen proctoring changes the groups' screen-proctored flags,
+// so both reload the exam and its groups.
+export const invalidateExamAndClientGroups = (
     queryClient: QueryClient,
     examId: number,
 ) =>

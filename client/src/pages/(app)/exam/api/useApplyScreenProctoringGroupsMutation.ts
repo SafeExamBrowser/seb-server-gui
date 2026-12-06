@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 
-import { invalidateAfterClientGroupWrite } from "@/composables/useExamClientGroupsQuery.ts";
+import { invalidateExamAndClientGroups } from "@/composables/useExamClientGroupsQuery.ts";
 import { applyScreenProctoringGroups } from "@/services/seb-server/examService.ts";
 
 export const useApplyScreenProctoringGroupsMutation = () => {
@@ -15,6 +15,6 @@ export const useApplyScreenProctoringGroupsMutation = () => {
         }) => applyScreenProctoringGroups(examId, clientGroupIds),
         // a failed apply may have changed the selection too, so it reloads either way
         onSettled: (_result, _error, { examId }) =>
-            invalidateAfterClientGroupWrite(queryClient, examId),
+            invalidateExamAndClientGroups(queryClient, examId),
     });
 };

@@ -9,6 +9,7 @@ import {
     ClientOS,
 } from "@/models/clientGroup.ts";
 import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
+import type { SkippedRow } from "@/models/types.ts";
 import {
     ClientGroupFallback,
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
@@ -69,4 +70,6 @@ export type ClientGroupsTableDeps = {
     updateItem: (item: ClientGroupExisting) => Promise<void>;
     deleteItem: (item: ClientGroupExisting) => Promise<void>;
     confirmDelete?: boolean;
+    // the groups of a page that the GUI couldn't read, which the table names in a notice
+    skippedRows?: Ref<SkippedRow[]>;
 };

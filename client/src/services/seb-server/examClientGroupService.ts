@@ -20,15 +20,18 @@ import {
     encodeWire,
 } from "@/services/errors/wireCodec.ts";
 
-// the backend's default maximum page size, so that the page holds every group of the exam
-export const EXAM_CLIENT_GROUPS_PAGE_SIZE = 500;
+// asks for the backend's default maximum page size, so that the page holds every group of the exam
+export const examClientGroupsListQuery = (examId: number) => ({
+    examId,
+    page_size: 500,
+});
 
 export const getExamClientGroups = (
     examId: number,
 ): Promise<ExamClientGroupPage> =>
     getClientGroupsSdk({
         client,
-        query: { examId, page_size: EXAM_CLIENT_GROUPS_PAGE_SIZE },
+        query: examClientGroupsListQuery(examId),
     }).then(({ data, config }) =>
         decodePage(examClientGroupPageSchema, data, config),
     );

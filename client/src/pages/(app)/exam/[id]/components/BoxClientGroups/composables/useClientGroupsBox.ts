@@ -129,6 +129,7 @@ export const useClientGroupsBox = (
         updateItem,
         deleteItem,
         confirmDelete: true,
+        skippedRows,
     };
 
     // only the initial load may swap the table for the loading/error fallback;
@@ -137,7 +138,6 @@ export const useClientGroupsBox = (
 
     return {
         tableDeps,
-        skippedRows,
         loading: groupsQuery.isLoading,
         error: computed(() =>
             initialLoad.value
