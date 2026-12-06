@@ -87,9 +87,10 @@ const NEW_GROUPS = [
     },
 ] satisfies ClientGroupInput[];
 
-// The default connection configuration N downloads, created through the REST API (see
-// createConnectionConfiguration); a name no seed uses. Its ping interval is its own, so its file
-// names it.
+// The connection configurations N and P download, created through the REST API (see
+// createConnectionConfiguration); names no seed uses. The default one has a ping interval of its own,
+// which its file names.
+const DIALOG_CONFIGURATION = "e2e-exam-download-dialog-configuration";
 const DEFAULT_CONFIGURATION = {
     name: "e2e-exam-download-default-configuration",
     pingInterval: 1500,
@@ -494,5 +495,25 @@ test.describe("06 Exam - Detail", () => {
         await expect(
             dialog.getByRole("button", { name: en.general.saveButton }),
         ).toBeDisabled();
+    });
+
+    // V200 seeds more active connection configurations than the backend's default page holds, and P's
+    // is the newest, so the dialog must ask for all of them
+    test("P the connection configuration picked in the dialog downloads for the exam", async ({
+        exam,
+        request,
+    }) => {
+        const { id, name } = CONNECTION_EXAM.downloadFromDialog;
+        await createConnectionConfiguration(request, DIALOG_CONFIGURATION);
+        await exam.goto(id);
+
+        const download = await exam.downloadConnection(DIALOG_CONFIGURATION);
+
+        expect(download.suggestedFilename()).toMatch(
+            new RegExp(`^${name}_.+\\.seb$`),
+        );
+        expect(
+            await readConnectionConfigurationFile(await download.path()),
+        ).toMatch(examEntry(id));
     });
 });

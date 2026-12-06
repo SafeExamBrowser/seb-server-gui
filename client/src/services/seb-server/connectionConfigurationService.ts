@@ -11,6 +11,7 @@ import {
     getSebClientConfigs as getSebClientConfigsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
+    GetActiveSebClientConfigsData,
     GetSebClientConfigNamesData,
     GetSebClientConfigsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
@@ -42,10 +43,10 @@ export const getConnectionConfigurations = (
         decodePage(connectionConfigurationPageSchema, data, config),
     );
 
-export const getActiveConnectionConfigurations = (): Promise<
-    ConnectionConfiguration[]
-> =>
-    getActiveSebClientConfigsSdk({ client }).then(
+export const getActiveConnectionConfigurations = (
+    query?: GetActiveSebClientConfigsData["query"],
+): Promise<ConnectionConfiguration[]> =>
+    getActiveSebClientConfigsSdk({ client, query }).then(
         ({ data, config }) =>
             decodePage(connectionConfigurationPageSchema, data, config)
                 .content ?? [],

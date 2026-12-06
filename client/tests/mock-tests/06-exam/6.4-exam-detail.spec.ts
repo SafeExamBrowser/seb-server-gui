@@ -34,6 +34,8 @@ const CONFIGURATION_NODE_URL =
 const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
 const ACTIVE_SEB_CLIENTS_URL =
     /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/;
+const ACTIVE_CONFIGURATIONS_URL =
+    /\/api\/admin-api\/v1\/client_configuration\/active(?:$|\?)/;
 const CONNECTION_DOWNLOAD_URL =
     /\/api\/admin-api\/v1\/client_configuration\/download\/\d+(?:$|\?)/;
 
@@ -850,5 +852,48 @@ test.describe("06 Exam - Detail", () => {
         ).toContainText(
             en.examDetail.sidePanel.errors.downloadExamConnectionFailed,
         );
+    });
+
+    test("V the download dialog offers the connection configurations beyond the backend's first page", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        // more than the backend's default page of 10
+        const configurations = Array.from({ length: 12 }, (_, index) => ({
+            ...activeConfigurations[0],
+            id: 9101 + index,
+            name: `e2e-download-configuration-${String(index + 1).padStart(2, "0")}`,
+        }));
+        const beyondFirstPage = configurations[configurations.length - 1];
+        // pages like the backend: 10 rows unless the request asks for more
+        await page.route(ACTIVE_CONFIGURATIONS_URL, (route) => {
+            const pageSize = Number(
+                new URL(route.request().url()).searchParams.get("page_size") ??
+                    10,
+            );
+            return route.fulfill({
+                json: {
+                    number_of_pages: Math.ceil(
+                        configurations.length / pageSize,
+                    ),
+                    page_number: 1,
+                    page_size: pageSize,
+                    content: configurations.slice(0, pageSize),
+                },
+            });
+        });
+        await exam.goto(UPCOMING_EXAM.id);
+
+        const request = page.waitForRequest(
+            isRequest(
+                "GET",
+                new RegExp(
+                    `/client_configuration/download/${beyondFirstPage.id}$`,
+                ),
+            ),
+        );
+        await exam.startConnectionDownload(beyondFirstPage.name);
+
+        await request;
     });
 });

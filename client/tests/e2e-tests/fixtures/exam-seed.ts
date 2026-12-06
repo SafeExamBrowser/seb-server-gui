@@ -76,6 +76,8 @@ export const CLIENT_GROUPS_EXAM = {
 // The exams seeded by seb-server's V310_1__e2e_exam_seb_settings_box_downloads.sql (institution 11),
 // up-coming, for the connection download and the active SEB client specs.
 export const CONNECTION_EXAM = {
+    // no default connection configuration, so the download asks for one
+    downloadFromDialog: { id: 9311, name: "e2e-exam-download-dialog" },
     // the spec sets its default connection configuration
     downloadDefault: { id: 9312, name: "e2e-exam-download-default" },
     // two SEB clients connected; read-only
