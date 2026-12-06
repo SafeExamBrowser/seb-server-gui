@@ -472,18 +472,6 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
-        /\/api\/lms-setup\/\d+(?:$|\?)/,
-        getOnly((route, url) => {
-            const id = Number(url.pathname.split("/").pop());
-            const setup = LMS_SETUPS.find((candidate) => candidate.id === id);
-            if (!setup) {
-                return json(route, {}, 404);
-            }
-            return json(route, setup);
-        }),
-    );
-
-    await page.route(
         /\/api\/admin-api\/v1\/lms-setup\/active(?:$|\?)/,
         getOnly((route, url) =>
             json(
@@ -887,37 +875,41 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
-        /\/api\/exam\/\d+\/check-seb-restriction(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/\d+\/check-seb-restriction(?:$|\?)/,
         getOnly((route, url) =>
             json(route, sebLockedExamIds.has(examIdOf(url.pathname))),
         ),
     );
 
     // GET reads the SEB keys, POST saves them, PUT / DELETE apply / release the SEB lock
-    await page.route(/\/api\/exam\/\d+\/seb-restriction(?:$|\?)/, (route) => {
-        const request = route.request();
-        const id = examIdOf(request.url());
-        if (request.method() === "GET") {
-            return json(route, {
-                id,
-                configKeys: [`config-key-${id}`],
-                browserExamKeys: browserExamKeys.get(id) ?? [
-                    `browser-exam-key-${id}`,
-                ],
-                additionalProperties: {},
-            });
-        }
-        if (request.method() === "POST") {
-            browserExamKeys.set(id, request.postDataJSON().browserExamKeys);
-        }
-        if (request.method() === "PUT") {
-            sebLockedExamIds.add(id);
-        }
-        if (request.method() === "DELETE") {
-            sebLockedExamIds.delete(id);
-        }
-        return json(route, currentExam(id) ?? {});
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/exam\/\d+\/seb-restriction(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            const id = examIdOf(request.url());
+            if (request.method() === "GET") {
+                return json(route, {
+                    id,
+                    configKeys: [`config-key-${id}`],
+                    browserExamKeys: browserExamKeys.get(id) ?? [
+                        `browser-exam-key-${id}`,
+                    ],
+                    // a property the SEB keys save sends back: the backend replaces the stored ones with those it gets
+                    additionalProperties: { "mock-property": "kept" },
+                });
+            }
+            if (request.method() === "POST") {
+                browserExamKeys.set(id, request.postDataJSON().browserExamKeys);
+            }
+            if (request.method() === "PUT") {
+                sebLockedExamIds.add(id);
+            }
+            if (request.method() === "DELETE") {
+                sebLockedExamIds.delete(id);
+            }
+            return json(route, currentExam(id) ?? {});
+        },
+    );
 
     // calling it again while the test run is active disables it (see useTestRunAction)
     await page.route(

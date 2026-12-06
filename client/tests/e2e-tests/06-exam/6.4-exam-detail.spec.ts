@@ -2,15 +2,22 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { EXAM_TYPE_LABELS } from "../../utils/helpers.ts";
-import { DETAIL_EXAM, TESTMAIN_TIME_ZONE } from "../fixtures/exam-seed.ts";
+import {
+    DETAIL_EXAM,
+    SEB_RESTRICTION_EXAM,
+    TESTMAIN_TIME_ZONE,
+} from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// Each test changes its own exam from V306_1. Not covered here, because a real backend can't produce
+// Each test changes its own exam from V306_1 or V308_1. Not covered here, because a real backend can't produce
 // them: switching screen proctoring on needs the screen proctoring server, and the consecutive exam
 // needs an assessment tool with full LMS integration (the MOCKUP one has none, so the backend offers
 // no candidates). The mocked 6.4 covers both.
 
 const ACTIONS = en.examDetail.sidePanel.actions;
+
+// "<user> - <date>" of the last change of the exam configuration
+const LAST_MODIFIED = /^.+ - \w+ \d{1,2}, \d{4} • \d{2}:\d{2}$/;
 
 test.use({ timezoneId: TESTMAIN_TIME_ZONE });
 
@@ -36,14 +43,13 @@ test.describe("06 Exam - Detail", () => {
         // the backend creates the exam configuration on the first read of the exam's mapping, so
         // its time is the time of this visit
         await test.step("the SEB settings and SEB keys boxes name the last change of the exam configuration", async () => {
-            const lastModified = /^.+ - \w+ \d{1,2}, \d{4} • \d{2}:\d{2}$/;
             await exam.expectLastModified(
                 en.examDetail.boxes.sebSettings.title,
-                lastModified,
+                LAST_MODIFIED,
             );
             await exam.expectLastModified(
                 en.examDetail.boxes.sebKeys.title,
-                lastModified,
+                LAST_MODIFIED,
             );
         });
     });
@@ -208,6 +214,76 @@ test.describe("06 Exam - Detail", () => {
             await expect(
                 exam.sidePanelAction(ACTIONS.deleteExam),
             ).toBeDisabled();
+        });
+    });
+
+    test("H the SEB lock is applied on the assessment tool and released again", async ({
+        exam,
+    }) => {
+        const { id } = SEB_RESTRICTION_EXAM.sebLock;
+        await exam.goto(id);
+
+        // the lock applies the config key of the exam configuration, which the backend creates on the
+        // first read of the exam's mapping
+        await test.step("the exam has its SEB settings", async () => {
+            await exam.expectLastModified(
+                en.examDetail.boxes.sebSettings.title,
+                LAST_MODIFIED,
+            );
+        });
+
+        // The action reads the lock back from the backend after each change. Only the release is
+        // checked after a reload too: the MOCKUP tool keeps the lock in memory, and the backend clears
+        // that memory every minute once an active tool fails its connection check (ExamUpdateHandler),
+        // which the exam that 6.2 creates on V307_1's tool does.
+        await test.step("apply the SEB lock, and the action shows it as applied", async () => {
+            await exam.sidePanelAction(ACTIONS.applySebLock).click();
+            await expect(
+                exam.sidePanelAction(ACTIONS.sebLockApplied),
+            ).toBeVisible();
+        });
+
+        await test.step("release the SEB lock, and after a reload it is released", async () => {
+            await exam.sidePanelAction(ACTIONS.sebLockApplied).click();
+            await expect(
+                exam.sidePanelAction(ACTIONS.applySebLock),
+            ).toBeVisible();
+            await exam.goto(id);
+            await expect(
+                exam.sidePanelAction(ACTIONS.applySebLock),
+            ).toBeVisible();
+        });
+    });
+
+    test("I the SEB keys box shows the browser exam key and keeps a new one", async ({
+        exam,
+    }) => {
+        const keys = en.examDetail.boxes.sebKeys;
+        const { id, browserExamKey } = SEB_RESTRICTION_EXAM.sebKeys;
+        const newBrowserExamKey = "e2e-exam-seb-keys-new-browser-exam-key";
+        await exam.goto(id);
+
+        await test.step("the box shows the seeded browser exam key", async () => {
+            await exam.expectBasicSettingText(
+                keys.browserExamKey,
+                browserExamKey,
+            );
+        });
+
+        await test.step("replace the browser exam key, and the box shows the new one", async () => {
+            await exam.setBrowserExamKeys(newBrowserExamKey);
+            await exam.expectBasicSettingText(
+                keys.browserExamKey,
+                newBrowserExamKey,
+            );
+        });
+
+        await test.step("after a reload the box shows the new browser exam key", async () => {
+            await exam.goto(id);
+            await exam.expectBasicSettingText(
+                keys.browserExamKey,
+                newBrowserExamKey,
+            );
         });
     });
 });

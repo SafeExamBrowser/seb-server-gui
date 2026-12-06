@@ -1,25 +1,55 @@
 import { computed, ref } from "vue";
-import { useRules } from "vuetify";
 
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
+import { useValidationRules } from "@/composables/useValidationRules.ts";
 import i18n from "@/i18n";
-import { useFetchSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useFetchSEBKeys";
+import { getAlternativeBrowserExamKey } from "@/models/sebRestriction.ts";
+import { useSebRestrictionQuery } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
 
-export const useSEBKeyFields = (examId: string) => {
-    const { data, loading, error } = useFetchSEBKeys(examId);
+export const useSEBKeyFields = (examId: number) => {
+    const rules = useValidationRules();
+    const { data: sebRestriction } = useSebRestrictionQuery(examId);
 
     const browserExamKeyRef = ref<string>("");
-    const sebServerBEKRef = ref<string>("");
+    const sebServerExamKeyRef = ref<string>("");
     const configKeyRef = ref<string>("");
+
+    const alternativeBrowserExamKey = computed(() =>
+        sebRestriction.value
+            ? getAlternativeBrowserExamKey(sebRestriction.value)
+            : undefined,
+    );
+
+    const fillWithSavedKeys = () => {
+        const restriction = sebRestriction.value;
+        if (!restriction) {
+            return;
+        }
+
+        configKeyRef.value = (restriction.configKeys ?? []).join("\n");
+        browserExamKeyRef.value = (restriction.browserExamKeys ?? []).join(
+            "\n",
+        );
+        sebServerExamKeyRef.value = alternativeBrowserExamKey.value ?? "";
+    };
+
+    const editedSebRestriction = () => {
+        const restriction = sebRestriction.value;
+        if (!restriction) {
+            return undefined;
+        }
+
+        return {
+            ...restriction,
+            browserExamKeys: browserExamKeyRef.value.split("\n"),
+        };
+    };
 
     const formFields = computed<FormField[]>(() => {
         const fields: FormField[] = [];
-        if (!data.value) {
+        if (!sebRestriction.value) {
             return fields;
         }
-
-        configKeyRef.value = data.value.configKeys.join("\n");
-        browserExamKeyRef.value = data.value.browserExamKeys.join("\n");
 
         fields.push({
             type: "text" as const,
@@ -30,13 +60,11 @@ export const useSEBKeyFields = (examId: string) => {
             disabled: true,
         });
 
-        if (data.value.additionalProperties.ALTERNATIVE_SEB_BEK) {
-            sebServerBEKRef.value =
-                data.value.additionalProperties.ALTERNATIVE_SEB_BEK;
+        if (alternativeBrowserExamKey.value) {
             fields.push({
                 type: "text" as const,
                 name: "sebServerExamKey",
-                model: sebServerBEKRef,
+                model: sebServerExamKeyRef,
                 label: i18n.global.t(
                     "examDetail.boxes.sebKeys.sebServerExamKey",
                 ),
@@ -50,23 +78,18 @@ export const useSEBKeyFields = (examId: string) => {
             name: "browserExamKey",
             model: browserExamKeyRef,
             label: i18n.global.t("examDetail.boxes.sebKeys.browserExamKey"),
-            tooltip: i18n.global.t(
-                "examDetail.boxes.sebKeys.browserExamKey_tooltip",
-            ),
+            tooltip: "examDetail.boxes.sebKeys.browserExamKey_tooltip",
             required: false,
-            rules: [useRules().maxLength(4000)],
+            rules: [rules.maxLength(4000)],
         });
 
         return fields;
     });
 
     return {
+        sebRestriction,
         formFields,
-        loading,
-        error,
-
-        browserExamKeyRef,
-        sebServerBEKRef,
-        configKeyRef,
+        fillWithSavedKeys,
+        editedSebRestriction,
     };
 };

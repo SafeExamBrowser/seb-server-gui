@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { z } from "zod";
@@ -5,8 +6,8 @@ import { z } from "zod";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
 import i18n from "@/i18n";
-import { useSEBKeyItems } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/useSEBKeyItems.ts";
 import { useExamConfigMappingQuery } from "@/pages/(app)/exam/api/useExamConfigMappingQuery.ts";
+import { sebRestrictionQueryKey } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
 import {
     isNotFoundError,
     toAppErrorOrUndefined,
@@ -62,13 +63,18 @@ export const useExamDetailPage = () => {
     const basicSettings = useBasicSettings(exam, examWithURL, configMapping);
     const sebSettings = useSebSettings(exam, configMapping);
     const supervisors = useSupervisorsBox(exam);
-    const sebKeys = computed(() =>
-        useSEBKeyItems(
-            exam.value?.lmsSetupId !== undefined,
-            exam.value?.id.toString() ?? "",
-            sebSettings.configNode,
-        ),
-    );
+
+    // the config key of the SEB keys box derives from the SEB settings
+    const queryClient = useQueryClient();
+    const reloadSebKeys = async () => {
+        if (examId === undefined) {
+            return;
+        }
+
+        await queryClient.invalidateQueries({
+            queryKey: sebRestrictionQueryKey(examId),
+        });
+    };
 
     const loading = computed(
         () =>
@@ -150,7 +156,7 @@ export const useExamDetailPage = () => {
         examWithURL,
         basicSettings,
         sebSettings,
-        sebKeys,
+        reloadSebKeys,
         supervisors,
         actions: {
             handleTestRunToggle,

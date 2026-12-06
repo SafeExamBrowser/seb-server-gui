@@ -49,6 +49,17 @@ export const CREATE_EXAM = {
     ipGroup: "e2e-exam-create-group-ip",
 } as const;
 
+// The exams seeded by seb-server's V308_1__e2e_exam_seb_lock_keys.sql (institution 11), up-coming, on
+// a MOCKUP assessment tool of their own, which supports the SEB restriction (the SEB lock).
+export const SEB_RESTRICTION_EXAM = {
+    sebLock: { id: 9801, name: "e2e-exam-seb-lock" },
+    sebKeys: {
+        id: 9802,
+        name: "e2e-exam-seb-keys",
+        browserExamKey: "e2e-exam-seb-keys-browser-exam-key",
+    },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

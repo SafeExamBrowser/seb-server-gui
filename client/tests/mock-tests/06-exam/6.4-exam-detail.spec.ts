@@ -323,7 +323,7 @@ test.describe("06 Exam - Detail", () => {
             );
         });
 
-        await test.step("editing the SEB keys saves them and the box shows the new values", async () => {
+        await test.step("editing the SEB keys saves them with the other properties, and the box shows the new values", async () => {
             const request = exam.page.waitForRequest(
                 isRequest(
                     "POST",
@@ -333,6 +333,7 @@ test.describe("06 Exam - Detail", () => {
             await exam.setBrowserExamKeys("new-browser-exam-key");
             expect((await request).postDataJSON()).toMatchObject({
                 browserExamKeys: ["new-browser-exam-key"],
+                additionalProperties: { "mock-property": "kept" },
             });
             await exam.expectBasicSettingText(
                 keys.browserExamKey,
