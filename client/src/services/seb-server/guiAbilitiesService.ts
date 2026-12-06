@@ -7,6 +7,6 @@ import {
 import { decodeWire } from "@/services/errors/wireCodec.ts";
 
 export const getCurrentUserGuiAbilities = (): Promise<GuiAbilities> =>
-    getCurrentUserGuiAbilitiesSdk({ client }).then(({ data }) =>
-        decodeWire(guiAbilitiesSchema, data),
+    getCurrentUserGuiAbilitiesSdk({ client }).then(({ data, config }) =>
+        decodeWire(guiAbilitiesSchema, data, config),
     );

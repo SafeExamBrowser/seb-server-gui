@@ -8,6 +8,9 @@ export class EntityTableModel {
     readonly root: Locator;
     readonly pagination: Locator;
     readonly itemsPerPage: Locator;
+    // the notice above the table for rows the GUI couldn't read, and its "Copy details"
+    readonly skippedRowsNotice: Locator;
+    readonly skippedRowsCopyButton: Locator;
 
     constructor(page: Page, testIdBase: string) {
         this.page = page;
@@ -15,6 +18,10 @@ export class EntityTableModel {
         this.root = page.getByTestId(`${testIdBase}-table`);
         this.pagination = page.getByTestId(`${testIdBase}-pagination`);
         this.itemsPerPage = page.getByTestId(`${testIdBase}-items-per-page`);
+        this.skippedRowsNotice = page.getByTestId(`${testIdBase}-skipped-rows`);
+        this.skippedRowsCopyButton = page.getByTestId(
+            `${testIdBase}-skipped-rows-copy`,
+        );
     }
 
     async expectVisible() {

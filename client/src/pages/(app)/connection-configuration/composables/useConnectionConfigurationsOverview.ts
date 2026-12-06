@@ -102,6 +102,7 @@ export const useConnectionConfigurationsOverview = () => {
         list: reactive({
             items: list.items,
             pageCount: list.pageCount,
+            skippedRows: list.skippedRows,
             errors: list.errors,
             options: list.options,
             headers,

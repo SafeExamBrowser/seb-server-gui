@@ -5,7 +5,12 @@ import {
     zPageSebClientConfig,
     zSebClientConfig,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { isoDateTimeCodec, requiredInt } from "@/models/codecs.ts";
+import {
+    isoDateTimeCodec,
+    requiredInt,
+    tolerantEnum,
+} from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 // The generated id / institutionId are optional (server-assigned on create).
 const requiredId = requiredInt(
@@ -45,6 +50,10 @@ export const connectionConfigurationSchema = zSebClientConfig
         institutionId: requiredInstitutionId,
         date: isoDateTimeCodec.optional(),
         lastUpdateTime: isoDateTimeCodec.optional(),
+        sebConfigPurpose: tolerantEnum(zSebClientConfig.shape.sebConfigPurpose),
+        vdiSetup: tolerantEnum(
+            zSebClientConfig.shape.vdiSetup.unwrap(),
+        ).optional(),
     });
 export type ConnectionConfiguration = z.infer<
     typeof connectionConfigurationSchema
@@ -60,8 +69,8 @@ export const connectionConfigurationPageSchema = zPageSebClientConfig
     .extend({
         content: z.array(connectionConfigurationSchema).optional(),
     });
-export type ConnectionConfigurationPage = z.infer<
-    typeof connectionConfigurationPageSchema
+export type ConnectionConfigurationPage = DecodedPage<
+    z.infer<typeof connectionConfigurationPageSchema>
 >;
 
 export const connectionConfigurationNameSchema = zEntityName.pick({
@@ -102,6 +111,7 @@ export type ConnectionConfigurationCreateRequest = z.infer<
 // Derived from the generated enum so the value set can't drift from the backend.
 export const SEB_CONFIG_PURPOSES =
     connectionConfigurationCreateSchema.shape.sebConfigPurpose.options;
+export const VDI_SETUPS = zSebClientConfig.shape.vdiSetup.unwrap().options;
 
 // Edit is a JSON PUT of the full entity: the create body plus the persisted id and
 // the institution it belongs to.

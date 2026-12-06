@@ -7,27 +7,52 @@ import {
     zPageExam,
     zQuizData,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { isoDateTimeCodec, requiredInt } from "@/models/codecs.ts";
+import {
+    isKnownEnumValue,
+    isoDateTimeCodec,
+    requiredInt,
+    tolerantEnum,
+} from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
+
+const examTypeSchema = tolerantEnum(zExam.shape.type);
+const examStatusSchema = tolerantEnum(zExam.shape.status.unwrap());
 
 // The backend reads and writes exams with the same Exam class, so the wire marks the status optional
 // (a create derives it from the times), but every response carries one.
 const requiredStatus = z.codec(
-    zExam.shape.status,
-    zExam.shape.status.unwrap(),
+    examStatusSchema.optional(),
+    examStatusSchema.out,
     {
-        decode: (status) => {
+        decode: (status, ctx) => {
             if (status === undefined) {
-                throw new Error("Exam response is missing its status");
+                ctx.issues.push({
+                    code: "custom",
+                    message: "Exam response is missing its status",
+                    input: status,
+                });
+                return z.NEVER;
             }
             return status;
         },
-        encode: (status) => status,
+        encode: (status, ctx) => {
+            if (isKnownEnumValue(EXAM_STATUS_VALUES, status)) {
+                return status;
+            }
+            ctx.issues.push({
+                code: "custom",
+                message: `Can't write the exam status "${status}", which this version of the GUI doesn't know`,
+                input: status,
+            });
+            return z.NEVER;
+        },
     },
 );
 
 // The whole exam: the edit sends it back as it was read, with the changes applied.
 export const examSchema = zExam.extend({
     id: requiredInt(zExam.shape.id, "Exam response is missing its id"),
+    type: examTypeSchema,
     status: requiredStatus,
     quizStartTime: isoDateTimeCodec.optional(),
     quizEndTime: isoDateTimeCodec.optional(),
@@ -35,7 +60,9 @@ export const examSchema = zExam.extend({
 export type Exam = z.infer<typeof examSchema>;
 
 export const EXAM_STATUS = zExam.shape.status.unwrap().enum;
+export const EXAM_STATUS_VALUES = zExam.shape.status.unwrap().options;
 export const EXAM_TYPE = zExam.shape.type.enum;
+export const EXAM_TYPE_VALUES = zExam.shape.type.options;
 
 export const examListItemSchema = examSchema.pick({
     id: true,
@@ -58,7 +85,7 @@ export const examPageSchema = zPageExam
     .extend({
         content: z.array(examListItemSchema).optional(),
     });
-export type ExamPage = z.infer<typeof examPageSchema>;
+export type ExamPage = DecodedPage<z.infer<typeof examPageSchema>>;
 
 // an exam that can follow up on another one (the consecutive exam)
 export const examNameSchema = zEntityName.pick({

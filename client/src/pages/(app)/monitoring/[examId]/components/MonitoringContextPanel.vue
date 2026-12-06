@@ -131,11 +131,13 @@
 import { computed, onUnmounted, ref, useId } from "vue";
 import { VAvatar, VBtn, VDialog, VDivider } from "vuetify/components";
 
+import { EXAM_STATUS_VALUES } from "@/models/exam.ts";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 import { quitAll } from "@/services/seb-server/monitoringService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
 
@@ -161,12 +163,13 @@ const isScreenProctoringAvailable = computed(
 );
 
 const statusLabel = computed(() =>
-    generalUtils.translate(
-        generalUtils.findEnumValue(
-            ExamStatusEnum,
-            monitoringStore.selectedExam?.status,
-        ),
-    ),
+    monitoringStore.selectedExam
+        ? enumValueLabel(
+              EXAM_STATUS_VALUES,
+              monitoringStore.selectedExam.status,
+              generalUtils.translate,
+          )
+        : "",
 );
 
 const statusColor = computed(() =>

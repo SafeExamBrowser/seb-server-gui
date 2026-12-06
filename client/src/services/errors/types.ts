@@ -1,6 +1,7 @@
+import type { WireIssue } from "@/models/types.ts";
 import type { APIMessage } from "@/services/errors/apiMessage.ts";
 
-export type { APIMessage };
+export type { APIMessage, WireIssue };
 
 export type BackendFieldError = {
     apiMessage: APIMessage;
@@ -33,6 +34,14 @@ export type AppError =
     | {
           kind: "network";
           message: string;
+          method?: string;
+          url?: string;
+          raw: unknown;
+      }
+    | {
+          kind: "unreadable";
+          issues: WireIssue[];
+          entityId?: string;
           method?: string;
           url?: string;
           raw: unknown;

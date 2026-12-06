@@ -4,11 +4,12 @@ import {
     type InstitutionName,
     institutionNameSchema,
 } from "@/models/institution.ts";
-import { decodeWire } from "@/services/errors/wireCodec.ts";
+import { decodeRows } from "@/services/errors/wireCodec.ts";
 
 // Publicly reachable (listed in PUBLIC_PATHS): it backs the institution
 // dropdown of the unauthenticated register page.
 export const getInstitutions = (): Promise<InstitutionName[]> =>
-    getInstitutionInfoSdk({ client }).then(({ data }) =>
-        (data ?? []).map((name) => decodeWire(institutionNameSchema, name)),
+    getInstitutionInfoSdk({ client }).then(
+        ({ data, config }) =>
+            decodeRows(institutionNameSchema, data, config).rows,
     );

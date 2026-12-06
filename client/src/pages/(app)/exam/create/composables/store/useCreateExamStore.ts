@@ -8,6 +8,7 @@ import {
     type ExamCreate,
     type ExamWithURLCreate,
 } from "@/models/exam.ts";
+import { knownExamType } from "@/models/examTemplate.ts";
 import { useStepAssessmentToolStore } from "@/pages/(app)/exam/create/components/stepAssessmentTool/composables/store/useStepAssessmentToolStore.ts";
 import { useStepClientGroupsStore } from "@/pages/(app)/exam/create/components/stepClientGroups/composables/store/useStepClientGroupsStore.ts";
 import { useStepExamTemplateStore } from "@/pages/(app)/exam/create/components/stepExamTemplate/composables/store/useStepExamTemplateStore.ts";
@@ -189,7 +190,7 @@ export const useCreateExamStore = defineStore("createExam", () => {
             lms_setup_id: quiz.lms_setup_id,
             quiz_id: quiz.quiz_id,
             examTemplateId: examTemplate.id,
-            type: examTemplate.examType ?? EXAM_TYPE.UNDEFINED,
+            type: knownExamType(examTemplate.examType) ?? EXAM_TYPE.UNDEFINED,
             quitPassword: stepQuitPasswordStore.quitPassword,
             supporter: stepSupervisorsStore.selectedSupervisorIds,
             clientGroupIds: selectedClientGroupIds.value,
@@ -235,7 +236,7 @@ export const useCreateExamStore = defineStore("createExam", () => {
             quizEndTime: new Date(toTimestamp),
             quiz_start_url: examURL,
             examTemplateId: examTemplate.id,
-            type: examTemplate.examType ?? EXAM_TYPE.UNDEFINED,
+            type: knownExamType(examTemplate.examType) ?? EXAM_TYPE.UNDEFINED,
             quitPassword: stepQuitPasswordStore.quitPassword,
             supporter: stepSupervisorsStore.selectedSupervisorIds,
             clientGroupIds: selectedClientGroupIds.value,

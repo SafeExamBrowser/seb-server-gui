@@ -5,6 +5,8 @@ import type {
     TableHeader,
 } from "@/components/widgets/entity-table/types.ts";
 import i18n from "@/i18n";
+import { EXAM_TEMPLATE_EXAM_TYPES } from "@/models/examTemplate.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
 export function useExamTemplateTableHeaders() {
     const headers = computed<TableHeader[]>(() => [
@@ -31,7 +33,9 @@ export function useExamTemplateTableHeaders() {
     const cellFormatters: Record<string, CellFormatter> = {
         examType: (value) =>
             typeof value === "string" && value !== ""
-                ? i18n.global.t(value)
+                ? enumValueLabel(EXAM_TEMPLATE_EXAM_TYPES, value, (type) =>
+                      i18n.global.t(type),
+                  )
                 : "",
     };
 

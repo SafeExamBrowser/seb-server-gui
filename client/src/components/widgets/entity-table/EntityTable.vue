@@ -1,5 +1,9 @@
 <template>
     <div>
+        <SkippedRowsNotice
+            :skipped-rows="skippedRows"
+            :data-test-id="dataTestId"
+        />
         <v-data-table-server
             v-model="selectedIds"
             :headers="headersWithTestIds"
@@ -128,6 +132,7 @@ import {
     VSkeletonLoader,
 } from "vuetify/components";
 
+import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import TableFooter from "@/components/widgets/entity-table/components/TableFooter.vue";
 import TableRowActions from "@/components/widgets/entity-table/components/TableRowActions.vue";
 import {
@@ -145,6 +150,7 @@ import type {
     TableSingleSelect,
 } from "@/components/widgets/entity-table/types.ts";
 import type { ServerTablePaging } from "@/models/types.ts";
+import type { SkippedRow } from "@/models/types.ts";
 
 const props = withDefaults(
     defineProps<{
@@ -165,6 +171,8 @@ const props = withDefaults(
         singleSelect?: TableSingleSelect;
         cellFormatters?: Record<string, CellFormatter>;
         itemKey?: string;
+        // rows of the response the GUI couldn't read (decodePage)
+        skippedRows?: SkippedRow[];
     }>(),
     {
         pageCount: 0,
@@ -177,6 +185,7 @@ const props = withDefaults(
         itemKey: "id",
         selection: undefined,
         singleSelect: undefined,
+        skippedRows: () => [],
     },
 );
 

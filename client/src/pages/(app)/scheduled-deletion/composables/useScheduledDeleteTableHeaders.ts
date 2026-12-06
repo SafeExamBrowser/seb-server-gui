@@ -4,6 +4,7 @@ import type {
     CellFormatter,
     TableHeader,
 } from "@/components/widgets/entity-table/types.ts";
+import { scheduledDeleteStateLabel } from "@/pages/(app)/scheduled-deletion/scheduledDeletionLabels.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
     formatTimestampToDate,
@@ -44,7 +45,7 @@ export function useScheduledDeleteTableHeaders() {
         scheduleTime: (value) =>
             value ? formatTimestampToFullDate(String(value)) : "",
         state: (value) =>
-            value ? translate(`scheduledDelete.status.${String(value)}`) : "",
+            value ? scheduledDeleteStateLabel(String(value)) : "",
     };
 
     return { headers, cellFormatters };

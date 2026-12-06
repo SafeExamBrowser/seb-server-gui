@@ -27,6 +27,8 @@ export const useExamTemplateBasicSettingsFields = (
         screenProctoringEnabled?: Ref<boolean>;
         // name to exclude from the uniqueness check, so an existing template does not flag its own unchanged name as a duplicate (edit mode)
         nameToExcludeFromBlacklist?: Ref<string | undefined>;
+        // an exam type this GUI doesn't know (models/codecs.ts tolerantEnum): the user picks a known one
+        unknownExamType?: Ref<string | undefined>;
     },
 ) => {
     const {
@@ -124,6 +126,13 @@ export const useExamTemplateBasicSettingsFields = (
                 placeholder: i18n.global.t(
                     "examTemplate.fields.examType.placeholder",
                 ),
+                required: options?.unknownExamType?.value !== undefined,
+                info:
+                    options?.unknownExamType?.value === undefined
+                        ? undefined
+                        : i18n.global.t("general.unknownValueToReplace", {
+                              value: options.unknownExamType.value,
+                          }),
             },
             {
                 type: "select" as const,

@@ -27,3 +27,16 @@ export type NavigationItem = {
     route: string;
     icon: string;
 };
+
+// a field of a response the GUI couldn't read, e.g. "content[3].quizName"
+export type WireIssue = { path: string; message: string };
+
+// a row of a list response the GUI couldn't read and skipped
+export type SkippedRow = {
+    index: number;
+    entityId?: string;
+    issues: WireIssue[];
+};
+
+// a page of a list response, with the rows the GUI skipped (services/errors/wireCodec.ts)
+export type DecodedPage<T> = T & { skipped: SkippedRow[] };

@@ -4,6 +4,7 @@ import { KeyValueItem } from "@/components/widgets/keyValueList/types";
 import i18n from "@/i18n";
 import { DeletionInfo } from "@/models/scheduledDeletion.ts";
 import { useScheduledDeleteReportQuery } from "@/pages/(app)/scheduled-deletion/composables/api/useScheduledDeleteReportQuery.ts";
+import { scheduledDeleteStateLabel } from "@/pages/(app)/scheduled-deletion/scheduledDeletionLabels.ts";
 import {
     isNotFoundError,
     toAppErrorOrUndefined,
@@ -39,8 +40,8 @@ export const useScheduledDeletionReport = (id: string) => {
                     label: i18n.global.t("scheduledDelete.report.state"),
                     value: {
                         type: "string",
-                        value: i18n.global.t(
-                            `scheduledDelete.status.${String(scheduledDelete.value.state)}`,
+                        value: scheduledDeleteStateLabel(
+                            scheduledDelete.value.state,
                         ),
                     },
                 },

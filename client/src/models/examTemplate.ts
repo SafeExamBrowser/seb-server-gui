@@ -10,14 +10,25 @@ import {
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
-import { requiredInt } from "@/models/codecs.ts";
+import {
+    isKnownEnumValue,
+    requiredInt,
+    tolerantEnum,
+    withUnknownValues,
+} from "@/models/codecs.ts";
 import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
-    decode: (color) => {
+    decode: (color, ctx) => {
         if (color === undefined) {
-            throw new Error("Indicator threshold is missing its color");
+            ctx.issues.push({
+                code: "custom",
+                message: "Indicator threshold is missing its color",
+                input: color,
+            });
+            return z.NEVER;
         }
         return color.startsWith("#") ? color : `#${color}`;
     },
@@ -34,14 +45,19 @@ const supportedIndicatorTypeCodec = z.codec(
     zIndicatorTemplate.shape.type,
     z.enum([IndicatorEnum.BATTERY_STATUS, IndicatorEnum.WLAN_STATUS]),
     {
-        decode: (type) => {
+        decode: (type, ctx) => {
             if (type === "BATTERY_STATUS") {
                 return IndicatorEnum.BATTERY_STATUS;
             }
             if (type === "WLAN_STATUS") {
                 return IndicatorEnum.WLAN_STATUS;
             }
-            throw new Error(`Unsupported indicator template type: ${type}`);
+            ctx.issues.push({
+                code: "custom",
+                message: `Unsupported indicator template type: ${type}`,
+                input: type,
+            });
+            return z.NEVER;
         },
         encode: (type) =>
             type === IndicatorEnum.BATTERY_STATUS
@@ -119,14 +135,43 @@ const EXAM_TYPE_TO_WIRE: Record<ExamTypeEnum, WireExamType> = {
     [ExamTypeEnum.VDI]: "VDI",
 };
 
+const WIRE_EXAM_TYPES = zExamTemplate.shape.examType.unwrap().options;
+export const EXAM_TEMPLATE_EXAM_TYPES = Object.values(ExamTypeEnum);
+
+// the exam type a new exam takes from its template; the exam create doesn't offer a template whose
+// type this GUI doesn't know (StepExamTemplate)
+export const knownExamType = (examType: ExamTemplate["examType"]) =>
+    examType !== undefined &&
+    isKnownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, examType)
+        ? examType
+        : undefined;
+
 const examTypeCodec = z.codec(
-    zExamTemplate.shape.examType,
-    z.enum(ExamTypeEnum).optional(),
+    tolerantEnum(zExamTemplate.shape.examType.unwrap()).optional(),
+    withUnknownValues(z.enum(ExamTypeEnum)).optional(),
     {
-        decode: (examType) =>
-            examType === undefined ? undefined : EXAM_TYPE_FROM_WIRE[examType],
-        encode: (examType) =>
-            examType === undefined ? undefined : EXAM_TYPE_TO_WIRE[examType],
+        decode: (examType) => {
+            if (examType === undefined) {
+                return undefined;
+            }
+            return isKnownEnumValue(WIRE_EXAM_TYPES, examType)
+                ? EXAM_TYPE_FROM_WIRE[examType]
+                : examType;
+        },
+        encode: (examType, ctx) => {
+            if (examType === undefined) {
+                return undefined;
+            }
+            if (isKnownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, examType)) {
+                return EXAM_TYPE_TO_WIRE[examType];
+            }
+            ctx.issues.push({
+                code: "custom",
+                message: `Can't write the exam type "${examType}", which this version of the GUI doesn't know`,
+                input: examType,
+            });
+            return z.NEVER;
+        },
     },
 );
 
@@ -219,7 +264,9 @@ export const examTemplatePageSchema = zPageExamTemplate
         content: z.array(examTemplateListItemSchema).optional(),
     });
 
-export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
+export type ExamTemplatePage = DecodedPage<
+    z.infer<typeof examTemplatePageSchema>
+>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
@@ -240,8 +287,8 @@ export const examTemplateSelectionPageSchema = zPageExamTemplate
         content: z.array(examTemplateSelectionSchema).optional(),
     });
 
-export type ExamTemplateSelectionPage = z.infer<
-    typeof examTemplateSelectionPageSchema
+export type ExamTemplateSelectionPage = DecodedPage<
+    z.infer<typeof examTemplateSelectionPageSchema>
 >;
 
 export const examTemplateNameSchema = zEntityName.pick({

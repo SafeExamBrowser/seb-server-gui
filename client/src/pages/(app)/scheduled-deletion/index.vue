@@ -47,6 +47,7 @@
                     :headers="list.headers"
                     :items="list.items"
                     :page-count="list.pageCount"
+                    :skipped-rows="list.skippedRows"
                     :items-per-page="list.options.itemsPerPage"
                     :options="list.options"
                     :loading="list.loading"
@@ -108,7 +109,9 @@ import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vu
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SearchBar from "@/components/widgets/searches/SearchBar.vue";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import {
+    SCHEDULED_DELETE_STATES,
     scheduledDeleteStatusColor,
     ScheduledDeleteStatusEnum,
 } from "@/models/scheduledDeletion.ts";
@@ -143,15 +146,17 @@ function getName(item: TableItem): string {
     return `Report ${formatTimestampToDate(Number(String(item.scheduleTime)))}`;
 }
 
+// a state this GUI doesn't know may be a pending one, so it blocks a new deletion too
 function hasPending(): boolean {
     if (!list) {
         return false;
     }
 
-    return (
-        list.items.find(
-            (item) => item.state == ScheduledDeleteStatusEnum.PENDING,
-        ) != undefined
+    return list.items.some(
+        (item) =>
+            item.state == ScheduledDeleteStatusEnum.PENDING ||
+            typeof item.state !== "string" ||
+            !isKnownEnumValue(SCHEDULED_DELETE_STATES, item.state),
     );
 }
 </script>

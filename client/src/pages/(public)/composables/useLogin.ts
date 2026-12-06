@@ -29,9 +29,9 @@ export const useLogin = () => {
             const status =
                 appError.kind === "rate-limit"
                     ? 429
-                    : appError.kind === "network"
-                      ? undefined
-                      : appError.status;
+                    : "status" in appError
+                      ? appError.status
+                      : undefined;
             errorI18nKey.value = status === 401 ? "login-error" : "api-error";
         } finally {
             loading.value = false;

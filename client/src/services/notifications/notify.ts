@@ -107,6 +107,18 @@ function enqueue(input: NotificationInput): string {
     return id;
 }
 
+// copies an error report for technical support and confirms it
+export async function copyErrorReport(report: string) {
+    const copied = await copyToClipboard(report);
+    if (!copied) {
+        return;
+    }
+    enqueue({
+        kind: "success",
+        title: i18n.global.t("errors.backend.unexpected.copied"),
+    });
+}
+
 function copyDetailsAction(
     error: AppError,
     opts: BackendNotifyOptions,
@@ -121,15 +133,7 @@ function copyDetailsAction(
     return {
         actionLabel: i18n.global.t("errors.backend.unexpected.copyAction"),
         onAction: () => {
-            void copyToClipboard(report).then((copied) => {
-                if (!copied) {
-                    return;
-                }
-                enqueue({
-                    kind: "success",
-                    title: i18n.global.t("errors.backend.unexpected.copied"),
-                });
-            });
+            void copyErrorReport(report);
         },
     };
 }
@@ -138,7 +142,7 @@ function severityForError(error: AppError): NotificationKind {
     if (error.kind === "rate-limit") {
         return "warning";
     }
-    if (error.kind === "network") {
+    if (error.kind === "network" || error.kind === "unreadable") {
         return "server-error";
     }
     const status = error.status;

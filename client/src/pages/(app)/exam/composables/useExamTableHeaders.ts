@@ -4,6 +4,8 @@ import type {
     CellFormatter,
     TableHeader,
 } from "@/components/widgets/entity-table/types.ts";
+import { EXAM_STATUS_VALUES, EXAM_TYPE_VALUES } from "@/models/exam.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
     formatDateToReadableDateTime,
@@ -54,8 +56,14 @@ export function useExamTableHeaders() {
     const cellFormatters: Record<string, CellFormatter> = {
         quizStartTime: formatExamTime,
         quizEndTime: formatExamTime,
-        type: (value) => (value ? translate(String(value)) : ""),
-        status: (value) => (value ? translate(String(value)) : ""),
+        type: (value) =>
+            value
+                ? enumValueLabel(EXAM_TYPE_VALUES, String(value), translate)
+                : "",
+        status: (value) =>
+            value
+                ? enumValueLabel(EXAM_STATUS_VALUES, String(value), translate)
+                : "",
     };
 
     return { headers, cellFormatters };

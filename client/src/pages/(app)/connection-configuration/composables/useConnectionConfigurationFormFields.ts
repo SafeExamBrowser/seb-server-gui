@@ -14,6 +14,8 @@ export const useConnectionConfigurationFormFields = () => {
 
     const name = ref<string | undefined>(undefined);
     const configurationPurpose = ref<string | undefined>("START_EXAM");
+    // a purpose this GUI doesn't know (models/codecs.ts tolerantEnum): the user picks a known one
+    const unknownPurpose = ref<string | undefined>(undefined);
     const configurationPassword = ref<string | undefined>(undefined);
     const confirmConfigurationPassword = ref<string | undefined>(undefined);
     const encryptWithCertificate = ref<string | undefined>(undefined);
@@ -95,6 +97,12 @@ export const useConnectionConfigurationFormFields = () => {
             required: isRequired(
                 connectionConfigurationCreateSchema.shape.sebConfigPurpose,
             ),
+            info:
+                unknownPurpose.value === undefined
+                    ? undefined
+                    : i18n.global.t("general.unknownValueToReplace", {
+                          value: unknownPurpose.value,
+                      }),
         },
         {
             type: "password" as const,
@@ -252,6 +260,7 @@ export const useConnectionConfigurationFormFields = () => {
         fallbackFormFields,
         name,
         configurationPurpose,
+        unknownPurpose,
         configurationPassword,
         confirmConfigurationPassword,
         encryptWithCertificate,

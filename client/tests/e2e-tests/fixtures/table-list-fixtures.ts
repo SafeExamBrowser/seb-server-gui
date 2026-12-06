@@ -1,5 +1,6 @@
-import { type Page, test as base } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
+import { test as base } from "../../shared/fixtures/wireWarnings.ts";
 import { ProfileMenuModel } from "../../shared/page-models/layout/profile-menu.model.ts";
 import { ArchiveListModel } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { AssessmentToolsListModel } from "../../shared/page-models/models/assessment-tool/assessment-tools-list.model.ts";

@@ -7,13 +7,14 @@ export const isoDateTimeCodec = z.codec(z.iso.datetime(), z.date(), {
 
 // The wire marks fields optional that the app needs on every decoded value (e.g. an id the
 // server assigns on create). These codecs promote such a field to a required app value and
-// throw `message` when a response lacks it. Unlike .unwrap(), they keep the wire input
-// optional, so decode stays type-safe.
+// fail the decode with `message` when a response lacks it. Unlike .unwrap(), they keep the wire
+// input optional, so decode stays type-safe.
 export const requiredInt = (wire: z.ZodOptional<z.ZodInt>, message: string) =>
     z.codec(wire, z.int(), {
-        decode: (value) => {
+        decode: (value, ctx) => {
             if (value === undefined) {
-                throw new Error(message);
+                ctx.issues.push({ code: "custom", message, input: value });
+                return z.NEVER;
             }
             return value;
         },
@@ -25,11 +26,75 @@ export const requiredString = (
     message: string,
 ) =>
     z.codec(wire, z.string(), {
-        decode: (value) => {
+        decode: (value, ctx) => {
             if (value === undefined) {
-                throw new Error(message);
+                ctx.issues.push({ code: "custom", message, input: value });
+                return z.NEVER;
             }
             return value;
         },
         encode: (value) => value,
     });
+
+// An enum value this GUI doesn't know, e.g. from a newer backend (the GUI is updated
+// independently of the backend). It keeps the raw wire string, so it can be shown, but it never
+// equals a known value.
+const unknownEnumValueSchema = z.string().brand<"UnknownEnumValue">();
+export type UnknownEnumValue = z.output<typeof unknownEnumValueSchema>;
+
+export const isKnownEnumValue = <T extends string>(
+    options: readonly T[],
+    value: string,
+): value is T => options.some((option) => option === value);
+
+// the value when it is set but this GUI doesn't know it, to name it in the UI
+export const unknownEnumValue = <T extends string>(
+    options: readonly T[],
+    value?: string,
+) =>
+    value !== undefined && !isKnownEnumValue(options, value)
+        ? value
+        : undefined;
+
+// an app enum (e.g. a TS enum a codec maps the wire values onto) that can also hold an
+// UnknownEnumValue, for the output of a codec over a tolerantEnum
+export const withUnknownValues = <S extends z.ZodType<string>>(known: S) =>
+    z.union([known, unknownEnumValueSchema]);
+
+const tolerantEnumWires = new WeakMap<z.ZodType, z.ZodEnum>();
+
+// Every enum a model reads goes through this, so a value the GUI doesn't know decodes to an
+// UnknownEnumValue instead of failing the whole response. It can't be written: the API only
+// accepts the values it documents, and a guess would overwrite the server's value. A form that
+// edits the field makes the user choose a known value first.
+export const tolerantEnum = <
+    E extends z.ZodEnum<{ readonly [key: string]: string }>,
+>(
+    wire: E,
+) => {
+    const schema = z.codec(
+        // the wire type says "one of the documented values", the runtime accepts any string
+        z.custom<z.output<E>>((value) => typeof value === "string"),
+        z.union([wire, unknownEnumValueSchema]),
+        {
+            decode: (value) => value,
+            encode: (value, ctx) => {
+                const known = wire.safeParse(value);
+                if (known.success) {
+                    return known.data;
+                }
+                ctx.issues.push({
+                    code: "custom",
+                    message: `Can't write the value "${value}", which this version of the GUI doesn't know`,
+                    input: value,
+                });
+                return z.NEVER;
+            },
+        },
+    );
+    tolerantEnumWires.set(schema, wire);
+    return schema;
+};
+
+// the strict enum behind a tolerantEnum, so a decode can tell when it had to tolerate a value
+export const wireEnumOf = (schema: z.ZodType) => tolerantEnumWires.get(schema);
