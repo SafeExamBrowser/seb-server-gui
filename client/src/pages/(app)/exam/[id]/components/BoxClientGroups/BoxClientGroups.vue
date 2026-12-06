@@ -16,23 +16,14 @@ import type { Exam } from "@/models/exam.ts";
 
 import { useClientGroupsBox } from "./composables/useClientGroupsBox.ts";
 
-const {
-    examId,
-    exam = undefined,
-    refetchExam,
-} = defineProps<{
+const { examId, exam = undefined } = defineProps<{
     examId: number;
     exam?: Exam;
-    refetchExam: () => Promise<void>;
 }>();
 
 const examRef = computed(() => exam);
 
-const { tableDeps, loading, error } = useClientGroupsBox(
-    examId,
-    examRef,
-    refetchExam,
-);
+const { tableDeps, loading, error } = useClientGroupsBox(examId, examRef);
 
 const boxErrors = computed(() => (error.value ? [error.value] : []));
 </script>

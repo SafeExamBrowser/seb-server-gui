@@ -2,6 +2,7 @@ import type { Request } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
+import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import {
     EXAM_TYPE_LABELS,
     formatDateTimeUTC,
@@ -304,11 +305,14 @@ test.describe("06 Exam - Detail", () => {
         await exam.goto(MONITORED_EXAM.id);
 
         await test.step("the client groups table lists the groups of the exam", async () => {
-            for (const group of MONITORING_CLIENT_GROUPS) {
-                await exam.expectClientGroupRowVisible(
-                    group.name,
-                    en.clientGroups.fields.type.types.IP_V4_RANGE,
-                );
+            for (const { name, typeValue } of MONITORING_CLIENT_GROUPS) {
+                const [ipRangeStart, ipRangeEnd] = typeValue.split(" - ");
+                await exam.clientGroups.expectRow({
+                    type: "IP_V4_RANGE",
+                    name,
+                    ipRangeStart,
+                    ipRangeEnd,
+                });
             }
         });
 
@@ -384,18 +388,18 @@ test.describe("06 Exam - Detail", () => {
 
     test("J client groups can be added and deleted", async ({ exam }) => {
         const group = {
+            type: "IP_V4_RANGE",
             name: "Room E 12",
             ipRangeStart: "10.1.12.1",
             ipRangeEnd: "10.1.12.200",
-        };
-        const groupType = en.clientGroups.fields.type.types.IP_V4_RANGE;
+        } satisfies ClientGroupInput;
         await exam.goto(UPCOMING_EXAM.id);
         let request = exam.page.waitForRequest(
             isRequest("POST", /\/client-group$/),
         );
 
         await test.step("add an IP range group", async () => {
-            await exam.addIPRangeGroup(group);
+            await exam.clientGroups.add(group);
         });
 
         await test.step("the create request is sent and the group is listed", async () => {
@@ -404,24 +408,19 @@ test.describe("06 Exam - Detail", () => {
             expect(body.get("name")).toBe(group.name);
             expect(body.get("ipRangeStart")).toBe(group.ipRangeStart);
             expect(body.get("ipRangeEnd")).toBe(group.ipRangeEnd);
-            await exam.expectClientGroupRowVisible(group.name, groupType);
+            await exam.clientGroups.expectRow(group);
         });
 
         await test.step("delete the group and confirm", async () => {
             request = exam.page.waitForRequest(
                 isRequest("DELETE", /\/client-group\/\d+$/),
             );
-            await exam.deleteClientGroup(group.name);
+            await exam.clientGroups.delete(group.name);
         });
 
         await test.step("the delete request is sent and the group is gone", async () => {
             await request;
-            await expect(
-                exam.tableRow(
-                    exam.crudTable(en.clientGroups.entityNamePlural),
-                    group.name,
-                ),
-            ).toHaveCount(0);
+            await exam.clientGroups.expectRowAbsent(group.name);
         });
     });
 
@@ -648,6 +647,150 @@ test.describe("06 Exam - Detail", () => {
                 ),
             ).toBe("true");
             await exam.expectBasicSettingFlag(label, true);
+        });
+    });
+
+    test("R a client group can be edited", async ({ exam }) => {
+        const group = {
+            type: "IP_V4_RANGE",
+            name: "Room E 13",
+            ipRangeStart: "10.1.13.1",
+            ipRangeEnd: "10.1.13.100",
+        } satisfies ClientGroupInput;
+        const edited = {
+            ...group,
+            name: "Room F 14",
+            ipRangeEnd: "10.1.14.100",
+        } satisfies ClientGroupInput;
+        await exam.goto(UPCOMING_EXAM.id);
+        await exam.clientGroups.add(group);
+        const request = exam.page.waitForRequest(
+            isRequest("PUT", /\/client-group$/),
+        );
+
+        await test.step("change the name and the IP range of the group", async () => {
+            await exam.clientGroups.edit(group.name, edited);
+        });
+
+        await test.step("the whole group is sent and the table shows the new values", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                examId: UPCOMING_EXAM.id,
+                name: edited.name,
+                type: edited.type,
+                ipRangeStart: edited.ipRangeStart,
+                ipRangeEnd: edited.ipRangeEnd,
+            });
+            await exam.clientGroups.expectRow(edited);
+            await exam.clientGroups.expectRowAbsent(group.name);
+            await exam.clientGroups.expectEditDialogValues(edited);
+        });
+    });
+
+    test("S with screen proctoring on, the screen-proctored groups are applied to the exam", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        const fallbackGroupName = "e2e mocked fallback room";
+        const roomA = {
+            type: "IP_V4_RANGE",
+            name: "Room SP A",
+            ipRangeStart: "10.1.20.1",
+            ipRangeEnd: "10.1.20.50",
+            screenProctoringEnabled: true,
+        } satisfies ClientGroupInput;
+        const macs = {
+            type: "CLIENT_OS",
+            name: "Screen-proctored Macs",
+            clientOS: "MAC_OS",
+            screenProctoringEnabled: true,
+        } satisfies ClientGroupInput;
+        const isApply = isRequest(
+            "POST",
+            new RegExp(
+                `/exam/${UPCOMING_EXAM.id}/screen-proctoring/apply-groups$`,
+            ),
+        );
+        // the ids of the screen-proctored groups an apply request sends
+        const appliedGroupIds = (request: Request) =>
+            (
+                new URL(request.url()).searchParams.get(
+                    "spsSEBGroupsSelection",
+                ) ?? ""
+            )
+                .split(",")
+                .filter((id) => id !== "")
+                .map(Number)
+                .sort((a, b) => a - b);
+        const createdId = async (request: Request) => {
+            const response = await request.response();
+            if (!response) {
+                throw new Error(`No response to ${request.url()}`);
+            }
+            return Number((await response.json()).id);
+        };
+
+        await page.route(
+            new RegExp(`/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`),
+            (route) =>
+                route.request().method() === "GET"
+                    ? route.fulfill({
+                          json: {
+                              ...UPCOMING_EXAM,
+                              additionalAttributes: {
+                                  enableScreenProctoring: "true",
+                                  spsCollectingGroupName: fallbackGroupName,
+                              },
+                          },
+                      })
+                    : route.fallback(),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the table lists the fallback group of screen proctoring", async () => {
+            await exam.clientGroups.expectFallbackRow(fallbackGroupName);
+        });
+
+        let roomAId = 0;
+        let macsId = 0;
+
+        await test.step("a new screen-proctored group is applied after its create", async () => {
+            const create = page.waitForRequest(
+                isRequest("POST", /\/client-group$/),
+            );
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.add(roomA);
+            roomAId = await createdId(await create);
+            expect(appliedGroupIds(await apply)).toEqual([roomAId]);
+            await exam.clientGroups.expectRow(roomA);
+        });
+
+        await test.step("a second one is applied together with the first", async () => {
+            const create = page.waitForRequest(
+                isRequest("POST", /\/client-group$/),
+            );
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.add(macs);
+            macsId = await createdId(await create);
+            expect(appliedGroupIds(await apply)).toEqual(
+                [roomAId, macsId].sort((a, b) => a - b),
+            );
+            await exam.clientGroups.expectRow(macs);
+        });
+
+        await test.step("switching a group off applies the others only", async () => {
+            const edited = { ...roomA, screenProctoringEnabled: false };
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.edit(roomA.name, edited);
+            expect(appliedGroupIds(await apply)).toEqual([macsId]);
+            await exam.clientGroups.expectRow(edited);
+        });
+
+        await test.step("deleting a screen-proctored group applies the rest", async () => {
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.delete(macs.name);
+            expect(appliedGroupIds(await apply)).toEqual([]);
+            await exam.clientGroups.expectRowAbsent(macs.name);
+            await exam.clientGroups.expectFallbackRow(fallbackGroupName);
         });
     });
 });

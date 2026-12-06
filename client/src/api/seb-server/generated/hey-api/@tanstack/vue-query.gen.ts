@@ -2277,7 +2277,7 @@ export const deleteAllClientGroupsMutation = (options?: Partial<Options<DeleteAl
     return mutationOptions;
 };
 
-export const getClientGroupsQueryKey = (options?: Options<GetClientGroupsData>) => createQueryKey('getClientGroups', options, false, ['client-group-controller']);
+export const getClientGroupsQueryKey = (options?: Options<GetClientGroupsData>) => createQueryKey('getClientGroups', options, false, ['ClientGroup']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -7697,7 +7697,7 @@ export const deleteClientGroupMutation = (options?: Partial<Options<DeleteClient
     return mutationOptions;
 };
 
-export const getClientGroupByIdQueryKey = (options: Options<GetClientGroupByIdData>) => createQueryKey('getClientGroupById', options, false, ['client-group-controller']);
+export const getClientGroupByIdQueryKey = (options: Options<GetClientGroupByIdData>) => createQueryKey('getClientGroupById', options, false, ['ClientGroup']);
 
 /**
  * Get a single entity by its modelId.
@@ -7725,7 +7725,7 @@ export const getClientGroupByIdGetQueryData = (queryClient: QueryClient, options
  */
 export const getClientGroupByIdSetQueryData = (queryClient: QueryClient, options: Options<GetClientGroupByIdData>, updater: GetClientGroupByIdResponse | undefined | ((old: GetClientGroupByIdResponse | undefined) => GetClientGroupByIdResponse | undefined)) => queryClient.setQueryData(getClientGroupByIdOptions(options).queryKey, updater);
 
-export const getClientGroupDependenciesQueryKey = (options: Options<GetClientGroupDependenciesData>) => createQueryKey('getClientGroupDependencies', options, false, ['client-group-controller']);
+export const getClientGroupDependenciesQueryKey = (options: Options<GetClientGroupDependenciesData>) => createQueryKey('getClientGroupDependencies', options, false, ['ClientGroup']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -7765,7 +7765,7 @@ export const getClientGroupDependenciesGetQueryData = (queryClient: QueryClient,
  */
 export const getClientGroupDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetClientGroupDependenciesData>, updater: GetClientGroupDependenciesResponse | undefined | ((old: GetClientGroupDependenciesResponse | undefined) => GetClientGroupDependenciesResponse | undefined)) => queryClient.setQueryData(getClientGroupDependenciesOptions(options).queryKey, updater);
 
-export const getClientGroupNamesQueryKey = (options?: Options<GetClientGroupNamesData>) => createQueryKey('getClientGroupNames', options, false, ['client-group-controller']);
+export const getClientGroupNamesQueryKey = (options?: Options<GetClientGroupNamesData>) => createQueryKey('getClientGroupNames', options, false, ['ClientGroup']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -7811,7 +7811,7 @@ export const getClientGroupNamesGetQueryData = (queryClient: QueryClient, option
  */
 export const getClientGroupNamesSetQueryData = (queryClient: QueryClient, options: Options<GetClientGroupNamesData> | undefined, updater: GetClientGroupNamesResponse | undefined | ((old: GetClientGroupNamesResponse | undefined) => GetClientGroupNamesResponse | undefined)) => queryClient.setQueryData(getClientGroupNamesOptions(options).queryKey, updater);
 
-export const getClientGroupsByIdsQueryKey = (options: Options<GetClientGroupsByIdsData>) => createQueryKey('getClientGroupsByIds', options, false, ['client-group-controller']);
+export const getClientGroupsByIdsQueryKey = (options: Options<GetClientGroupsByIdsData>) => createQueryKey('getClientGroupsByIds', options, false, ['ClientGroup']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.

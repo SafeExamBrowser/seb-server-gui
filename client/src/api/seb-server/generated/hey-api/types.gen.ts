@@ -6911,6 +6911,10 @@ export type GetClientGroupsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters client groups by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/client-group';
 };
@@ -18283,6 +18287,10 @@ export type GetClientGroupNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters client groups by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/client-group/names';
 };

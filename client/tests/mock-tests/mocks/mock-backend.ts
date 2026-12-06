@@ -823,12 +823,12 @@ export async function installMockBackend(page: Page, browser: string) {
         },
     );
 
-    // client groups of the exams, added and deleted on the exam detail page (6.4);
+    // client groups of the exams, added, edited and deleted on the exam detail page (6.4);
     // the monitored exams have their own groups in monitoring-mock-backend.ts
     const clientGroups: Row[] = [];
     let nextClientGroupId = 9950;
 
-    await page.route(/\/api\/client-group(?:$|\?)/, (route) => {
+    await page.route(/\/api\/admin-api\/v1\/client-group(?:$|\?)/, (route) => {
         const request = route.request();
         const url = new URL(request.url());
         if (request.method() === "GET") {
@@ -841,32 +841,87 @@ export async function installMockBackend(page: Page, browser: string) {
                 content,
             });
         }
+        // like the backend, the edit keeps the screen-proctored flag: only applying the screen
+        // proctoring groups changes it
+        if (request.method() === "PUT") {
+            const sent = request.postDataJSON();
+            const index = clientGroups.findIndex((g) => g.id === sent.id);
+            if (index < 0) {
+                return json(route, [], 404);
+            }
+            const updated: Row = {
+                ...sent,
+                isSPSGroup: clientGroups[index].isSPSGroup,
+            };
+            clientGroups[index] = updated;
+            return json(route, updated);
+        }
         if (request.method() !== "POST") {
             return route.fallback();
         }
-        // posted form-urlencoded (apiService.postRequest)
+        // posted form-urlencoded; like the backend, the create ignores
+        // the screen-proctored flag, which applying the screen proctoring groups sets
         const body = new URLSearchParams(request.postData() ?? "");
         const created: Row = {
             ...Object.fromEntries(body),
             id: nextClientGroupId++,
             examId: Number(body.get("examId")),
-            isSPSGroup: body.get("isSPSGroup") === "true",
+            isSPSGroup: false,
         };
         clientGroups.push(created);
         return json(route, created);
     });
 
-    await page.route(/\/api\/client-group\/\d+(?:$|\?)/, (route) => {
-        if (route.request().method() !== "DELETE") {
-            return route.fallback();
-        }
-        const id = examIdOf(route.request().url());
-        const index = clientGroups.findIndex((g) => g.id === id);
-        if (index >= 0) {
-            clientGroups.splice(index, 1);
-        }
-        return json(route, {});
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/client-group\/\d+(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "DELETE") {
+                return route.fallback();
+            }
+            const id = examIdOf(route.request().url());
+            const index = clientGroups.findIndex((g) => g.id === id);
+            if (index >= 0) {
+                clientGroups.splice(index, 1);
+            }
+            const key = { modelId: String(id), entityType: "CLIENT_GROUP" };
+            return json(route, {
+                source: [key],
+                results: [key],
+                errors: [],
+                bulkActionType: "HARD_DELETE",
+            });
+        },
+    );
+
+    // the screen-proctored groups of an exam with screen proctoring on (6.4): the selection
+    // replaces the flags of all its groups
+    await page.route(
+        /\/api\/admin-api\/v1\/exam\/\d+\/screen-proctoring\/apply-groups(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            if (request.method() !== "POST") {
+                return route.fallback();
+            }
+            const url = new URL(request.url());
+            const examId = examIdOf(url.pathname);
+            const exam = currentExam(examId);
+            if (!exam) {
+                return json(route, [], 404);
+            }
+            const selection = (
+                url.searchParams.get("spsSEBGroupsSelection") ?? ""
+            )
+                .split(",")
+                .filter((id) => id !== "")
+                .map(Number);
+            for (const group of clientGroups) {
+                if (group.examId === examId) {
+                    group.isSPSGroup = selection.includes(Number(group.id));
+                }
+            }
+            return json(route, exam);
+        },
+    );
 
     // the exams offered as "Consecutive Exam" in the basic settings dialog
     await page.route(

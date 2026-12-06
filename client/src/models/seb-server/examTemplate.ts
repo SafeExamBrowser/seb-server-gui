@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-import {
-    ClientGroupEnum,
-    clientOSLimitedValues,
-} from "@/models/seb-server/clientGroupEnum.ts";
 import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
 
 // RGB hash translation:
@@ -34,53 +30,6 @@ export const indicatorExistingSchema = indicatorSchema.extend({
 });
 
 export type IndicatorExisting = z.infer<typeof indicatorExistingSchema>;
-
-const clientGroupBaseShape = {
-    name: z.string(), // rules: min 3 - max 255 chars, unique within an exam template
-    screenProctoringEnabled: z.boolean(),
-};
-
-const ipV4RangeShape = {
-    type: z.literal(ClientGroupEnum.IP_V4_RANGE),
-    ipRangeStart: z.string(), // rules: IP address
-    ipRangeEnd: z.string(), // rules: IP address
-};
-
-const clientOSShape = {
-    type: z.literal(ClientGroupEnum.CLIENT_OS),
-    clientOS: z.enum(clientOSLimitedValues),
-};
-
-const nameRangeShape = {
-    type: z.literal(ClientGroupEnum.NAME_ALPHABETICAL_RANGE),
-    nameRangeStartLetter: z.string(), // rules: first letter must be before nameRangeEndLetter
-    nameRangeEndLetter: z.string(), // rules: first letter must be after nameRangeStartLetter
-};
-
-const ipV4RangeGroupSchema = z.object({
-    ...clientGroupBaseShape,
-    ...ipV4RangeShape,
-});
-const clientOSGroupSchema = z.object({
-    ...clientGroupBaseShape,
-    ...clientOSShape,
-});
-const nameRangeGroupSchema = z.object({
-    ...clientGroupBaseShape,
-    ...nameRangeShape,
-});
-
-export const clientGroupSchema = z.discriminatedUnion("type", [
-    ipV4RangeGroupSchema,
-    clientOSGroupSchema,
-    nameRangeGroupSchema,
-]);
-
-export const clientGroupExistingSchema = z.discriminatedUnion("type", [
-    ipV4RangeGroupSchema.extend({ id: z.number() }),
-    clientOSGroupSchema.extend({ id: z.number() }),
-    nameRangeGroupSchema.extend({ id: z.number() }),
-]);
 
 export type ExamAttribute = {
     enableScreenProctoring: string; // mandatory, screen proctoring enabled flag

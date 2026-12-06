@@ -1,11 +1,11 @@
-import { ClientGroup } from "@/models/seb-server/clientGroup";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import { IndicatorObject } from "@/models/seb-server/monitoringEnums";
 
 export type MonitoringRow = {
     id: number;
     connectionToken: string;
     nameOrSession: string;
-    clientGroups: ClientGroup[];
+    clientGroups: ClientGroupExisting[];
     connectionInfo: string;
     status: string;
     missing: boolean;

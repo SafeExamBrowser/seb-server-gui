@@ -306,4 +306,33 @@ test.describe("07 Monitoring - Client list", () => {
             await monitoringClients.expectRowNames(activeNames);
         });
     });
+
+    test("K a group chip opens the values of the group", async ({
+        monitoringClients,
+    }) => {
+        const roomA = MONITORING_CLIENT_GROUPS[0];
+        const [ipRangeStart, ipRangeEnd] = roomA.typeValue.split(" - ");
+        const member = MONITORING_CONNECTIONS.find((c) =>
+            c.groupIds.includes(roomA.id),
+        );
+        if (!member) {
+            throw new Error("the mock data needs a client in Room A");
+        }
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+
+        await test.step("open the group of a client", async () => {
+            await monitoringClients.openGroupDialog(
+                member.examUserSessionId,
+                roomA.name,
+            );
+        });
+
+        await test.step("the dialog shows its name and IP range", async () => {
+            await monitoringClients.expectGroupDialogValues({
+                name: roomA.name,
+                ipRangeStart,
+                ipRangeEnd,
+            });
+        });
+    });
 });

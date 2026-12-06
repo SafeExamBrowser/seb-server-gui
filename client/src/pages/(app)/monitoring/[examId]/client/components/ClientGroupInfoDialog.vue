@@ -1,5 +1,5 @@
 <template>
-    <v-card>
+    <v-card data-testid="monitoring-clients-group-dialog">
         <v-toolbar color="transparent">
             <v-toolbar-title
                 :id="titleId"
@@ -27,6 +27,7 @@
                             <v-col>
                                 <v-text-field
                                     v-model="groupNameField"
+                                    data-testid="monitoring-clients-group-dialog-name"
                                     density="compact"
                                     hide-details
                                     readonly
@@ -45,6 +46,7 @@
                             <v-col>
                                 <v-select
                                     v-model="clientGroupTypeSelect"
+                                    data-testid="monitoring-clients-group-dialog-type"
                                     density="compact"
                                     hide-details
                                     :items="clientGroupItems"
@@ -85,6 +87,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="startIpField"
+                                        data-testid="monitoring-clients-group-dialog-ipRangeStart"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -103,6 +106,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="endIpField"
+                                        data-testid="monitoring-clients-group-dialog-ipRangeEnd"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -132,6 +136,7 @@
                                 <v-col>
                                     <v-select
                                         v-model="clientOsField"
+                                        data-testid="monitoring-clients-group-dialog-clientOS"
                                         density="compact"
                                         hide-details
                                         :items="clientOSItems"
@@ -161,6 +166,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="startLetterField"
+                                        data-testid="monitoring-clients-group-dialog-nameRangeStartLetter"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -181,6 +187,7 @@
                                 <v-col>
                                     <v-text-field
                                         v-model="endLetterField"
+                                        data-testid="monitoring-clients-group-dialog-nameRangeEndLetter"
                                         density="compact"
                                         hide-details
                                         readonly
@@ -214,7 +221,7 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import {
     ClientGroupEnum,
     ClientOSEnum,
@@ -224,31 +231,44 @@ import { translate } from "@/utils/generalUtils.ts";
 
 // props
 const props = defineProps<{
-    clientGroup: ClientGroup | null;
+    clientGroup?: ClientGroupExisting;
     titleId: string;
 }>();
+
+const group = props.clientGroup;
 
 // i18n
 const i18n = useI18n();
 
 // form fields
-const groupNameField = ref<string | undefined>(props.clientGroup?.name);
+const groupNameField = ref(group?.name);
 const clientGroupTypeSelect = ref<ClientGroupEnum | null>(
-    generalUtils.findEnumValue(ClientGroupEnum, props.clientGroup?.type),
+    generalUtils.findEnumValue(ClientGroupEnum, group?.type),
 );
 
-const startIpField = ref<string | undefined>(props.clientGroup?.ipRangeStart);
-const endIpField = ref<string | undefined>(props.clientGroup?.ipRangeEnd);
-
-const startLetterField = ref<string | undefined>(
-    props.clientGroup?.nameRangeStartLetter,
+const startIpField = ref(
+    group?.type === "IP_V4_RANGE" ? group.ipRangeStart : undefined,
 );
-const endLetterField = ref<string | undefined>(
-    props.clientGroup?.nameRangeEndLetter,
+const endIpField = ref(
+    group?.type === "IP_V4_RANGE" ? group.ipRangeEnd : undefined,
+);
+
+const startLetterField = ref(
+    group?.type === "NAME_ALPHABETICAL_RANGE"
+        ? group.nameRangeStartLetter
+        : undefined,
+);
+const endLetterField = ref(
+    group?.type === "NAME_ALPHABETICAL_RANGE"
+        ? group.nameRangeEndLetter
+        : undefined,
 );
 
 const clientOsField = ref<ClientOSEnum | null>(
-    generalUtils.findEnumValue(ClientOSEnum, props.clientGroup?.clientOS),
+    generalUtils.findEnumValue(
+        ClientOSEnum,
+        group?.type === "CLIENT_OS" ? group.clientOS : undefined,
+    ),
 );
 
 const clientGroupDescription = ref<string>(

@@ -4,6 +4,7 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
+import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 
 const ROUTE = "/exam/:id";
 const PREFIX = "examDetail";
@@ -30,12 +31,15 @@ export type ExamBasicSettingsChanges = {
 };
 
 export class ExamModel extends DetailPageModel {
+    readonly clientGroups: ClientGroupsTableModel;
+
     constructor(page: Page) {
         super(page, {
             route: ROUTE,
             testPrefix: PREFIX,
             pageTestId: PAGE_TEST_ID,
         });
+        this.clientGroups = new ClientGroupsTableModel(page);
     }
 
     // waits for the detail page of a newly created exam and returns its id
@@ -229,62 +233,6 @@ export class ExamModel extends DetailPageModel {
                 .click();
         }
         await this.saveEditDialog(dialog);
-    }
-
-    //------------client groups-------------
-    async addIPRangeGroup(group: {
-        name: string;
-        ipRangeStart: string;
-        ipRangeEnd: string;
-    }) {
-        await this.crudTable(en.clientGroups.entityNamePlural)
-            .getByRole("button", { name: en.clientGroups.addDialogTitle })
-            .click();
-        const dialog = this.page.getByRole("dialog", {
-            name: en.clientGroups.addDialogTitle,
-        });
-        await dialog
-            .getByLabel(en.clientGroups.fields.name.label)
-            .fill(group.name);
-        const typeSelect = dialog
-            .locator(".v-select")
-            .filter({ hasText: en.clientGroups.fields.type.label });
-        // the helper clicks with force; wait until the dialog stopped animating
-        await typeSelect.click({ trial: true });
-        await selectVuetifyOptionByName(
-            this.page,
-            typeSelect,
-            en.clientGroups.fields.type.types.IP_V4_RANGE,
-        );
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeStart.label)
-            .fill(group.ipRangeStart);
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeEnd.label)
-            .fill(group.ipRangeEnd);
-        await dialog
-            .getByRole("button", { name: en.general.createButton })
-            .click();
-        await expect(dialog).toBeHidden();
-    }
-
-    async deleteClientGroup(name: string) {
-        await this.tableRow(
-            this.crudTable(en.clientGroups.entityNamePlural),
-            name,
-        )
-            .getByRole("button", { name: en.general.deleteButton })
-            .click();
-        const dialog = this.page.getByRole("dialog", {
-            name: en.clientGroups.deleteDialog.title,
-        });
-        await dialog
-            .getByRole("button", {
-                name: en.clientGroups.deleteDialog.action,
-                exact: true,
-            })
-            .click();
-        await expect(dialog).toBeHidden();
     }
 
     async setBrowserExamKeys(keys: string) {

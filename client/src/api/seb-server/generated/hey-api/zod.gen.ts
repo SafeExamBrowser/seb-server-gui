@@ -2740,7 +2740,8 @@ export const zGetClientGroupsQuery = z.object({
     page_number: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     sort: z.string().optional(),
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    examId: z.int().optional()
 });
 
 /**
@@ -5363,7 +5364,8 @@ export const zGetClientGroupDependenciesQuery = z.object({
 export const zGetClientGroupDependenciesResponse = z.array(zEntityDependency);
 
 export const zGetClientGroupNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    examId: z.int().optional()
 });
 
 /**

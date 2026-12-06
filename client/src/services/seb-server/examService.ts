@@ -14,6 +14,7 @@ import {
     getSebRestriction as getSebRestrictionSdk,
     saveSebRestrictionData as saveSebRestrictionDataSdk,
     screenProctoringActivation as screenProctoringActivationSdk,
+    screenProctoringGroupApply as screenProctoringGroupApplySdk,
     toggleTestRunForExam as toggleTestRunForExamSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
@@ -43,7 +44,6 @@ import {
     AppSignatureKey,
     GrantedAppSignatureKey,
 } from "@/models/seb-server/appSignatureKey";
-import { Exam as LegacyExam } from "@/models/seb-server/exam";
 import {
     sebLockAppliedSchema,
     type SebRestriction,
@@ -105,6 +105,18 @@ export const activateScreenProctoring = (
         path: { modelId: examId },
         query: { enableScreenProctoring },
     }).then(({ data, config }) => decodeWire(examSchema, data, config));
+
+// Sets the screen-proctored groups of an exam with screen proctoring on. It answers with the exam,
+// which the GUI doesn't read: its hook reloads the exam and its groups.
+export const applyScreenProctoringGroups = (
+    examId: number,
+    clientGroupIds: number[],
+): Promise<void> =>
+    screenProctoringGroupApplySdk({
+        client,
+        path: { modelId: examId },
+        query: { spsSEBGroupsSelection: clientGroupIds.join(",") },
+    }).then(() => undefined);
 
 export const getConsecutiveExamNames = (examId: number): Promise<ExamName[]> =>
     getExamKeysForFollowupSdk({ client, path: { modelId: examId } }).then(
@@ -230,19 +242,5 @@ export const removeGrantExamAppSignatureKeys = async (
         await apiService.deleteRequest({
             url: `${baseUrl}/${parentId}/grant/${id}`,
             options: { _authType: "seb" },
-        })
-    ).data;
-
-export const applyScreenProctoringGroups = async (
-    id: string,
-    groupIds: number[],
-): Promise<LegacyExam> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${id}/screen-proctoring/apply-groups`,
-            options: {
-                _authType: "seb",
-                params: { spsSEBGroupsSelection: groupIds.join(",") },
-            },
         })
     ).data;

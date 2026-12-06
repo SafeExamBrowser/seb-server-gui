@@ -1,8 +1,6 @@
 import i18n from "@/i18n";
 import { ClientGroup, ClientOS } from "@/models/clientGroup.ts";
 import { ExamAttribute } from "@/models/examTemplate.ts";
-import { ClientGroup as ExamClientGroup } from "@/models/seb-server/clientGroup.ts";
-import { clientGroupSchema } from "@/models/seb-server/examTemplate.ts";
 import {
     SCREEN_PROCTORING_COLLECTION_STRATEGY,
     ScreenProctoringCollectionStrategy,
@@ -117,36 +115,3 @@ export const getScreenProctoringForExam = (attributes?: {
     collectionStrategy: "APPLY_SEB_GROUPS" as const,
     fallbackGroupName: attributes?.spsCollectingGroupName,
 });
-
-const TYPE_LABEL_I18N_KEYS: Partial<Record<string, string>> = {
-    IP_V4_RANGE: "clientGroups.fields.type.types.IP_V4_RANGE",
-    CLIENT_OS: "clientGroups.fields.type.types.CLIENT_OS",
-    NAME_ALPHABETICAL_RANGE:
-        "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
-};
-
-const typeLabel = (type: string) => {
-    const key = TYPE_LABEL_I18N_KEYS[type];
-
-    if (key === undefined) {
-        return type;
-    }
-
-    return i18n.global.t(key);
-};
-
-// This deals with the less strict version of the ClientGroup type.
-// Hopefully we can clean up our types in the future and this hack will not be needed anymore.
-export const getExamClientGroupTypeDetails = (group: ExamClientGroup) => {
-    const parsed = clientGroupSchema.safeParse({
-        ...group,
-        // isSPSGroup is the exam wire name for screenProctoringEnabled
-        screenProctoringEnabled: group.isSPSGroup ?? false,
-    });
-
-    if (!parsed.success) {
-        return typeLabel(group.type);
-    }
-
-    return getClientGroupTypeDetails(parsed.data);
-};

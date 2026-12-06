@@ -1,5 +1,5 @@
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import type { Exam } from "@/models/exam.ts";
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { NotificationEnum } from "@/models/seb-server/monitoringEnums.ts";
@@ -111,13 +111,12 @@ export function getMonitoringDisabledWarningText(): string {
 
 export function extractClientGroupNames(
     clientGroupIds: number[],
-): ClientGroup[] {
-    const clientGroups: ClientGroup[] = [];
+): ClientGroupExisting[] {
+    const clientGroups: ClientGroupExisting[] = [];
     for (let i = 0; i < clientGroupIds.length; i++) {
-        const clientGroup: ClientGroup | undefined =
-            useMonitoringStore().clientGroups?.content.find(
-                (clientGroup) => clientGroup.id === clientGroupIds[i],
-            );
+        const clientGroup = useMonitoringStore().clientGroups.find(
+            (clientGroup) => clientGroup.id === clientGroupIds[i],
+        );
 
         if (clientGroup != null) {
             clientGroups.push(clientGroup);
