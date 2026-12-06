@@ -168,9 +168,7 @@ export const useCreateExamStore = defineStore("createExam", () => {
     });
 
     const selectedClientGroupIds = computed(() =>
-        stepClientGroupsStore.selectedClientGroups
-            .map((group) => group.id)
-            .filter((id): id is number => typeof id === "number"),
+        stepClientGroupsStore.selectedClientGroups.map((group) => group.id),
     );
 
     // the create body names the institution; the stepper passes the user's

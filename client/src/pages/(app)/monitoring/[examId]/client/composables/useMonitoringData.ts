@@ -1,13 +1,12 @@
+import { examClientGroupsQueryOptions } from "@/composables/useExamClientGroupsQuery.ts";
 import { examQueryOptions } from "@/composables/useExamQuery.ts";
 import {
     AppSignatureKey,
     AppSignatureKeysWithGrantValues,
     GrantedAppSignatureKey,
 } from "@/models/seb-server/appSignatureKey.ts";
-import { ClientGroups } from "@/models/seb-server/clientGroup.ts";
 import { queryClient } from "@/services/http/queryClient.ts";
 import * as clientConnectionService from "@/services/seb-server/clientConnectionService.ts";
-import * as clientGroupService from "@/services/seb-server/clientGroupService.ts";
 import * as examService from "@/services/seb-server/examService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 
@@ -64,11 +63,9 @@ export async function getAskAndStore(examId: string) {
 }
 
 export async function getClientGroups(examId: string) {
-    const clientGroupsResponse: ClientGroups | null =
-        await clientGroupService.getClientGroups(examId);
-    if (clientGroupsResponse == null) {
-        return;
-    }
+    const clientGroupsPage = await queryClient.fetchQuery(
+        examClientGroupsQueryOptions(Number(examId)),
+    );
 
-    useMonitoringStore().clientGroups = clientGroupsResponse;
+    useMonitoringStore().clientGroups = clientGroupsPage.content ?? [];
 }

@@ -27,7 +27,7 @@
             >
                 <v-list-item
                     v-for="group in filteredGroups"
-                    :key="group.id ?? group.name"
+                    :key="group.id"
                     :active="isSelected(group)"
                     class="border rounded-lg pa-3"
                     @click="toggleGroup(group)"
@@ -112,7 +112,7 @@ import {
 } from "vuetify/components";
 
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import { useStepExamTemplateStore } from "@/pages/(app)/exam/create/components/stepExamTemplate/composables/store/useStepExamTemplateStore.ts";
 import {
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
@@ -128,11 +128,11 @@ const store = useStepClientGroupsStore();
 
 const searchTerm = ref("");
 
-const availableGroups = computed<ClientGroup[]>(
+const availableGroups = computed(
     () => examTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES ?? [],
 );
 
-const filteredGroups = computed<ClientGroup[]>(() => {
+const filteredGroups = computed(() => {
     const term = searchTerm.value.trim().toLowerCase();
     if (term === "") {
         return availableGroups.value;
@@ -165,17 +165,15 @@ const screenProctoringGroupIds = computed(
         ),
 );
 
-const isScreenProctoringGroup = (group: ClientGroup) =>
-    group.id !== undefined && screenProctoringGroupIds.value.has(group.id);
+const isScreenProctoringGroup = (group: ClientGroupExisting) =>
+    screenProctoringGroupIds.value.has(group.id);
 
-const isSelected = (group: ClientGroup) =>
-    store.selectedClientGroups.some(
-        (selected) => selected.id === group.id && selected.name === group.name,
-    );
+const isSelected = (group: ClientGroupExisting) =>
+    store.selectedClientGroups.some((selected) => selected.id === group.id);
 
-const toggleGroup = (group: ClientGroup) => {
+const toggleGroup = (group: ClientGroupExisting) => {
     const index = store.selectedClientGroups.findIndex(
-        (selected) => selected.id === group.id && selected.name === group.name,
+        (selected) => selected.id === group.id,
     );
     if (index === -1) {
         store.selectedClientGroups.push(group);
@@ -184,24 +182,16 @@ const toggleGroup = (group: ClientGroup) => {
     store.selectedClientGroups.splice(index, 1);
 };
 
-const groupDetail = (group: ClientGroup): string => {
-    if (
-        group.type === "IP_V4_RANGE" &&
-        group.ipRangeStart &&
-        group.ipRangeEnd
-    ) {
-        return ` — ${group.ipRangeStart} – ${group.ipRangeEnd}`;
+const groupDetail = (group: ClientGroupExisting) => {
+    switch (group.type) {
+        case "IP_V4_RANGE":
+            return ` — ${group.ipRangeStart} – ${group.ipRangeEnd}`;
+        case "CLIENT_OS":
+            return ` — ${group.clientOS}`;
+        case "NAME_ALPHABETICAL_RANGE":
+            return ` — ${group.nameRangeStartLetter} – ${group.nameRangeEndLetter}`;
+        default:
+            return group satisfies never;
     }
-    if (group.type === "CLIENT_OS" && group.clientOS) {
-        return ` — ${group.clientOS}`;
-    }
-    if (
-        group.type === "NAME_ALPHABETICAL_RANGE" &&
-        group.nameRangeStartLetter &&
-        group.nameRangeEndLetter
-    ) {
-        return ` — ${group.nameRangeStartLetter} – ${group.nameRangeEndLetter}`;
-    }
-    return "";
 };
 </script>

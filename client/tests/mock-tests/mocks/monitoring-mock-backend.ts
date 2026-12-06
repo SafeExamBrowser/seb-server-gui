@@ -64,7 +64,7 @@ export type MonitoringFilterHeaders = {
 
 // Routes (registered after the generic ones in mock-backend.ts, so they win):
 // GET  /indicator?examId                             MONITORING_INDICATORS
-// GET  /client-group?examId                          MONITORING_CLIENT_GROUPS
+// GET  /admin-api/v1/client-group?examId             MONITORING_CLIENT_GROUPS
 // GET  /monitoring/overview/:examId                  buildMonitoringOverview(state)
 // GET  /monitoring/connections/:examId               compact rows, filtered by the show-* headers
 // POST /monitoring/:examId/static-client-data        static rows of the posted modelIds
@@ -144,7 +144,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/client-group(?:$|\?)/,
+        /\/api\/admin-api\/v1\/client-group(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.searchParams.get("examId"));
             if (
@@ -159,7 +159,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
                 page_size: MONITORING_CLIENT_GROUPS.length,
                 content: MONITORING_CLIENT_GROUPS.map(
                     ({ id, name, type, typeValue }) => {
-                        // the exam detail page drops IP range groups without their range
+                        // the client group model skips IP range groups without their range
                         const [ipRangeStart, ipRangeEnd] =
                             typeValue.split(" - ");
                         return {

@@ -2,10 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { LocationQueryRaw } from "vue-router";
 
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import type { Exam } from "@/models/exam.ts";
 import { AppSignatureKeysWithGrantValues } from "@/models/seb-server/appSignatureKey";
 import { SebClientConnection } from "@/models/seb-server/clientConnectionList";
-import { ClientGroup, ClientGroups } from "@/models/seb-server/clientGroup";
 import { Indicators } from "@/models/seb-server/indicators";
 import {
     ClientEvent,
@@ -32,7 +32,7 @@ export const useMonitoringStore = defineStore("monitoring", () => {
     const armedBulkAction = ref<MonitoringBulkActionEnum>();
     const selectedMonitoringIds = ref<number[]>([]);
     const indicators = ref<Indicators | null>(null);
-    const clientGroups = ref<ClientGroups | null>(null);
+    const clientGroups = ref<ClientGroupExisting[]>([]);
     const monitoringData = ref<Map<number, MonitoringRow>>(new Map());
     const staticClientDataList = ref<MonitoringStaticClientData | null>(null);
     const currentMonitoringQuery = ref<LocationQueryRaw>();
@@ -45,7 +45,7 @@ export const useMonitoringStore = defineStore("monitoring", () => {
 
     // monitoring detail
     const selectedSingleConn = ref<SingleConnection | null>(null);
-    const clientGroupsSingle = ref<ClientGroup[]>([]);
+    const clientGroupsSingle = ref<ClientGroupExisting[]>([]);
     const pendingNotifications = ref<ClientNotification[]>([]);
     const clientLogEvents = ref<ClientEvent[] | null>(null);
     const logSearchField = ref<string | null>(null);
@@ -73,7 +73,7 @@ export const useMonitoringStore = defineStore("monitoring", () => {
         armedBulkAction.value = undefined;
         selectedMonitoringIds.value = [];
         indicators.value = null;
-        clientGroups.value = null;
+        clientGroups.value = [];
         monitoringData.value = new Map();
         staticClientDataList.value = null;
         batteryIndicatorId.value = null;

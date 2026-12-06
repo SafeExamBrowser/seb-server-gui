@@ -211,7 +211,7 @@ import {
 } from "vuetify/components";
 
 import EnumChip from "@/components/widgets/EnumChip.vue";
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import { Indicator } from "@/models/seb-server/indicators.ts";
 import {
@@ -282,7 +282,7 @@ const REFRESH_INTERVAL: number = 2000;
 // dialogs
 const clientGroupDialog = ref<boolean>(false);
 const clientGroupDialogTitleId = useId();
-const clientGroupToView = ref<ClientGroup | null>(null);
+const clientGroupToView = ref<ClientGroupExisting>();
 
 // table
 const clientsTableHeadersRef = ref<(HTMLElement | null)[] | null>(null);
@@ -851,7 +851,7 @@ function stopIntervalRefresh() {
 }
 
 //= =======client group dialog========
-function openClientGroupDialog(clientGroup: ClientGroup) {
+function openClientGroupDialog(clientGroup: ClientGroupExisting) {
     clientGroupToView.value = clientGroup;
     clientGroupDialog.value = true;
 }

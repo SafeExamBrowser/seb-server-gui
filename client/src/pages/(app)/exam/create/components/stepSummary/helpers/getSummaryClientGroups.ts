@@ -3,15 +3,15 @@ import {
     SummarySectionItem,
 } from "@/components/widgets/wizardSummary/types.ts";
 import i18n from "@/i18n";
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import {
     ClientGroupFallback,
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
-    getExamClientGroupTypeDetails,
+    getClientGroupTypeDetails,
 } from "@/utils/clientGroup.ts";
 
 export const getSummaryClientGroups = (
-    clientGroups: ClientGroup[],
+    clientGroups: ClientGroupExisting[],
     fallbackGroup?: ClientGroupFallback,
 ): SummarySectionData => {
     const getGroupItems = (name: string, typeDetails: string) =>
@@ -57,12 +57,12 @@ export const getSummaryClientGroups = (
             "createExam.steps.summary.sections.clientGroups.title",
         ),
         items: [
-            ...clientGroups.map((group, index) => ({
+            ...clientGroups.map((group) => ({
                 type: "collection" as const,
-                key: `group-${group.id ?? index}-${group.name}`,
+                key: `group-${group.id}-${group.name}`,
                 items: getGroupItems(
                     group.name,
-                    getExamClientGroupTypeDetails(group),
+                    getClientGroupTypeDetails(group),
                 ),
             })),
             ...fallbackItems,

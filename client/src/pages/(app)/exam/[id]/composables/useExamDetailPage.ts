@@ -12,7 +12,6 @@ import {
     isNotFoundError,
     toAppErrorOrUndefined,
 } from "@/services/errors/toAppError.ts";
-import { notify } from "@/services/notifications/notify.ts";
 
 import { useDeleteExamAction } from "./actions/useDeleteExamAction.ts";
 import { useSebLockAction } from "./actions/useSebLockAction.ts";
@@ -33,20 +32,10 @@ export const useExamDetailPage = () => {
         data: exam,
         isLoading: examLoading,
         error: examQueryError,
-        refetch,
     } = useExamQuery(examIdRef);
     const examError = computed(() =>
         toAppErrorOrUndefined(examQueryError.value),
     );
-
-    // silent refresh: the page keeps showing the exam while it reloads
-    const refetchExam = async () => {
-        const { error } = await refetch();
-
-        if (error) {
-            notify.serverError(error);
-        }
-    };
 
     const {
         data: configMapping,
@@ -96,7 +85,7 @@ export const useExamDetailPage = () => {
             );
         }
 
-        // a failed refresh keeps the exam on the page; refetchExam notifies about it
+        // a failed refresh keeps the exam on the page
         if (examError.value && !notFound.value && !exam.value) {
             messages.push(examError.value);
         }
@@ -146,7 +135,6 @@ export const useExamDetailPage = () => {
     return {
         examId,
         exam,
-        refetchExam,
         loading,
         notFound,
         errors,

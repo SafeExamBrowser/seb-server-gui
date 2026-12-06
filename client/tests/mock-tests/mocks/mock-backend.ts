@@ -828,7 +828,7 @@ export async function installMockBackend(page: Page, browser: string) {
     const clientGroups: Row[] = [];
     let nextClientGroupId = 9950;
 
-    await page.route(/\/api\/client-group(?:$|\?)/, (route) => {
+    await page.route(/\/api\/admin-api\/v1\/client-group(?:$|\?)/, (route) => {
         const request = route.request();
         const url = new URL(request.url());
         if (request.method() === "GET") {
@@ -859,7 +859,7 @@ export async function installMockBackend(page: Page, browser: string) {
         if (request.method() !== "POST") {
             return route.fallback();
         }
-        // posted form-urlencoded (apiService.postRequest); like the backend, the create ignores
+        // posted form-urlencoded; like the backend, the create ignores
         // the screen-proctored flag, which applying the screen proctoring groups sets
         const body = new URLSearchParams(request.postData() ?? "");
         const created: Row = {
@@ -872,28 +872,31 @@ export async function installMockBackend(page: Page, browser: string) {
         return json(route, created);
     });
 
-    await page.route(/\/api\/client-group\/\d+(?:$|\?)/, (route) => {
-        if (route.request().method() !== "DELETE") {
-            return route.fallback();
-        }
-        const id = examIdOf(route.request().url());
-        const index = clientGroups.findIndex((g) => g.id === id);
-        if (index >= 0) {
-            clientGroups.splice(index, 1);
-        }
-        const key = { modelId: String(id), entityType: "CLIENT_GROUP" };
-        return json(route, {
-            source: [key],
-            results: [key],
-            errors: [],
-            bulkActionType: "HARD_DELETE",
-        });
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/client-group\/\d+(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "DELETE") {
+                return route.fallback();
+            }
+            const id = examIdOf(route.request().url());
+            const index = clientGroups.findIndex((g) => g.id === id);
+            if (index >= 0) {
+                clientGroups.splice(index, 1);
+            }
+            const key = { modelId: String(id), entityType: "CLIENT_GROUP" };
+            return json(route, {
+                source: [key],
+                results: [key],
+                errors: [],
+                bulkActionType: "HARD_DELETE",
+            });
+        },
+    );
 
     // the screen-proctored groups of an exam with screen proctoring on (6.4): the selection
     // replaces the flags of all its groups
     await page.route(
-        /\/api\/exam\/\d+\/screen-proctoring\/apply-groups(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/\d+\/screen-proctoring\/apply-groups(?:$|\?)/,
         (route) => {
             const request = route.request();
             if (request.method() !== "POST") {

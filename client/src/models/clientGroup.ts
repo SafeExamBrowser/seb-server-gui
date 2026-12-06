@@ -1,7 +1,12 @@
 import { z } from "zod";
 
-import { zClientGroupTemplate } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import {
+    zClientGroup,
+    zClientGroupTemplate,
+    zPageClientGroup,
+} from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { requiredInt, requiredString } from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
 // Screen-Proctored Client Group). The app schemas below decode the field shapes of the
@@ -121,3 +126,65 @@ export const examTemplateClientGroupSchema = z.codec(
         encode: (group) => group,
     },
 );
+
+// The exam wire names the screen-proctored flag isSPSGroup. The backend ignores it on create and edit:
+// applying the exam's screen proctoring groups sets it (examService.applyScreenProctoringGroups).
+const examWireClientGroupSchema = zClientGroup.pick({
+    name: true,
+    type: true,
+    ipRangeStart: true,
+    ipRangeEnd: true,
+    clientOS: true,
+    nameRangeStartLetter: true,
+    nameRangeEndLetter: true,
+    isSPSGroup: true,
+});
+
+// a new group of an exam, which gets its id from the backend
+export const examClientGroupCreateSchema = z.codec(
+    examWireClientGroupSchema.extend({ type: clientGroupTypeSchema }),
+    clientGroupSchema,
+    {
+        decode: ({ isSPSGroup, ...group }) => ({
+            ...group,
+            screenProctoringEnabled: isSPSGroup,
+        }),
+        encode: ({ screenProctoringEnabled, ...group }) => ({
+            ...group,
+            isSPSGroup: screenProctoringEnabled,
+        }),
+    },
+);
+
+// like the exam template wire, its type can be NONE, which no group the app handles has
+export const examClientGroupSchema = z.codec(
+    examWireClientGroupSchema.extend({ id: zClientGroup.shape.id }),
+    clientGroupExistingSchema,
+    {
+        decode: ({ isSPSGroup, ...group }, ctx) => {
+            const { type } = group;
+            if (type === "NONE") {
+                ctx.issues.push({
+                    code: "custom",
+                    message: `Client group ${group.name} has no type`,
+                    input: group,
+                });
+                return z.NEVER;
+            }
+            return { ...group, type, screenProctoringEnabled: isSPSGroup };
+        },
+        encode: ({ screenProctoringEnabled, ...group }) => ({
+            ...group,
+            isSPSGroup: screenProctoringEnabled,
+        }),
+    },
+);
+
+// the groups of an exam come as one page, of which the GUI reads the rows only
+export const examClientGroupPageSchema = zPageClientGroup
+    .pick({ content: true })
+    .extend({ content: z.array(examClientGroupSchema).optional() });
+
+export type ExamClientGroupPage = DecodedPage<
+    z.infer<typeof examClientGroupPageSchema>
+>;

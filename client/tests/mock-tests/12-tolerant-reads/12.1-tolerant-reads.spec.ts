@@ -13,6 +13,7 @@ import {
     USER_ACCOUNT_SAVE_REQUEST,
     userAccountByIdRequest,
 } from "../../shared/page-models/models/user-account/user-account-edit.model.ts";
+import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import { ErrorStateModel } from "../../shared/page-models/widgets/error-state.model.ts";
 import { EXAM_TYPE_LABELS } from "../../utils/helpers";
 import { expectNoRequest } from "../../utils/networkAssertions";
@@ -37,6 +38,8 @@ const GUI_ABILITIES_REQUEST =
 
 const EXAM_TEMPLATE_LIST_REQUEST =
     /\/api\/admin-api\/v1\/exam-template(?:$|\?)/;
+
+const CLIENT_GROUPS_REQUEST = /\/api\/admin-api\/v1\/client-group(?:$|\?)/;
 
 const UNKNOWN_STATUS_EXAM_ID = 9902;
 const NEW_TYPE_TEMPLATE_ID = 9903;
@@ -348,5 +351,69 @@ test.describe("12 Tolerant reads", () => {
         await connectionConfigurationEdit.expectSaveBlockedByUnknownVdiSetup(
             "CITRIX",
         );
+    });
+
+    test("I the exam's client groups box shows the groups it can read and says which it skipped", async ({
+        exam,
+    }) => {
+        const readableGroup = {
+            type: "IP_V4_RANGE",
+            name: "e2e-tolerant-reads-room",
+            ipRangeStart: "10.9.0.1",
+            ipRangeEnd: "10.9.0.50",
+        } satisfies ClientGroupInput;
+        await serve(exam.page, CLIENT_GROUPS_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 500,
+            content: [
+                { ...readableGroup, id: 9961, examId: UPCOMING_EXAM.id },
+                {
+                    id: 9962,
+                    examId: UPCOMING_EXAM.id,
+                    name: "e2e-tolerant-reads-no-type",
+                    type: "NONE",
+                },
+                {
+                    id: 9963,
+                    examId: UPCOMING_EXAM.id,
+                    name: "e2e-tolerant-reads-no-range",
+                    type: "IP_V4_RANGE",
+                    ipRangeStart: "10.9.1.1",
+                },
+            ],
+        });
+
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the group it can read is listed", async () => {
+            await exam.clientGroups.expectRow(readableGroup);
+            await exam.clientGroups.expectRowCount(1);
+        });
+
+        await test.step("the groups without a type or a range are skipped, and the box says so", async () => {
+            await expect(exam.clientGroups.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows
+                    .split(" | ")[2]
+                    .replace("{count}", "2"),
+            );
+            await exam.clientGroups.skippedRowsCopyButton.click();
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain("row 1, entry 9962");
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain(
+                    "Client group e2e-tolerant-reads-no-type has no type",
+                );
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain("row 2, entry 9963");
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain(
+                    "ipRangeEnd: Client group is missing its ipRangeEnd",
+                );
+        });
     });
 });
