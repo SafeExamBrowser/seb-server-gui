@@ -1,5 +1,8 @@
 import { readFile } from "node:fs/promises";
 
+import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
+import en from "@/i18n/locales/en.json" with { type: "json" };
+
 import { ANALYZE_COLUMN } from "../../shared/page-models/models/analyze/analyze-list.model.ts";
 import { waitForRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
@@ -10,7 +13,7 @@ const searchName = "e2e-getall-exam";
 const finishedSpsId = 9204;
 const archivedId = 9205;
 const finishedUndefinedId = 9206;
-const EXPORT_URL = /\/api\/seb-client-event\/export(?:$|\?)/i;
+const EXPORT_URL = /\/api\/admin-api\/v1\/seb-client-event\/export(?:$|\?)/i;
 
 test.describe("08 Analyze - READ Get All", () => {
     test("A searches by name and shows the matching row", async ({
@@ -127,7 +130,7 @@ test.describe("08 Analyze - READ Get All", () => {
         analyzeExams,
     }) => {
         await analyzeExams.page.route(
-            /\/api\/monitoring\/finishedexams(?:$|\?)/i,
+            /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/i,
             (route) =>
                 route.fulfill({
                     status: 500,
@@ -238,5 +241,31 @@ test.describe("08 Analyze - READ Get All", () => {
         expect(await readFile(await download.path(), "utf8")).toBe(
             "exam,client,event\n",
         );
+    });
+
+    test("I a failing SEB log export shows an error", async ({
+        analyzeExams,
+    }) => {
+        await analyzeExams.page.route(EXPORT_URL, (route) =>
+            route.fulfill({
+                status: 400,
+                json: [
+                    {
+                        messageCode: ErrorCode.ILLEGAL_API_ARGUMENT,
+                        systemMessage: "Export failed (forced by Playwright)",
+                    },
+                ],
+            }),
+        );
+        await analyzeExams.goto();
+        await analyzeExams.expectListRequestSucceeded(() =>
+            analyzeExams.search(searchName),
+        );
+
+        await analyzeExams.downloadSebLogsButton(archivedId).click();
+
+        await expect(
+            analyzeExams.page.locator(".v-snackbar__content").first(),
+        ).toContainText(en.examList.errors.downloadSEBLogsFailed);
     });
 });

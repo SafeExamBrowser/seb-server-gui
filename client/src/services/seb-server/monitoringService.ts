@@ -1,5 +1,20 @@
+import {
+    exportEvents as exportEventsSdk,
+    getExamMonitorings as getExamMonitoringsSdk,
+    getFinishedExamsPage as getFinishedExamsPageSdk,
+} from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
+import type {
+    GetExamMonitoringsData,
+    GetFinishedExamsPageData,
+} from "@/api/seb-server/generated/hey-api/types.gen.ts";
+import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    type ExamPage,
+    examPageSchema,
+    type FinishedExamPage,
+    finishedExamPageSchema,
+} from "@/models/exam.ts";
 import { ClientInstruction } from "@/models/seb-server/clientInstruction";
-import { Exams } from "@/models/seb-server/exam";
 import {
     ClientEventResponse,
     ClientNotification,
@@ -11,37 +26,25 @@ import {
 import { MonitoringConnectionHeaders } from "@/models/seb-server/monitoring";
 import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums";
 import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
-import { OptionalParGetExams } from "@/models/seb-server/optionalParamters";
 import * as apiService from "@/services/apiService";
+import { decodePage } from "@/services/errors/wireCodec.ts";
 
 const baseUrl: string = "/monitoring";
 const clientEventUrl: string = "/seb-client-event";
 
-export const getExamsForMonitoring = async (
-    optionalParameters?: OptionalParGetExams,
-): Promise<Exams> =>
-    (
-        await apiService.getRequest({
-            url: baseUrl,
-            options: {
-                _authType: "seb",
-                params: optionalParameters,
-            },
-        })
-    ).data;
+export const getRunningExams = (
+    query?: GetExamMonitoringsData["query"],
+): Promise<ExamPage> =>
+    getExamMonitoringsSdk({ client, query }).then(({ data, config }) =>
+        decodePage(examPageSchema, data, config),
+    );
 
-export const getExamsForAnalysis = async (
-    optionalParameters?: OptionalParGetExams,
-): Promise<Exams> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/finishedexams`,
-            options: {
-                _authType: "seb",
-                params: optionalParameters,
-            },
-        })
-    ).data;
+export const getFinishedExams = (
+    query?: GetFinishedExamsPageData["query"],
+): Promise<FinishedExamPage> =>
+    getFinishedExamsPageSdk({ client, query }).then(({ data, config }) =>
+        decodePage(finishedExamPageSchema, data, config),
+    );
 
 export const getOverview = async (
     examId: string,
@@ -110,25 +113,16 @@ export const getSingleConnectionEvents = async (
         })
     ).data;
 
-export const downloadSEBLogsForExam = async (examId: string): Promise<Blob> =>
-    (
-        await apiService.getRequest({
-            url: `${clientEventUrl}/export`,
-            options: {
-                _authType: "seb",
-                params: {
-                    examId: examId,
-                    includeExamDetails: true,
-                    exportType: "CSV",
-                    includeConnectionDetails: true,
-                },
-                responseType: "blob",
-                headers: {
-                    accept: "application/octet-stream",
-                },
-            },
-        })
-    ).data;
+export const exportExamLogs = (examId: number): Promise<Blob> =>
+    exportEventsSdk({
+        client,
+        query: {
+            examId,
+            exportType: "CSV",
+            includeExamDetails: true,
+            includeConnectionDetails: true,
+        },
+    }).then(({ data }) => data);
 
 export const getStaticClientData = async (
     examId: string,

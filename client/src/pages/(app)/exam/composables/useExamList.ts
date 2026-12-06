@@ -5,7 +5,7 @@ import { usePagedListData } from "@/components/widgets/entity-table/composables/
 import { useUrlTableState } from "@/components/widgets/entity-table/composables/useUrlTableState.ts";
 import { useExamsQuery } from "@/composables/useExamsQuery.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
-import { assignExamSelectPagingOptions } from "@/utils/table/tableUtils.ts";
+import { toExamListQuery } from "@/utils/table/tableUtils.ts";
 
 import {
     EXAM_STATUS_FILTER_KEY,
@@ -36,13 +36,13 @@ export const useExamList = () => {
     );
 
     const examsQuery = computed<GetExamAdministrationsData["query"]>(() => ({
-        ...assignExamSelectPagingOptions(
-            options.value,
-            searchField.value,
-            dateTimestamp.value,
-            selectedFilters.value[TYPE_FILTER_KEY],
-            selectedFilters.value[EXAM_STATUS_FILTER_KEY],
-        ),
+        ...toExamListQuery({
+            paging: options.value,
+            quizName: searchField.value,
+            startTimestamp: dateTimestamp.value ?? undefined,
+            type: selectedFilters.value[TYPE_FILTER_KEY],
+            status: selectedFilters.value[EXAM_STATUS_FILTER_KEY],
+        }),
         active: true,
     }));
 

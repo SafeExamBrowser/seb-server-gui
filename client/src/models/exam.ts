@@ -88,6 +88,52 @@ export const examPageSchema = zPageExam
     });
 export type ExamPage = DecodedPage<z.infer<typeof examPageSchema>>;
 
+// A finished exam of the analyze list, which offers the screen proctoring search of an exam that had
+// screen proctoring enabled. The wire keeps that flag among the exam's additional attributes.
+const finishedExamWireSchema = zExam
+    .pick({
+        id: true,
+        quizName: true,
+        quizStartTime: true,
+        quizEndTime: true,
+        excludeFromDeletion: true,
+        additionalAttributes: true,
+    })
+    .extend({
+        type: examTypeSchema.in,
+        status: examStatusSchema.in.optional(),
+    });
+
+export const finishedExamListItemSchema = z.codec(
+    finishedExamWireSchema,
+    examListItemSchema.extend({ screenProctoringEnabled: z.boolean() }),
+    {
+        decode: ({ additionalAttributes, ...exam }) => ({
+            ...exam,
+            screenProctoringEnabled:
+                additionalAttributes?.enableScreenProctoring?.toLowerCase() ===
+                "true",
+        }),
+        // the row lacks the exam's other additional attributes, so writing it back would drop them
+        encode: (exam, ctx) => {
+            ctx.issues.push({
+                code: "custom",
+                message: "A finished exam of the analyze list is read-only",
+                input: exam,
+            });
+            return z.NEVER;
+        },
+    },
+);
+export type FinishedExamListItem = z.infer<typeof finishedExamListItemSchema>;
+
+export const finishedExamPageSchema = examPageSchema.extend({
+    content: z.array(finishedExamListItemSchema).optional(),
+});
+export type FinishedExamPage = DecodedPage<
+    z.infer<typeof finishedExamPageSchema>
+>;
+
 // the number of SEB clients connected to an exam
 export const activeSebClientCountSchema = zGetActiveSebClientsResponse;
 

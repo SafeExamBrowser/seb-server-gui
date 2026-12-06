@@ -25,7 +25,7 @@ const config: TableListPageConfig = {
     testIdBase: "analyze",
     listRequest: {
         method: "GET",
-        urlRegex: /\/api\/monitoring\/finishedexams(?:$|\?)/i,
+        urlRegex: /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/i,
         expectedStatuses: [200, 304],
     },
 };

@@ -1,13 +1,16 @@
 import { computed } from "vue";
 
+import type { GetFinishedExamsPageData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { usePagedListData } from "@/components/widgets/entity-table/composables/usePagedListData.ts";
 import { useUrlTableState } from "@/components/widgets/entity-table/composables/useUrlTableState.ts";
-import { useAnalyzeExams } from "@/pages/(app)/analyze/api/useAnalyzeExams.ts";
+import { useFinishedExamsQuery } from "@/pages/(app)/analyze/api/useFinishedExamsQuery.ts";
 import { useAnalyzeTableFilters } from "@/pages/(app)/analyze/composables/useAnalyzeTableFilters.ts";
 import {
     EXAM_STATUS_FILTER_KEY,
     TYPE_FILTER_KEY,
 } from "@/pages/(app)/exam/composables/useExamFilters.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { toExamListQuery } from "@/utils/table/tableUtils.ts";
 
 export const useAnalyzeList = () => {
     const filterSections = useAnalyzeTableFilters();
@@ -26,42 +29,46 @@ export const useAnalyzeList = () => {
         clearAll,
         setDate,
     } = useUrlTableState(
-        async () => {
-            await fetchExams();
-        },
+        async () => {},
         [TYPE_FILTER_KEY, EXAM_STATUS_FILTER_KEY],
         "startDate",
     );
 
-    const selectedType = computed(() => selectedFilters.value[TYPE_FILTER_KEY]);
-    const selectedStatus = computed(
-        () => selectedFilters.value[EXAM_STATUS_FILTER_KEY],
+    const finishedExamsQuery = computed<GetFinishedExamsPageData["query"]>(
+        () => ({
+            ...toExamListQuery({
+                paging: options.value,
+                quizName: searchField.value,
+                startTimestamp: dateTimestamp.value ?? undefined,
+                type: selectedFilters.value[TYPE_FILTER_KEY],
+                status: selectedFilters.value[EXAM_STATUS_FILTER_KEY],
+            }),
+            active: true,
+        }),
     );
 
     const {
         data,
-        loading,
-        error,
-        fetchData: fetchExams,
-    } = useAnalyzeExams(
-        options,
-        searchField,
-        dateTimestamp,
-        selectedType,
-        selectedStatus,
-    );
+        isFetching,
+        error: queryError,
+        refetch,
+    } = useFinishedExamsQuery(finishedExamsQuery);
+    const error = computed(() => toAppErrorOrUndefined(queryError.value));
 
-    const { items, pageCount, errors } = usePagedListData({
+    const { items, pageCount, skippedRows, errors } = usePagedListData({
         data,
         error,
         options,
-        fetchData: fetchExams,
+        fetchData: async () => {
+            await refetch();
+        },
     });
 
     return {
         items,
         pageCount,
-        loading,
+        skippedRows,
+        loading: isFetching,
         errors,
         options,
         searchInputValue,
