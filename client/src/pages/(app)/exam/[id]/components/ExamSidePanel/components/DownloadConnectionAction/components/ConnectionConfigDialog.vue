@@ -65,7 +65,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    confirm: [connectionId: number];
+    confirm: [connectionConfigurationId: number];
 }>();
 
 const selectedConnectionId = ref<number>();

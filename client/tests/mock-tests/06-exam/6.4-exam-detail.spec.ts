@@ -896,4 +896,23 @@ test.describe("06 Exam - Detail", () => {
 
         await request;
     });
+
+    test("W a failing active SEB client lookup shows an error instead of the SEB settings button", async ({
+        exam,
+    }) => {
+        await exam.page.route(ACTIVE_SEB_CLIENTS_URL, (route) =>
+            route.fulfill({
+                status: 500,
+                json: {
+                    message: "Internal Server Error (forced by Playwright)",
+                },
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        // the query retries once before the error is shown
+        await exam.expectBoxError(SEB_SETTINGS.title);
+        await exam.expectBoxButtonHidden(SEB_SETTINGS.edit);
+        await exam.expectBoxButtonHidden(SEB_SETTINGS.view);
+    });
 });

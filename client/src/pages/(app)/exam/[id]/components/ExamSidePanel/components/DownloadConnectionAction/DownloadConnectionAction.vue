@@ -69,6 +69,6 @@ const handleClick = () => {
     startConnectionDownload();
 };
 
-const handleConnectionConfigConfirm = (connectionId: number) =>
-    downloadConnection(connectionId);
+const handleConnectionConfigConfirm = (connectionConfigurationId: number) =>
+    downloadConnection(connectionConfigurationId);
 </script>

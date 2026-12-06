@@ -29,7 +29,7 @@ export const useDownloadExamConnection = ({
     const { mutateAsync: downloadConfiguration, isPending: loading } =
         useDownloadConnectionConfigurationMutation();
 
-    const download = async (connectionId: number) => {
+    const download = async (connectionConfigurationId: number) => {
         const currentExam = exam();
 
         if (currentExam === undefined) {
@@ -38,7 +38,7 @@ export const useDownloadExamConnection = ({
 
         try {
             const blob = await downloadConfiguration({
-                connectionConfigurationId: connectionId,
+                connectionConfigurationId,
                 examId: currentExam.id,
             });
             const name = (currentExam.quizName ?? "").replaceAll(" ", "_");

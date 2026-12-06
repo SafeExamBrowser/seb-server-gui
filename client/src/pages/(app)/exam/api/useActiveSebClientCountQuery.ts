@@ -5,7 +5,7 @@ import { getActiveSebClientsQueryKey } from "@/api/seb-server/generated/hey-api/
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
 import { getActiveSebClientCount } from "@/services/seb-server/examService.ts";
 
-export const useActiveSebClientsQuery = (examId: Readonly<Ref<number>>) =>
+export const useActiveSebClientCountQuery = (examId: Readonly<Ref<number>>) =>
     useQuery({
         queryKey: computed(() =>
             getActiveSebClientsQueryKey({

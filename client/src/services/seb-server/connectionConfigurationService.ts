@@ -109,10 +109,13 @@ export const deactivateConnectionConfiguration = (
         ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
-export const downloadConnectionConfiguration = (
-    connectionConfigurationId: number,
-    examId: number,
-): Promise<Blob> =>
+export const downloadConnectionConfiguration = ({
+    connectionConfigurationId,
+    examId,
+}: {
+    connectionConfigurationId: number;
+    examId: number;
+}): Promise<Blob> =>
     downloadSebConfigSdk({
         client,
         path: { modelId: String(connectionConfigurationId) },

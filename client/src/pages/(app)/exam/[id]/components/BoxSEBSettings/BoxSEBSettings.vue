@@ -2,15 +2,20 @@
     <DetailBox :title="$t('examDetail.boxes.sebSettings.title')">
         <template #action>
             <SebSettingsEditDialog
-                v-if="!editHidden"
+                v-if="!editHidden && activeSebClientCount !== undefined"
                 :exam-id="examId"
                 :edit-disabled="editDisabled"
-                :active-seb-clients="activeSebClients ?? 0"
+                :active-seb-clients="activeSebClientCount"
                 :notify-published="updateData"
             />
         </template>
 
-        <LoadingFallbackComponent :loading="lastModifiedLoading">
+        <LoadingFallbackComponent
+            :loading="lastModifiedLoading"
+            :errors="
+                activeSebClientCountError ? [activeSebClientCountError] : []
+            "
+        >
             <KeyValueList
                 v-if="lastModifiedItems.length > 0"
                 :items="lastModifiedItems"
@@ -27,7 +32,8 @@ import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { useActiveSebClientsQuery } from "@/pages/(app)/exam/api/useActiveSebClientsQuery.ts";
+import { useActiveSebClientCountQuery } from "@/pages/(app)/exam/api/useActiveSebClientCountQuery.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 import SebSettingsEditDialog from "./components/SebSettingsEditDialog.vue";
 
@@ -40,7 +46,9 @@ const { examId, lastModifiedItems, updateData } = defineProps<{
     updateData: () => void;
 }>();
 
-const { data: activeSebClients } = useActiveSebClientsQuery(
-    computed(() => examId),
+const { data: activeSebClientCount, error: activeSebClientCountQueryError } =
+    useActiveSebClientCountQuery(computed(() => examId));
+const activeSebClientCountError = computed(() =>
+    toAppErrorOrUndefined(activeSebClientCountQueryError.value),
 );
 </script>

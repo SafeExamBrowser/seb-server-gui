@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { ERROR_STATE_TEST_ID } from "@/components/widgets/errorState/errorStateContracts.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
@@ -178,6 +179,18 @@ export class ExamModel extends DetailPageModel {
     async expectBoxButtonVisible(label: string) {
         await expect(
             this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeVisible();
+    }
+
+    async expectBoxButtonHidden(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeHidden();
+    }
+
+    async expectBoxError(boxTitle: string) {
+        await expect(
+            this.box(boxTitle).getByTestId(ERROR_STATE_TEST_ID),
         ).toBeVisible();
     }
 
