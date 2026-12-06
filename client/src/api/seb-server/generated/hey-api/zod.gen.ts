@@ -5292,6 +5292,11 @@ export const zDownloadSebConfigQuery = z.object({
     id: z.int().optional()
 });
 
+/**
+ * The connection configuration as a SEB configuration file.
+ */
+export const zDownloadSebConfigResponse = z.string();
+
 export const zGetClientCredentialsPath = z.object({
     modelId: z.string()
 });

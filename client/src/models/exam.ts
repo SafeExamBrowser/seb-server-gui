@@ -4,6 +4,7 @@ import {
     zApiMessage,
     zEntityName,
     zExam,
+    zGetActiveSebClientsResponse,
     zPageExam,
     zQuizData,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
@@ -86,6 +87,9 @@ export const examPageSchema = zPageExam
         content: z.array(examListItemSchema).optional(),
     });
 export type ExamPage = DecodedPage<z.infer<typeof examPageSchema>>;
+
+// the number of SEB clients connected to an exam
+export const activeSebClientCountSchema = zGetActiveSebClientsResponse;
 
 // an exam that can follow up on another one (the consecutive exam)
 export const examNameSchema = zEntityName.pick({

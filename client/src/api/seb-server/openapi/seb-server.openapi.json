@@ -16,6 +16,24 @@
             "name": "LmsSetup",
             "description": "Assessment tool (LMS setup) administration endpoints."
         },
+        { "name": "Quiz", "description": "LMS quiz discovery endpoints." },
+        {
+            "name": "ExamTemplate",
+            "description": "Exam template administration endpoints."
+        },
+        {
+            "name": "Info",
+            "description": "Public server information endpoints."
+        },
+        {
+            "name": "ClientGroup",
+            "description": "Exam client group administration endpoints."
+        },
+        { "name": "Exam", "description": "Exam administration endpoints." },
+        {
+            "name": "UserAccount",
+            "description": "User account administration and current-user endpoints."
+        },
         {
             "name": "ConfigurationNode",
             "description": "Configuration node (exam configuration and configuration template) administration endpoints."
@@ -23,11 +41,6 @@
         {
             "name": "Institution",
             "description": "Institution administration endpoints."
-        },
-        { "name": "Quiz", "description": "LMS quiz discovery endpoints." },
-        {
-            "name": "ExamTemplate",
-            "description": "Exam template administration endpoints."
         },
         {
             "name": "Certificate",
@@ -38,21 +51,8 @@
             "description": "Scheduled exam deletion administration endpoints."
         },
         {
-            "name": "Info",
-            "description": "Public server information endpoints."
-        },
-        {
             "name": "ExamConfigurationMap",
             "description": "Exam configuration mapping administration endpoints."
-        },
-        { "name": "Exam", "description": "Exam administration endpoints." },
-        {
-            "name": "UserAccount",
-            "description": "User account administration and current-user endpoints."
-        },
-        {
-            "name": "ClientGroup",
-            "description": "Exam client group administration endpoints."
         }
     ],
     "paths": {
@@ -17388,7 +17388,17 @@
                     }
                 ],
                 "responses": {
-                    "200": { "description": "OK" },
+                    "200": {
+                        "description": "The connection configuration as a SEB configuration file.",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
                     "400": {
                         "$ref": "#/components/responses/Error400BadRequest"
                     },

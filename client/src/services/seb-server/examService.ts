@@ -7,6 +7,7 @@ import {
     deleteSebRestriction as deleteSebRestrictionSdk,
     editExamAdministration as editExamAdministrationSdk,
     editExamConfigurationMapping as editExamConfigurationMappingSdk,
+    getActiveSebClients as getActiveSebClientsSdk,
     getExamAdministrationById as getExamAdministrationByIdSdk,
     getExamAdministrations as getExamAdministrationsSdk,
     getExamConfigMappings as getExamConfigMappingsSdk,
@@ -23,6 +24,7 @@ import type {
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
+    activeSebClientCountSchema,
     type Exam,
     type ExamCreate,
     type ExamCreateResponse,
@@ -139,6 +141,12 @@ export const editExamConfigMapping = (
         body: encodeWire(examConfigurationMapSchema, mapping),
     }).then(({ data, config }) =>
         decodeWire(examConfigurationMapSchema, data, config),
+    );
+
+export const getActiveSebClientCount = (examId: number): Promise<number> =>
+    getActiveSebClientsSdk({ client, path: { modelId: examId } }).then(
+        ({ data, config }) =>
+            decodeWire(activeSebClientCountSchema, data, config),
     );
 
 export const isSebLockApplied = (examId: number): Promise<boolean> =>

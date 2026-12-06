@@ -21,13 +21,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { useActiveSebClientsQuery } from "@/pages/(app)/exam/api/useActiveSebClientsQuery.ts";
 
 import SebSettingsEditDialog from "./components/SebSettingsEditDialog.vue";
-import { useActiveSebClients } from "./composables/api/useActiveSebClients.ts";
 
 const { examId, lastModifiedItems, updateData } = defineProps<{
     examId: number;
@@ -38,5 +40,7 @@ const { examId, lastModifiedItems, updateData } = defineProps<{
     updateData: () => void;
 }>();
 
-const { data: activeSebClients } = useActiveSebClients(examId);
+const { data: activeSebClients } = useActiveSebClientsQuery(
+    computed(() => examId),
+);
 </script>

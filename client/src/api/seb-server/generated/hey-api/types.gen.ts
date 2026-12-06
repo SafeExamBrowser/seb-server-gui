@@ -17986,10 +17986,12 @@ export type DownloadSebConfigError = DownloadSebConfigErrors[keyof DownloadSebCo
 
 export type DownloadSebConfigResponses = {
     /**
-     * OK
+     * The connection configuration as a SEB configuration file.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type DownloadSebConfigResponse = DownloadSebConfigResponses[keyof DownloadSebConfigResponses];
 
 export type GetClientCredentialsData = {
     body?: never;

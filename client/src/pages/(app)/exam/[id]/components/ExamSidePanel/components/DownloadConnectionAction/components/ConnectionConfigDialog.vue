@@ -55,7 +55,7 @@ import {
     VSelect,
 } from "vuetify/components";
 
-import { ConnectionConfiguration } from "@/models/seb-server/connectionConfiguration.ts";
+import type { ConnectionConfiguration } from "@/models/connectionConfiguration.ts";
 
 const model = defineModel<boolean>({ required: true });
 const titleId = useId();

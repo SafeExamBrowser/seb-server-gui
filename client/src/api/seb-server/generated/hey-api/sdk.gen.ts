@@ -5070,6 +5070,7 @@ export const getInactiveSebClientConfigs = <ThrowOnError extends boolean = true>
 });
 
 export const downloadSebConfig = <ThrowOnError extends boolean = true>(options: Options<DownloadSebConfigData, ThrowOnError>): RequestResult<DownloadSebConfigResponses, DownloadSebConfigErrors, ThrowOnError> => (options.client ?? client).get<DownloadSebConfigResponses, DownloadSebConfigErrors, ThrowOnError>({
+    responseType: 'blob',
     security: [{
             key: 'oauth',
             scheme: 'bearer',

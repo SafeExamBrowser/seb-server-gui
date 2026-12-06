@@ -987,13 +987,13 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- active SEB clients (SEB settings box, 6.4 exam detail): none connected -----
     await page.route(
-        /\/api\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/,
         getOnly((route) => json(route, 0)),
     );
 
     // --- exam connection download (6.4 exam detail) -------------------------------
     await page.route(
-        /\/api\/client_configuration\/active(?:$|\?)/,
+        /\/api\/admin-api\/v1\/client_configuration\/active(?:$|\?)/,
         getOnly((route, url) =>
             json(
                 route,
@@ -1007,7 +1007,7 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
-        /\/api\/client_configuration\/download\/\d+(?:$|\?)/,
+        /\/api\/admin-api\/v1\/client_configuration\/download\/\d+(?:$|\?)/,
         getOnly((route) =>
             route.fulfill({
                 status: 200,

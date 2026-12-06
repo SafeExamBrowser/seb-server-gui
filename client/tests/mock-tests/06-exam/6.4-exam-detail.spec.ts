@@ -33,9 +33,9 @@ const CONFIGURATION_NODE_URL =
     /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
 const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
 const ACTIVE_SEB_CLIENTS_URL =
-    /\/api\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/;
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/;
 const CONNECTION_DOWNLOAD_URL =
-    /\/api\/client_configuration\/download\/\d+(?:$|\?)/;
+    /\/api\/admin-api\/v1\/client_configuration\/download\/\d+(?:$|\?)/;
 
 // the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
 const EXAM_CONFIGURATION_NODE = {

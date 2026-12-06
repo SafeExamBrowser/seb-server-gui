@@ -9,16 +9,6 @@ import * as apiService from "@/services/apiService";
 const examUrlPrefix: string = "/exam/seb-settings";
 const templateUrlPrefix: string = "/config-template/seb-settings";
 
-export const getActiveSEBClients = async (
-    examId: string,
-): Promise<number | null> =>
-    (
-        await apiService.getRequest({
-            url: `${examUrlPrefix}/${examId}/active-seb-clients`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-
 export const getView = async (
     viewType: ViewType,
     id: string,
