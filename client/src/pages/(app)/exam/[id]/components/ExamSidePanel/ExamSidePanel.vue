@@ -38,7 +38,7 @@ import DeleteExamAction from "./components/DeleteExamAction.vue";
 import DownloadConnectionAction from "./components/DownloadConnectionAction/DownloadConnectionAction.vue";
 import ExamSidePanelInfo from "./components/ExamSidePanelInfo.vue";
 import MonitorExamAction from "./components/MonitorExamAction.vue";
-import SebLockAction from "./components/SebLockAction/SebLockAction.vue";
+import SebLockAction from "./components/SebLockAction.vue";
 import TestRunAction from "./components/TestRunAction.vue";
 
 defineProps<{

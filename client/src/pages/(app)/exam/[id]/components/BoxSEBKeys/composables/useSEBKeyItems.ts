@@ -1,83 +1,67 @@
-import { computed, Ref } from "vue";
+import { computed, type Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types";
 import i18n from "@/i18n";
-import type { ConfigurationNode } from "@/models/configurationNode.ts";
-import { useFetchSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useFetchSEBKeys";
-import { getSEBKeys } from "@/services/seb-server/examService";
-import { formatDateToReadableDateTime } from "@/utils/timeUtils";
+import { ALTERNATIVE_BROWSER_EXAM_KEY } from "@/models/sebRestriction.ts";
+import { useSebRestrictionQuery } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export const useSEBKeyItems = (
-    hasBEK: boolean,
-    examId: string,
-    configNode: Readonly<Ref<ConfigurationNode | undefined>>,
+    examId: number,
+    hasBrowserExamKeys: Readonly<Ref<boolean>>,
+    lastModifiedItems: Readonly<Ref<KeyValueItem[]>>,
 ) => {
-    const { data, loading, error } = useFetchSEBKeys(examId);
-
-    const reloadConfigKey = async () => {
-        data.value = await getSEBKeys(examId);
-    };
+    const {
+        data: sebRestriction,
+        isLoading: loading,
+        error: queryError,
+    } = useSebRestrictionQuery(examId);
+    const error = computed(() => toAppErrorOrUndefined(queryError.value));
 
     const items = computed<KeyValueItem[]>(() => {
-        if (!configNode) {
-            return [];
+        const result = [...lastModifiedItems.value];
+        const restriction = sebRestriction.value;
+
+        if (!restriction) {
+            return result;
         }
 
-        const result: KeyValueItem[] = [];
-        const node = configNode.value;
+        result.push({
+            key: "configKey",
+            type: "basic",
+            label: i18n.global.t("examDetail.boxes.sebKeys.configKey"),
+            value: {
+                type: "string",
+                value: restriction.configKeys?.[0] ?? "",
+            },
+        });
 
-        if (node?.lastUpdateUserName && node.lastUpdateTime) {
+        const alternativeBrowserExamKey =
+            restriction.additionalProperties?.[ALTERNATIVE_BROWSER_EXAM_KEY];
+        if (alternativeBrowserExamKey) {
             result.push({
-                key: "lastModified",
+                key: "sebServerExamKey",
                 type: "basic",
-                label: i18n.global.t("examDetail.boxes.lastModifiedBy"),
+                label: i18n.global.t(
+                    "examDetail.boxes.sebKeys.sebServerExamKey",
+                ),
                 value: {
                     type: "string",
-                    value: `${node.lastUpdateUserName} - ${formatDateToReadableDateTime(node.lastUpdateTime)}`,
+                    value: alternativeBrowserExamKey,
                 },
             });
         }
 
-        if (data.value) {
+        if (hasBrowserExamKeys.value) {
             result.push({
-                key: "configKey",
+                key: "browserExamKey",
                 type: "basic",
-                label: i18n.global.t("examDetail.boxes.sebKeys.configKey"),
+                label: i18n.global.t("examDetail.boxes.sebKeys.browserExamKey"),
                 value: {
                     type: "string",
-                    value: data.value.configKeys[0],
+                    value: (restriction.browserExamKeys ?? []).join("\n"),
                 },
             });
-
-            if (data.value.additionalProperties.ALTERNATIVE_SEB_BEK) {
-                result.push({
-                    key: "sebServerExamKey",
-                    type: "basic",
-                    label: i18n.global.t(
-                        "examDetail.boxes.sebKeys.sebServerExamKey",
-                    ),
-                    value: {
-                        type: "string",
-                        value: data.value.additionalProperties
-                            .ALTERNATIVE_SEB_BEK,
-                    },
-                });
-            }
-
-            if (hasBEK) {
-                const bek = data.value.browserExamKeys.join("\n");
-                result.push({
-                    key: "browserExamKey",
-                    type: "basic",
-                    label: i18n.global.t(
-                        "examDetail.boxes.sebKeys.browserExamKey",
-                    ),
-                    value: {
-                        type: "string",
-                        value: bek,
-                    },
-                });
-            }
         }
 
         return result;
@@ -85,10 +69,7 @@ export const useSEBKeyItems = (
 
     return {
         items,
-        data,
         loading,
         error,
-
-        reloadConfigKey,
     };
 };

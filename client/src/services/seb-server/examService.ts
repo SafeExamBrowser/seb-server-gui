@@ -1,13 +1,18 @@
 import {
+    applySebRestriction as applySebRestrictionSdk,
     archiveExam as archiveExamSdk,
+    checkSebRestriction as checkSebRestrictionSdk,
     createExamAdministration as createExamAdministrationSdk,
     deleteExamAdministration as deleteExamAdministrationSdk,
+    deleteSebRestriction as deleteSebRestrictionSdk,
     editExamAdministration as editExamAdministrationSdk,
     editExamConfigurationMapping as editExamConfigurationMappingSdk,
     getExamAdministrationById as getExamAdministrationByIdSdk,
     getExamAdministrations as getExamAdministrationsSdk,
     getExamConfigMappings as getExamConfigMappingsSdk,
     getExamKeysForFollowup as getExamKeysForFollowupSdk,
+    getSebRestriction as getSebRestrictionSdk,
+    saveSebRestrictionData as saveSebRestrictionDataSdk,
     screenProctoringActivation as screenProctoringActivationSdk,
     toggleTestRunForExam as toggleTestRunForExamSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
@@ -39,7 +44,11 @@ import {
     GrantedAppSignatureKey,
 } from "@/models/seb-server/appSignatureKey";
 import { Exam as LegacyExam } from "@/models/seb-server/exam";
-import { SEBKeys } from "@/models/seb-server/sebKeys";
+import {
+    sebLockAppliedSchema,
+    type SebRestriction,
+    sebRestrictionSchema,
+} from "@/models/sebRestriction.ts";
 import * as apiService from "@/services/apiService";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import {
@@ -120,6 +129,38 @@ export const editExamConfigMapping = (
         decodeWire(examConfigurationMapSchema, data, config),
     );
 
+export const isSebLockApplied = (examId: number): Promise<boolean> =>
+    checkSebRestrictionSdk({ client, path: { modelId: examId } }).then(
+        ({ data, config }) => decodeWire(sebLockAppliedSchema, data, config),
+    );
+
+// The SEB lock and the SEB keys writes answer with the exam, which the GUI doesn't read: their hooks
+// reload what changed.
+export const applySebLock = (examId: number): Promise<void> =>
+    applySebRestrictionSdk({ client, path: { modelId: examId } }).then(
+        () => undefined,
+    );
+
+export const releaseSebLock = (examId: number): Promise<void> =>
+    deleteSebRestrictionSdk({ client, path: { modelId: examId } }).then(
+        () => undefined,
+    );
+
+export const getSebRestriction = (examId: number): Promise<SebRestriction> =>
+    getSebRestrictionSdk({ client, path: { modelId: examId } }).then(
+        ({ data, config }) => decodeWire(sebRestrictionSchema, data, config),
+    );
+
+export const saveSebRestriction = (
+    examId: number,
+    sebRestriction: SebRestriction,
+): Promise<void> =>
+    saveSebRestrictionDataSdk({
+        client,
+        path: { modelId: examId },
+        body: encodeWire(sebRestrictionSchema, sebRestriction),
+    }).then(() => undefined);
+
 // a 206 holds the new exam's id in its first message
 const toCreatedExamId = (response: ExamCreateResponse) => {
     if (!Array.isArray(response)) {
@@ -192,30 +233,6 @@ export const removeGrantExamAppSignatureKeys = async (
         })
     ).data;
 
-export const checkSEBLock = async (id: string): Promise<boolean> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${id}/check-seb-restriction`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-
-export const addSEBLock = async (id: string): Promise<LegacyExam> =>
-    (
-        await apiService.putRequest({
-            url: `${baseUrl}/${id}/seb-restriction`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-
-export const removeSEBLock = async (id: string): Promise<null> =>
-    (
-        await apiService.deleteRequest({
-            url: `${baseUrl}/${id}/seb-restriction`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-
 export const applyScreenProctoringGroups = async (
     id: string,
     groupIds: number[],
@@ -226,28 +243,6 @@ export const applyScreenProctoringGroups = async (
             options: {
                 _authType: "seb",
                 params: { spsSEBGroupsSelection: groupIds.join(",") },
-            },
-        })
-    ).data;
-
-export const getSEBKeys = async (examId: string): Promise<SEBKeys> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${examId}/seb-restriction`,
-            options: { _authType: "seb" },
-        })
-    ).data;
-
-export const updateSEBKeys = async (sebKeys: SEBKeys): Promise<LegacyExam> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${sebKeys.id}/seb-restriction`,
-            data: sebKeys,
-            options: {
-                _authType: "seb",
-                headers: {
-                    "Content-Type": "application/json",
-                },
             },
         })
     ).data;

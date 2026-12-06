@@ -51,13 +51,11 @@
 
                     <template v-if="!sebKeysHidden" #03_sebKeys>
                         <BoxSEBKeys
+                            :exam-id="examId"
+                            :has-browser-exam-keys="!examWithURL"
                             :last-modified-items="lastModifiedItems"
                             :last-modified-loading="lastModifiedLoading"
-                            :config-node="computed(() => configNode)"
                             :edit-disabled="sebKeysEditDisabled()"
-                            :exam-id="examId"
-                            :items="sebKeys.items"
-                            :seb-keys="sebKeys.data"
                         />
                     </template>
 
@@ -85,7 +83,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BasicGrid from "@/components/layout/BasicGrid.vue";
@@ -130,7 +127,7 @@ const {
     examWithURL,
     basicSettings,
     sebSettings,
-    sebKeys,
+    reloadSebKeys,
     supervisors,
     actions,
 } = useExamDetailPage();
@@ -147,7 +144,6 @@ const {
 const {
     editHidden: sebSettingsEditHidden,
     editDisabled: sebSettingsEditDisabled,
-    configNode,
     lastModifiedItems,
     lastModifiedLoading,
     reloadConfigNode,
@@ -186,6 +182,6 @@ function sebKeysEditDisabled(): boolean {
 
 function reloadConfig() {
     reloadConfigNode();
-    sebKeys.value.reloadConfigKey();
+    reloadSebKeys();
 }
 </script>

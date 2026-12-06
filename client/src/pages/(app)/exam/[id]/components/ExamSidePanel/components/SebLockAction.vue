@@ -18,13 +18,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { useAssessmentToolQuery } from "@/composables/useAssessmentToolQuery.ts";
 import type { Exam } from "@/models/exam.ts";
 import { LMSFeatureEnum } from "@/models/seb-server/assessmentToolEnums.ts";
 import ActionButton from "@/pages/(app)/exam/[id]/components/ExamSidePanel/components/ActionButton.vue";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
-
-import { useAssessmentTool } from "./composables/api/useAssessmentTool.ts";
 
 const props = defineProps<{
     exam?: Exam;
@@ -37,8 +36,12 @@ const emit = defineEmits<{
 
 const ability = useAbilities();
 
-const { data: assessmentTool } = useAssessmentTool(
-    () => props.exam?.lmsSetupId,
+const { data: assessmentTool } = useAssessmentToolQuery(
+    computed(() =>
+        props.exam?.lmsSetupId === undefined
+            ? undefined
+            : String(props.exam.lmsSetupId),
+    ),
 );
 
 const sebLockVisible = computed(() => {
@@ -46,7 +49,8 @@ const sebLockVisible = computed(() => {
         return false;
     }
 
-    if (!assessmentTool.value) {
+    // the action names the lock's state, so it waits until the state is known
+    if (!assessmentTool.value || props.sebLockActive === undefined) {
         return false;
     }
 

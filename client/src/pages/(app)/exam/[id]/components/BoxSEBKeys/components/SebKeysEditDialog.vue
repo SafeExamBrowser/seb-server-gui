@@ -54,7 +54,7 @@ import {
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { SEBKeys } from "@/models/seb-server/sebKeys";
+import type { SebRestriction } from "@/models/sebRestriction.ts";
 import { useSEBKeyFields } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/useSEBKeyFields";
 
 const props = withDefaults(
@@ -74,7 +74,15 @@ const dialogOpen = ref(false);
 const titleId = useId();
 const formReady = ref(false);
 
+const emit = defineEmits<{
+    (e: "change", value: SebRestriction): void;
+}>();
+
+const { sebRestriction, formFields, loading, reset, browserExamKeyRef } =
+    useSEBKeyFields(props.examId);
+
 const handleButtonEditClick = () => {
+    reset();
     dialogOpen.value = true;
 };
 
@@ -82,27 +90,14 @@ const handleButtonCloseClick = () => {
     dialogOpen.value = false;
 };
 
-const emit = defineEmits<{
-    (e: "change", value: SEBKeys): void;
-}>();
-
-const {
-    formFields,
-    loading,
-
-    browserExamKeyRef,
-    sebServerBEKRef,
-    configKeyRef,
-} = useSEBKeyFields(String(props.examId));
-
 const handleButtonSaveClick = () => {
+    if (!sebRestriction.value) {
+        return;
+    }
+
     emit("change", {
-        id: props.examId,
+        ...sebRestriction.value,
         browserExamKeys: browserExamKeyRef.value.split("\n"),
-        configKeys: configKeyRef.value.split("\n"),
-        additionalProperties: {
-            ALTERNATIVE_SEB_BEK: sebServerBEKRef.value,
-        },
     });
     dialogOpen.value = false;
 };

@@ -1,32 +1,28 @@
-import { useMutation } from "@/composables/useMutation.ts";
-import { useSebLockCheck } from "@/pages/(app)/exam/[id]/composables/api/useSebLockCheck.ts";
-import * as examService from "@/services/seb-server/examService.ts";
+import { computed } from "vue";
+
+import { useApplySebLockMutation } from "@/pages/(app)/exam/api/useApplySebLockMutation.ts";
+import { useReleaseSebLockMutation } from "@/pages/(app)/exam/api/useReleaseSebLockMutation.ts";
+import { useSebLockQuery } from "@/pages/(app)/exam/api/useSebLockQuery.ts";
+import { notify } from "@/services/notifications/notify.ts";
 
 export const useSebLockAction = (examId?: number) => {
-    const { data: sebLockActive, fetchData: refreshSebLockActive } =
-        useSebLockCheck(examId);
-
-    const sebLockMutation = useMutation(async (id: number, enable: boolean) => {
-        if (enable) {
-            await examService.addSEBLock(String(id));
-            return;
-        }
-
-        await examService.removeSEBLock(String(id));
-    });
+    const { data: sebLockActive } = useSebLockQuery(computed(() => examId));
+    const { mutateAsync: applySebLock } = useApplySebLockMutation();
+    const { mutateAsync: releaseSebLock } = useReleaseSebLockMutation();
 
     const handleSebLockToggle = async () => {
-        if (examId === undefined) {
+        if (examId === undefined || sebLockActive.value === undefined) {
             return;
         }
 
-        await sebLockMutation.mutateData(examId, !sebLockActive.value);
-
-        if (sebLockMutation.error.value) {
-            return;
+        const toggleSebLock = sebLockActive.value
+            ? releaseSebLock
+            : applySebLock;
+        try {
+            await toggleSebLock(examId);
+        } catch (error) {
+            notify.serverError(error);
         }
-
-        await refreshSebLockActive();
     };
 
     return { sebLockActive, handleSebLockToggle };
