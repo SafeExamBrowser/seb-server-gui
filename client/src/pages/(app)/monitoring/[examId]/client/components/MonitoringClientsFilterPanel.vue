@@ -56,6 +56,7 @@
                         block
                         class="text-none"
                         :disabled="confirmDisabled"
+                        :loading="isApplyingAction"
                         data-testid="monitoring-clients-confirm-action-button"
                         @click="handleConfirmArmedAction"
                     >
@@ -89,11 +90,15 @@ import {
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
 import SearchBar from "@/components/widgets/searches/SearchBar.vue";
 import type { SearchBarAction } from "@/components/widgets/searches/types.ts";
+import type { MonitoringClient } from "@/models/monitoringConnection.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
 import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useClientActions.ts";
 import { useMonitoringClientsActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
 import { useMonitoringClientsFilters } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsFilters.ts";
+import { notify } from "@/services/notifications/notify.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { translate } from "@/utils/generalUtils.ts";
 
 const BULK_ACTION_LABEL_I18N_KEYS: Record<MonitoringBulkActionEnum, string> = {
     [MonitoringBulkActionEnum.LOCK]: "monitoringClients.info.lockClients",
@@ -126,6 +131,7 @@ const BULK_ACTION_ICONS: Record<MonitoringBulkActionEnum, string> = {
 const props = defineProps<{
     examId: string;
     overview?: MonitoringOverview;
+    displayedClients: MonitoringClient[];
 }>();
 
 const emit = defineEmits<{
@@ -134,9 +140,6 @@ const emit = defineEmits<{
 
 // stores
 const monitoringStore = useMonitoringStore();
-
-// exam
-const examId = props.examId;
 
 // filters
 const { filterValues, filterSections, applyFilterValues, clearAllFilters } =
@@ -178,14 +181,9 @@ function handleClearFilters() {
 }
 
 // bulk actions
-const {
-    armedAction,
-    availableActions,
-    selectedEligibleRows,
-    arm,
-    disarm,
-    applyArmedAction,
-} = useMonitoringClientsActions(examId);
+const { armedAction, availableActions, selectedEligibleRows, arm, disarm } =
+    useMonitoringClientsActions(toRef(props, "displayedClients"));
+const { applyClientAction, isPending: isApplyingAction } = useClientActions();
 
 const lockMessage = ref<string>("");
 
@@ -234,8 +232,29 @@ function handleCancelArmedAction() {
     disarm();
 }
 
+// a failed action stays armed with its selection, so it can be confirmed again
 async function handleConfirmArmedAction() {
-    await applyArmedAction(lockMessage.value);
-    emit("updatePageInfo");
+    const action = armedAction.value;
+    const connectionTokens = selectedEligibleRows.value.map(
+        (client) => client.connectionToken,
+    );
+    if (action === undefined || connectionTokens.length === 0) {
+        return;
+    }
+
+    try {
+        await applyClientAction({
+            examId: Number(props.examId),
+            action,
+            connectionTokens,
+            lockMessage: lockMessage.value,
+        });
+    } catch (error) {
+        notify.serverError(error, {
+            contextLabel: translate(BULK_ACTION_TITLE_I18N_KEYS[action]),
+        });
+        return;
+    }
+    disarm();
 }
 </script>

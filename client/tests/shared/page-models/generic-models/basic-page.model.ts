@@ -44,4 +44,19 @@ export class BasicPageModel {
     async expectTitle(title: string) {
         await expect(this.pageTitle).toHaveText(title);
     }
+
+    // the browser reports the tab as hidden, as when the user switches to another tab
+    async hideTab() {
+        await this.page.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", {
+                configurable: true,
+                get: () => "hidden",
+            });
+            Object.defineProperty(document, "hidden", {
+                configurable: true,
+                get: () => true,
+            });
+            document.dispatchEvent(new Event("visibilitychange"));
+        });
+    }
 }

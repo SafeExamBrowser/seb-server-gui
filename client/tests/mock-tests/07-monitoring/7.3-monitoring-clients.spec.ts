@@ -11,6 +11,7 @@ import {
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
+    NOTIFICATION_FLAGS,
 } from "../mocks/monitoring-mock-data.ts";
 
 const ALL_CLIENTS = { "show-all": "true" };
@@ -333,6 +334,76 @@ test.describe("07 Monitoring - Client list", () => {
                 ipRangeStart,
                 ipRangeEnd,
             });
+        });
+    });
+
+    test("L a raised hand shows after the next poll, also in a hidden tab", async ({
+        monitoringClients,
+        mockBackend,
+    }) => {
+        const client = MONITORING_CONNECTIONS.find(
+            (c) => c.status === ConnectionStatusEnum.ACTIVE && c.flags === 0,
+        );
+        const connection =
+            client && mockBackend.connections.get(client.connectionToken);
+        if (!client || !connection) {
+            throw new Error(
+                "the mock data needs an active client without notifications",
+            );
+        }
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+        await monitoringClients.expectRaiseHandIcon(
+            client.examUserSessionId,
+            false,
+        );
+
+        await test.step("the tab goes to the background", async () => {
+            await monitoringClients.hideTab();
+        });
+
+        await test.step("the client raises its hand", async () => {
+            connection.flags |= NOTIFICATION_FLAGS.RAISE_HAND;
+        });
+
+        await test.step("the table shows it after the next poll (every 2 s)", async () => {
+            await monitoringClients.expectRaiseHandIcon(
+                client.examUserSessionId,
+                true,
+            );
+        });
+    });
+
+    test("M sorting by name or connection info orders the rows", async ({
+        monitoringClients,
+    }) => {
+        const byName = MONITORING_CONNECTIONS.map(
+            (c) => c.examUserSessionId,
+        ).sort((a, b) => a.localeCompare(b, "en"));
+        // the sort is stable: clients with the same connection info keep their order
+        const byConnectionInfo = [...MONITORING_CONNECTIONS]
+            .sort((a, b) => a.sebInfo.localeCompare(b.sebInfo, "en"))
+            .map((c) => c.examUserSessionId);
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+
+        await test.step("a click on the name header sorts ascending", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderNameSession,
+            );
+            await monitoringClients.expectRowOrder(byName);
+        });
+
+        await test.step("a second click sorts descending", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderNameSession,
+            );
+            await monitoringClients.expectRowOrder([...byName].reverse());
+        });
+
+        await test.step("a click on the connection info header sorts by it", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderConnectionInfo,
+            );
+            await monitoringClients.expectRowOrder(byConnectionInfo);
         });
     });
 });

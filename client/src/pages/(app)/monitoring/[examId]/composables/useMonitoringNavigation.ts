@@ -5,7 +5,7 @@ import type {
 } from "vue-router";
 
 import type { Exam } from "@/models/exam.ts";
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum";
+import { CLIENT_STATE } from "@/models/monitoringConnection.ts";
 import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import router from "@/router/router.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
@@ -50,10 +50,10 @@ export function goToMonitoringOfGroup(value: string | boolean, exam: Exam) {
 
 function getScreenProctoringState(exam: Exam): string {
     if (!exam.lmsSetupId) {
-        return `${ConnectionStatusEnum.READY},${ConnectionStatusEnum.ACTIVE},${ConnectionStatusEnum.MISSING}`;
+        return `${CLIENT_STATE.READY},${CLIENT_STATE.ACTIVE},${CLIENT_STATE.MISSING}`;
     }
 
-    return `${ConnectionStatusEnum.ACTIVE},${ConnectionStatusEnum.MISSING}`;
+    return `${CLIENT_STATE.ACTIVE},${CLIENT_STATE.MISSING}`;
 }
 
 export function goToMonitoringDetails(

@@ -43,6 +43,7 @@ import { VBtn } from "vuetify/components";
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import {
     ClientNotification,
     SingleConnection,
@@ -53,7 +54,7 @@ import { typedTo } from "@/router/typedTo.ts";
 import * as monitoringService from "@/services/seb-server/monitoringService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import { extractClientGroupNames } from "@/utils/monitoringUtils.ts";
+import { findClientGroups } from "@/utils/monitoringUtils.ts";
 
 import MonitoringDetailsContextPanel from "./components/MonitoringDetailsContextPanel.vue";
 import MonitoringDetailsMain from "./components/MonitoringDetailsMain.vue";
@@ -85,9 +86,9 @@ const { data: indicators } = useExamIndicatorsQuery(Number(examId));
 
 onBeforeMount(async () => {
     await getSingleConnection();
-    await useMonitoringData.getClientGroups(examId);
+    const clientGroups = await useMonitoringData.getClientGroups(examId);
     await getPendingNotifications();
-    storeClientGroups();
+    storeClientGroups(clientGroups);
 
     startIntervalRefresh();
 
@@ -186,13 +187,14 @@ async function getPendingNotifications() {
 }
 
 //= ================data preparing===================
-async function storeClientGroups() {
+async function storeClientGroups(clientGroups: ClientGroupExisting[]) {
     if (monitoringStore.selectedSingleConn == null) {
         return;
     }
 
-    monitoringStore.clientGroupsSingle = extractClientGroupNames(
+    monitoringStore.clientGroupsSingle = findClientGroups(
         monitoringStore.selectedSingleConn.cg,
+        clientGroups,
     );
 }
 

@@ -12,6 +12,7 @@ import { ExamCreateModel } from "../../shared/page-models/models/exam/exam-creat
 import { ExamsListModel } from "../../shared/page-models/models/exam/exams-list.model.ts";
 import { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import { ExamTemplateCreateModel } from "../../shared/page-models/models/exam-template/exam-template-create.model.ts";
+import { MonitoringClientModel } from "../../shared/page-models/models/monitoring/monitoring-client.model.ts";
 import { MonitoringClientsModel } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
 import { MonitoringListModel } from "../../shared/page-models/models/monitoring/monitoring-list.model.ts";
 import { MonitoringOverviewModel } from "../../shared/page-models/models/monitoring/monitoring-overview.model.ts";
@@ -40,6 +41,7 @@ type Fixtures = {
     monitoringExams: MonitoringListModel;
     monitoringOverview: MonitoringOverviewModel;
     monitoringClients: MonitoringClientsModel;
+    monitoringClient: MonitoringClientModel;
     analyzeExams: AnalyzeListModel;
 };
 
@@ -117,6 +119,10 @@ export const test = base.extend<Fixtures>({
 
     monitoringClients: async ({ loggedInPage }, use) => {
         await use(new MonitoringClientsModel(loggedInPage));
+    },
+
+    monitoringClient: async ({ loggedInPage }, use) => {
+        await use(new MonitoringClientModel(loggedInPage));
     },
 
     analyzeExams: async ({ loggedInPage }, use) => {

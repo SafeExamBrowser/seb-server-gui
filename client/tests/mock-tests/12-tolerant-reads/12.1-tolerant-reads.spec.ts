@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
+import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
+import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { CONNECTION_CONFIG_FIELD } from "@/pages/(app)/connection-configuration/connectionConfigurationFormConfig.ts";
 import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormConfig.ts";
 
@@ -24,6 +26,12 @@ import {
     GUI_ABILITIES,
     UPCOMING_EXAM,
 } from "../mocks/mock-data";
+import { toCompactConnection } from "../mocks/monitoring-mock-backend.ts";
+import {
+    MONITORED_EXAM_ID,
+    MONITORING_CONNECTIONS,
+    NOTIFICATION_FLAGS,
+} from "../mocks/monitoring-mock-data.ts";
 
 // SEB Server runs at many institutions, with data we can't see: some of it is older than
 // today's validation, and a newer backend sends values this GUI doesn't know. The GUI shows
@@ -42,6 +50,8 @@ const EXAM_TEMPLATE_LIST_REQUEST =
 const CLIENT_GROUPS_REQUEST = /\/api\/admin-api\/v1\/client-group(?:$|\?)/;
 
 const MONITORING_LIST_REQUEST = /\/api\/admin-api\/v1\/monitoring(?:$|\?)/;
+const MONITORING_CLIENTS_REQUEST =
+    /\/api\/admin-api\/v1\/monitoring\/connections\/\d+(?:$|\?)/;
 const FINISHED_EXAMS_REQUEST =
     /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/;
 
@@ -522,6 +532,76 @@ test.describe("12 Tolerant reads", () => {
 
         await test.step("the exam without an id is skipped, and the list says so", async () => {
             await expect(analyzeExams.table.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
+        });
+    });
+
+    test("L the clients table shows the clients it can read and says which it skipped", async ({
+        monitoringClients,
+    }) => {
+        // an active client without notifications, for which lock and quit would be offered, and a
+        // ready one, for which cancel would be offered once its ping is missing
+        const client = MONITORING_CONNECTIONS.find(
+            (c) => c.status === ConnectionStatusEnum.ACTIVE && c.flags === 0,
+        );
+        const missingClient = MONITORING_CONNECTIONS.find(
+            (c) => c.status === ConnectionStatusEnum.READY && c.flags === 0,
+        );
+        if (!client || !missingClient) {
+            throw new Error(
+                "the mock data needs an active and a ready client without notifications",
+            );
+        }
+        await serve(monitoringClients.page, MONITORING_CLIENTS_REQUEST, {
+            examId: MONITORED_EXAM_ID,
+            monitoringConnectionData: {
+                cons: [
+                    { ...toCompactConnection(client), st: "SUSPENDED" },
+                    {
+                        ...toCompactConnection(missingClient),
+                        st: "SUSPENDED",
+                        nf: NOTIFICATION_FLAGS.MISSING,
+                    },
+                    { st: ConnectionStatusEnum.ACTIVE, nf: 0 },
+                ],
+            },
+        });
+
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, {
+            "show-all": "true",
+        });
+
+        await test.step("a state this GUI doesn't know is shown as unknown", async () => {
+            await monitoringClients.expectRowNames([
+                client.examUserSessionId,
+                missingClient.examUserSessionId,
+            ]);
+            await monitoringClients.expectRowStatus(
+                client.examUserSessionId,
+                unknownValue("SUSPENDED"),
+            );
+            await monitoringClients.expectRowStatus(
+                missingClient.examUserSessionId,
+                en.MISSING,
+            );
+        });
+
+        await test.step("and no action is offered for them", async () => {
+            for (const action of [
+                MonitoringBulkActionEnum.LOCK,
+                MonitoringBulkActionEnum.QUIT,
+                MonitoringBulkActionEnum.CANCEL,
+            ]) {
+                await monitoringClients.expectActionButtonVisible(
+                    action,
+                    false,
+                );
+            }
+        });
+
+        await test.step("the client without an id is skipped, and the table says so", async () => {
+            await expect(monitoringClients.skippedRowsNotice).toContainText(
                 en.errors.backend.unreadable.skippedRows.split(" | ")[1],
             );
         });

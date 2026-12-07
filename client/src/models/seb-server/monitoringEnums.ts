@@ -1,5 +1,3 @@
-import type { ExamIndicator } from "@/models/indicator.ts";
-
 export enum MonitoringHeaderEnum {
     SHOW_ALL = "show-all",
     SHOW_STATES = "show-states",
@@ -28,8 +26,3 @@ export enum MonitoringBulkActionEnum {
     QUIT = "QUIT",
     CANCEL = "CANCEL",
 }
-
-export type IndicatorObject = {
-    indicatorValue: number | string;
-    indicatorObject: ExamIndicator;
-};

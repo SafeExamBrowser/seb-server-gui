@@ -86,7 +86,7 @@ import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
-    CONNECTION_STATUS_DISPLAY_ORDER,
+    CLIENT_STATE_DISPLAY_ORDER,
     getConnectionStatusColor,
 } from "@/utils/monitoringUtils.ts";
 
@@ -111,7 +111,7 @@ const chartOptions = ref({
     },
 });
 
-const clientStates = CONNECTION_STATUS_DISPLAY_ORDER;
+const clientStates = CLIENT_STATE_DISPLAY_ORDER;
 const clientColors = clientStates.map((state) =>
     getConnectionStatusColor(state),
 );

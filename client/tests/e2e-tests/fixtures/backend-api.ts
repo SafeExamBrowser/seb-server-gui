@@ -179,13 +179,21 @@ export async function setExamDefaultConnectionConfiguration(
     );
 }
 
-// Quit all registers a SEB_QUIT instruction for the exam's connected SEB clients, which a seeded
-// connection never picks up and confirms, and logs the registration in the user activity log.
-// Resolves with the connection tokens of every SEB_QUIT instruction logged for the exam.
-export async function loggedQuitInstructionTokens(
+export type LoggedInstruction = {
+    type: string;
+    connectionTokens: string[];
+    // the lock screen message, "{message=...}"
+    attributes: string;
+};
+
+// Quit (all) and lock register a SEB_QUIT or SEB_FORCE_LOCK_SCREEN instruction for SEB clients,
+// which a seeded connection never picks up and confirms, and log the registration in the user
+// activity log ("ClientInstruction [id=..., examId=..., connectionToken=<tokens>, type=<type>,
+// attributes=<attributes>]"). Resolves with the instructions logged for the exam.
+export async function loggedInstructions(
     request: APIRequestContext,
     examId: number,
-) {
+): Promise<LoggedInstruction[]> {
     const response = await ensureOk(
         await request.get("/api/admin-api/v1/useractivity", {
             headers: { Authorization: await adminAuthorization(request) },
@@ -200,10 +208,39 @@ export async function loggedQuitInstructionTokens(
         await response.json();
     return content
         .filter((entry) => entry.entityId === String(examId))
-        .flatMap(
-            (entry) =>
-                /connectionToken=(.*), type=SEB_QUIT,/
-                    .exec(entry.message)?.[1]
-                    .split(",") ?? [],
-        );
+        .flatMap((entry) => {
+            const match =
+                /connectionToken=(.*), type=(\w+), attributes=(.*)\]$/.exec(
+                    entry.message,
+                );
+            if (!match) {
+                return [];
+            }
+            const [, tokens, type, attributes] = match;
+            return [{ type, connectionTokens: tokens.split(","), attributes }];
+        });
+}
+
+// the instructions logged for the exam for any of the clients, so that the instructions other specs
+// register on the same exam don't count
+export async function loggedInstructionsFor(
+    request: APIRequestContext,
+    examId: number,
+    connectionTokens: readonly string[],
+) {
+    return (await loggedInstructions(request, examId)).filter((instruction) =>
+        instruction.connectionTokens.some((token) =>
+            connectionTokens.includes(token),
+        ),
+    );
+}
+
+// the connection tokens of every SEB_QUIT instruction logged for the exam
+export async function loggedQuitInstructionTokens(
+    request: APIRequestContext,
+    examId: number,
+) {
+    return (await loggedInstructions(request, examId))
+        .filter((instruction) => instruction.type === "SEB_QUIT")
+        .flatMap((instruction) => instruction.connectionTokens);
 }

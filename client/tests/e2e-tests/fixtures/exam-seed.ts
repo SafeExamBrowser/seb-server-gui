@@ -157,6 +157,64 @@ export const MONITORING_OVERVIEW_EXAM = {
     },
 } as const;
 
+// The client connections of V313_1 (by user session id) and their tokens. Their exams have a ping
+// indicator without thresholds, so the connections keep their seeded states.
+const clientsConnection = (name: string) => ({
+    name: `e2e-monitoring-clients-${name}`,
+    token: `e2e-monitoring-clients-connection-${name}`,
+});
+const bulkActionsConnection = (name: string) => ({
+    name: `e2e-monitoring-bulk-actions-${name}`,
+    token: `e2e-monitoring-bulk-actions-connection-${name}`,
+});
+
+export const MONITORING_CLIENTS_EXAM = {
+    // read-only: a connection per state the database holds
+    clients: {
+        id: 9211,
+        name: "e2e-monitoring-clients",
+        connections: {
+            requested: clientsConnection("requested"),
+            ready: clientsConnection("ready"),
+            active1: clientsConnection("active-1"),
+            // has a raised hand
+            active2: clientsConnection("active-2"),
+            closed: clientsConnection("closed"),
+            disabled: clientsConnection("disabled"),
+        },
+        // an IP range group of the requested, the ready and the first active connection
+        group: { id: 9215, name: "e2e-monitoring-clients-room" },
+    },
+    // each action works on its own connections
+    bulkActions: {
+        id: 9212,
+        name: "e2e-monitoring-bulk-actions",
+        lock: [
+            bulkActionsConnection("lock-1"),
+            bulkActionsConnection("lock-2"),
+        ],
+        quit: [
+            bulkActionsConnection("quit-1"),
+            bulkActionsConnection("quit-2"),
+        ],
+        // with a pending lock screen
+        unlock: [
+            bulkActionsConnection("unlock-1"),
+            bulkActionsConnection("unlock-2"),
+        ],
+        // closed
+        cancel: [
+            bulkActionsConnection("cancel-1"),
+            bulkActionsConnection("cancel-2"),
+        ],
+        // for the actions of the client detail page
+        detailLock: bulkActionsConnection("detail-lock"),
+        detailQuit: bulkActionsConnection("detail-quit"),
+        // closed
+        detailCancel: bulkActionsConnection("detail-cancel"),
+    },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

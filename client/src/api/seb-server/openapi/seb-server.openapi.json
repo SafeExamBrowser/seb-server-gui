@@ -12637,30 +12637,35 @@
                     {
                         "name": "show-all",
                         "in": "header",
+                        "description": "If true, lists every client connection of the exam and ignores the filter headers. Otherwise a client is listed if it matches every filter header that is set, and without any the list is empty.",
                         "required": false,
                         "schema": { "type": "boolean" }
                     },
                     {
                         "name": "show-states",
                         "in": "header",
+                        "description": "Comma-separated client states to list (CONNECTION_REQUESTED, READY, ACTIVE, CLOSED, DISABLED), or MISSING for the clients without a recent ping. A client without a recent ping matches only MISSING.",
                         "required": false,
                         "schema": { "type": "string" }
                     },
                     {
                         "name": "show-client-groups",
                         "in": "header",
+                        "description": "Comma-separated ids of the client groups whose clients to list; 0 lists the clients in no group.",
                         "required": false,
                         "schema": { "type": "string" }
                     },
                     {
                         "name": "show-indicators",
                         "in": "header",
+                        "description": "Comma-separated indicator types (BATTERY_STATUS, WLAN_STATUS): lists the active clients with a warning or an incident of one of them.",
                         "required": false,
                         "schema": { "type": "string" }
                     },
                     {
                         "name": "show-notifications",
                         "in": "header",
+                        "description": "Comma-separated notification types (LOCK_SCREEN, RAISE_HAND): lists the clients with one of them pending.",
                         "required": false,
                         "schema": { "type": "string" }
                     }

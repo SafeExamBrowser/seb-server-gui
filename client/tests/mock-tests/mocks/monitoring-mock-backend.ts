@@ -1,14 +1,16 @@
 import { type Page, type Request, type Route } from "@playwright/test";
 
-import type { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
+import type {
+    ClientInstruction,
+    ClientMonitoringDataView,
+    ClientStaticData,
+} from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
 import type {
     ClientEventResponse,
     ClientNotification,
-    MonitoringClientConnection,
     SingleConnection,
-    StaticClientConnectionData,
 } from "@/models/seb-server/monitoring.ts";
 
 import { getOnly, json } from "./mock-backend.ts";
@@ -61,7 +63,8 @@ export function requestParam(request: Request, name: string) {
     return new URLSearchParams(request.postData() ?? "").get(name) ?? undefined;
 }
 
-// changed by the action routes, so the next poll returns the new state
+// changed by the action routes (and by specs, as a SEB client would change it), so the next poll
+// returns the new state
 export type MonitoringMockState = {
     connections: Map<string, MockMonitoringConnection>;
     notifications: Map<string, ClientNotification[]>;
@@ -85,18 +88,21 @@ export type MonitoringFilterHeaders = {
 // GET  /admin-api/v1/indicator?examId                MONITORING_INDICATORS
 // GET  /admin-api/v1/client-group?examId             MONITORING_CLIENT_GROUPS
 // GET  /admin-api/v1/monitoring/overview/:examId     buildMonitoringOverview(state)
-// GET  /monitoring/connections/:examId               compact rows, filtered by the show-* headers
-// POST /monitoring/:examId/static-client-data        static rows of the posted modelIds
+// GET  /admin-api/v1/monitoring/connections/:examId  compact rows, filtered by the show-* headers
+// POST /admin-api/v1/monitoring/:examId/static-client-data static rows of the posted modelIds
 // GET  /monitoring/:examId/:token                    single connection
 // GET  /monitoring/:examId/notification/:token       pending notifications
 // POST /monitoring/:examId/notification/:id/:token   confirm a notification
-// POST /monitoring/:examId/notification/unlock-screens
-// POST /monitoring/:examId/instruction               SEB_QUIT / SEB_FORCE_LOCK_SCREEN
-// POST /monitoring/:examId/disable-connection
+// POST /admin-api/v1/monitoring/:examId/notification/unlock-screens
+// POST /admin-api/v1/monitoring/:examId/instruction  SEB_QUIT / SEB_FORCE_LOCK_SCREEN
+// POST /admin-api/v1/monitoring/:examId/disable-connection
 // POST /admin-api/v1/monitoring/:examId/quitAll
 // GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
-export async function installMonitoringMocks(page: Page): Promise<void> {
+// Resolves with the state the routes serve.
+export async function installMonitoringMocks(
+    page: Page,
+): Promise<MonitoringMockState> {
     const state = createMonitoringState();
 
     // registered first, so the more specific /monitoring/:examId/... routes below win
@@ -264,7 +270,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/connections\/(\d+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/connections\/(\d+)(?:$|\?)/,
         getOnly((route, url) => {
             const filter = parseFilterHeaders(route.request().headers());
             const connections = filterConnections(
@@ -285,7 +291,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/static-client-data(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/static-client-data(?:$|\?)/,
         (route) => {
             const modelIds = new URLSearchParams(
                 route.request().postData() ?? "",
@@ -311,7 +317,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/instruction(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/instruction(?:$|\?)/,
         postOnly((route) => {
             applyInstruction(state, route.request().postDataJSON());
             return json(route, {});
@@ -319,7 +325,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/notification\/unlock-screens(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/notification\/unlock-screens(?:$|\?)/,
         postOnly((route) => {
             unlockScreens(state, postedTokens(route));
             return json(route, {});
@@ -349,12 +355,14 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/disable-connection(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/disable-connection(?:$|\?)/,
         postOnly((route) => {
             disableConnections(state, postedTokens(route));
             return json(route, {});
         }),
     );
+
+    return state;
 }
 
 export function createMonitoringState(): MonitoringMockState {
@@ -498,13 +506,17 @@ export function filterConnections(
     );
 }
 
+// a missing ping is a notification flag in the monitoring rows, never a state (st)
 export function toCompactConnection(
     connection: MockMonitoringConnection,
-): MonitoringClientConnection {
+): ClientMonitoringDataView {
     return {
         id: connection.id,
         nf: connection.flags,
-        st: connection.status,
+        st:
+            connection.status === ConnectionStatusEnum.MISSING
+                ? ConnectionStatusEnum.ACTIVE
+                : connection.status,
         iv: Object.fromEntries(
             Object.entries(connection.indicatorValues).map(([id, value]) => [
                 id,
@@ -516,7 +528,7 @@ export function toCompactConnection(
 
 export function toStaticClientData(
     connection: MockMonitoringConnection,
-): StaticClientConnectionData {
+): ClientStaticData {
     return {
         id: connection.id,
         connectionToken: connection.connectionToken,
@@ -560,7 +572,7 @@ export function applyInstruction(
     state: MonitoringMockState,
     instruction: ClientInstruction,
 ): void {
-    for (const token of instruction.connectionToken.split(",")) {
+    for (const token of (instruction.connectionToken ?? "").split(",")) {
         const connection = state.connections.get(token);
         if (!connection) {
             continue;

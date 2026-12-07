@@ -1,9 +1,14 @@
 import {
+    disableConnection as disableConnectionSdk,
     exportEvents as exportEventsSdk,
     getExamMonitorings as getExamMonitoringsSdk,
     getFinishedExamsPage as getFinishedExamsPageSdk,
+    getMonitoringExamListData as getMonitoringExamListDataSdk,
+    getMonitoringStaticClientData as getMonitoringStaticClientDataSdk,
     getOverviewData as getOverviewDataSdk,
     quitAllActiveSebClients as quitAllActiveSebClientsSdk,
+    registerInstruction as registerInstructionSdk,
+    unlockScreens as unlockScreensSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
     GetExamMonitoringsData,
@@ -17,22 +22,34 @@ import {
     finishedExamPageSchema,
 } from "@/models/exam.ts";
 import {
+    type ClientActionTarget,
+    type ClientInstruction,
+    clientInstructionSchema,
+    type MonitoringClient,
+    type MonitoringClients,
+    type MonitoringClientsFilter,
+    monitoringConnectionSchema,
+    staticClientDataSchema,
+    toClientStaticInfo,
+    toMonitoringClient,
+} from "@/models/monitoringConnection.ts";
+import {
     type MonitoringOverview,
     monitoringOverviewSchema,
 } from "@/models/monitoringOverview.ts";
-import { ClientInstruction } from "@/models/seb-server/clientInstruction";
 import {
     ClientEventResponse,
     ClientNotification,
-    MonitoringConnections,
-    MonitoringStaticClientData,
     SingleConnection,
 } from "@/models/seb-server/monitoring";
-import { MonitoringConnectionHeaders } from "@/models/seb-server/monitoring";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums";
 import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
 import * as apiService from "@/services/apiService";
-import { decodePage, decodeWire } from "@/services/errors/wireCodec.ts";
+import {
+    decodePage,
+    decodeRows,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 const baseUrl: string = "/monitoring";
 const clientEventUrl: string = "/seb-client-event";
@@ -59,34 +76,77 @@ export const getMonitoringOverview = (
             decodeWire(monitoringOverviewSchema, data, config),
     );
 
-export const getConnections = async (
-    examId: string,
-    additionalHeaders: MonitoringConnectionHeaders,
-): Promise<MonitoringConnections> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/connections/${examId}`,
-            options: {
-                _authType: "seb",
-                headers: {
-                    "show-all":
-                        additionalHeaders[MonitoringHeaderEnum.SHOW_ALL],
-                    "show-client-groups":
-                        additionalHeaders[
-                            MonitoringHeaderEnum.SHOW_CLIENT_GROUPS
-                        ],
-                    "show-states":
-                        additionalHeaders[MonitoringHeaderEnum.SHOW_STATES],
-                    "show-notifications":
-                        additionalHeaders[
-                            MonitoringHeaderEnum.SHOW_NOTIFCATION
-                        ],
-                    "show-indicators":
-                        additionalHeaders[MonitoringHeaderEnum.SHOW_INDICATORS],
-                },
-            },
-        })
-    ).data;
+const getMonitoringConnections = (
+    examId: number,
+    filter: MonitoringClientsFilter,
+) =>
+    getMonitoringExamListDataSdk({
+        client,
+        path: { modelId: examId },
+        headers: filter,
+    }).then(({ data, config }) =>
+        decodeRows(
+            monitoringConnectionSchema,
+            data.monitoringConnectionData?.cons,
+            config,
+        ),
+    );
+
+const getStaticClientData = (examId: number, connectionIds: number[]) =>
+    getMonitoringStaticClientDataSdk({
+        client,
+        path: { parentModelId: examId },
+        body: { modelIds: connectionIds.join(",") },
+    }).then(({ data, config }) =>
+        decodeRows(
+            staticClientDataSchema,
+            data.staticClientConnectionData,
+            config,
+        ),
+    );
+
+// A client's static data (name, SEB, groups) changes only with its status, e.g. when it finishes
+// the handshake. So a poll asks for it only for the clients that are new or changed their status
+// since the clients it already knows, and keeps the static data of the others.
+export const getMonitoringClients = async (
+    examId: number,
+    filter: MonitoringClientsFilter,
+    knownClients: readonly MonitoringClient[] = [],
+): Promise<MonitoringClients> => {
+    const connections = await getMonitoringConnections(examId, filter);
+    const knownById = new Map(
+        knownClients.map((knownClient) => [knownClient.id, knownClient]),
+    );
+    const outdatedIds = new Set(
+        connections.rows
+            .filter(
+                (connection) =>
+                    knownById.get(connection.id)?.status !== connection.st,
+            )
+            .map((connection) => connection.id),
+    );
+    const freshStaticData =
+        outdatedIds.size > 0
+            ? await getStaticClientData(examId, [...outdatedIds])
+            : { rows: [], skipped: [] };
+    const freshById = new Map(
+        freshStaticData.rows.map((staticData) => [
+            staticData.id,
+            toClientStaticInfo(staticData),
+        ]),
+    );
+
+    const clients = connections.rows.flatMap((connection) => {
+        const staticInfo = outdatedIds.has(connection.id)
+            ? freshById.get(connection.id)
+            : knownById.get(connection.id);
+        return staticInfo ? [toMonitoringClient(connection, staticInfo)] : [];
+    });
+    return {
+        clients,
+        skipped: [...connections.skipped, ...freshStaticData.skipped],
+    };
+};
 
 export const getSingleConnection = async (
     examId: string,
@@ -127,39 +187,23 @@ export const exportExamLogs = (examId: number): Promise<Blob> =>
         },
     }).then(({ data }) => data);
 
-export const getStaticClientData = async (
-    examId: string,
-    modelIds: string,
-): Promise<MonitoringStaticClientData> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/static-client-data`,
-            data: { modelIds },
-            options: {
-                _authType: "seb",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                },
-            },
-        })
-    ).data;
+// the backend takes the tokens of the clients to act on comma-separated
+const joinConnectionTokens = (connectionTokens: readonly string[]) =>
+    connectionTokens.join(",");
 
-export const registerInstruction = async (
-    examId: string,
-    clientInstruction: ClientInstruction,
-): Promise<number> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/instruction`,
-            data: clientInstruction,
-            options: {
-                _authType: "seb",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            },
-        })
-    ).status;
+export const registerInstruction = ({
+    connectionTokens,
+    ...instruction
+}: Omit<ClientInstruction, "connectionToken"> &
+    ClientActionTarget): Promise<void> =>
+    registerInstructionSdk({
+        client,
+        path: { parentModelId: instruction.examId },
+        body: encodeWire(clientInstructionSchema, {
+            ...instruction,
+            connectionToken: joinConnectionTokens(connectionTokens),
+        }),
+    }).then(() => undefined);
 
 export const quitAllSebClients = (examId: number): Promise<void> =>
     quitAllActiveSebClientsSdk({
@@ -193,26 +237,22 @@ export const confirmNotification = async (
         })
     ).status;
 
-export const unlockScreens = async (
-    examId: string,
-    connectionToken: string,
-): Promise<unknown> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/notification/unlock-screens`,
-            data: { connectionToken },
-            options: { _authType: "seb" },
-        })
-    ).status;
+export const unlockScreens = ({
+    examId,
+    connectionTokens,
+}: ClientActionTarget): Promise<void> =>
+    unlockScreensSdk({
+        client,
+        path: { parentModelId: examId },
+        body: { connectionToken: joinConnectionTokens(connectionTokens) },
+    }).then(() => undefined);
 
-export const disableConnections = async (
-    examId: string,
-    connectionToken: string,
-): Promise<unknown> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/disable-connection`,
-            data: { connectionToken },
-            options: { _authType: "seb" },
-        })
-    ).status;
+export const disableConnections = ({
+    examId,
+    connectionTokens,
+}: ClientActionTarget): Promise<void> =>
+    disableConnectionSdk({
+        client,
+        path: { parentModelId: examId },
+        body: { connectionToken: joinConnectionTokens(connectionTokens) },
+    }).then(() => undefined);

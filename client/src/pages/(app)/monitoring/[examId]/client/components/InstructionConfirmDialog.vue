@@ -63,7 +63,8 @@
                         color="error"
                         rounded="sm"
                         variant="flat"
-                        @click="doAction"
+                        :loading="isPending"
+                        @click="handleConfirm"
                     >
                         {{ getButtonText() }}
                     </v-btn>
@@ -74,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import {
     VBtn,
     VCard,
@@ -86,9 +87,10 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
 import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
+import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useClientActions.ts";
+import { notify } from "@/services/notifications/notify.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 // exam
@@ -107,23 +109,46 @@ const props = defineProps<{
     connectionTokens: string;
 }>();
 
-const examId = props.examId;
-
 // lock screen text
 const lockScreenText = ref<string>("");
 
-function doAction(): void {
+const { applyClientAction, isPending } = useClientActions();
+
+const action = computed(() => {
     if (props.isUnlockScreens) {
-        unlockScreens();
+        return MonitoringBulkActionEnum.UNLOCK;
+    }
+
+    switch (props.instructionType) {
+        case InstructionEnum.SEB_FORCE_LOCK_SCREEN:
+            return MonitoringBulkActionEnum.LOCK;
+        case InstructionEnum.SEB_QUIT:
+            return MonitoringBulkActionEnum.QUIT;
+        case InstructionEnum.SEB_MARK_AS_CANCELLED:
+            return MonitoringBulkActionEnum.CANCEL;
+        default:
+            return undefined;
+    }
+});
+
+// a failed action keeps the dialog open, so it can be confirmed again
+async function handleConfirm() {
+    if (action.value === undefined) {
         return;
     }
 
-    if (props.instructionType == InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        cancelClients();
+    try {
+        await applyClientAction({
+            examId: Number(props.examId),
+            action: action.value,
+            connectionTokens: [props.connectionTokens],
+            lockMessage: lockScreenText.value,
+        });
+    } catch (error) {
+        notify.serverError(error, { contextLabel: getTitle() });
         return;
     }
-
-    registerInstruction();
+    emit("closeInstructionConfirmDialog");
 }
 
 function getTitle(): string {
@@ -192,55 +217,6 @@ function getButtonText(): string {
     }
 
     return "";
-}
-
-//= ================client instructions===================
-async function registerInstruction() {
-    if (props.instructionType == null) {
-        return;
-    }
-
-    // create object
-    const clientInstruction: ClientInstruction = {
-        examId: parseInt(examId),
-        connectionToken: props.connectionTokens,
-        type: props.instructionType,
-    };
-
-    // add optional lock msg
-    if (props.instructionType === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
-        clientInstruction.attributes = {
-            message: lockScreenText.value,
-        };
-    }
-
-    // send instruction
-    await monitoringService.registerInstruction(examId, clientInstruction);
-    emit("closeInstructionConfirmDialog");
-}
-
-async function cancelClients() {
-    if (props.instructionType != InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        return;
-    }
-
-    // send disable (cancel) instructions
-    monitoringService.disableConnections(examId, props.connectionTokens);
-
-    emit("closeInstructionConfirmDialog");
-}
-
-async function unlockScreens() {
-    if (
-        !props.isUnlockScreens &&
-        props.instructionType != InstructionEnum.NOTIFICATION_CONFIRM
-    ) {
-        return;
-    }
-
-    monitoringService.unlockScreens(examId, props.connectionTokens);
-
-    emit("closeInstructionConfirmDialog");
 }
 </script>
 
