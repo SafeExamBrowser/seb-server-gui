@@ -3204,7 +3204,7 @@ export const getClientEventDependencies = <ThrowOnError extends boolean = true>(
  * filter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing
  * a given text-snippet.
  */
-export const getExtendedPage = <ThrowOnError extends boolean = true>(options: Options<GetExtendedPageData, ThrowOnError>): RequestResult<GetExtendedPageResponses, GetExtendedPageErrors, ThrowOnError> => (options.client ?? client).get<GetExtendedPageResponses, GetExtendedPageErrors, ThrowOnError>({
+export const getExtendedPage = <ThrowOnError extends boolean = true>(options?: Options<GetExtendedPageData, ThrowOnError>): RequestResult<GetExtendedPageResponses, GetExtendedPageErrors, ThrowOnError> => (options?.client ?? client).get<GetExtendedPageResponses, GetExtendedPageErrors, ThrowOnError>({
     responseType: 'json',
     security: [{
             key: 'oauth',

@@ -37,7 +37,7 @@
             class="pa-4 flex-1-1-0 overflow-y-auto"
             :style="{ minHeight: 0 }"
         >
-            <MonitoringClientLogsContainer />
+            <MonitoringClientLogsContainer :connection-id="connectionId" />
         </div>
     </v-card>
 </template>
@@ -52,6 +52,7 @@ import MonitoringClientLogsContainer from "@/pages/(app)/monitoring/[examId]/cli
 
 const props = defineProps<{
     connectionToken: string;
+    connectionId: number;
     exam?: Exam;
 }>();
 

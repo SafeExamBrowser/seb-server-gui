@@ -28,7 +28,7 @@ const ACTION_STATES = [
 
 const CLIENT_ACTIONS = ["lock", "quit", "markCancelled"] as const;
 
-// the per-state rules of connectionStateBehavior in MonitoringDetailsContextPanel.vue
+// the per-state rules of CLIENT_STATE_BEHAVIOR in MonitoringDetailsContextPanel.vue
 const ALLOWED_ACTIONS: Record<
     (typeof ACTION_STATES)[number],
     Record<ClientAction, boolean>

@@ -12,8 +12,8 @@ import {
     EXAM_TEMPLATE_EXAM_TYPES,
     type ExamTemplate,
     type IndicatorExisting,
+    SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES,
 } from "@/models/examTemplate.ts";
-import { SCREEN_PROCTORING_COLLECTION_STRATEGY } from "@/models/seb-server/screenProctoring.ts";
 import { useEditExamTemplateMutation } from "@/pages/(app)/exam-template/api/useEditExamTemplateMutation.ts";
 import { useExamTemplateQuery } from "@/pages/(app)/exam-template/api/useExamTemplateQuery.ts";
 import {
@@ -138,7 +138,7 @@ export const useExamTemplateDetailPage = () => {
         // templates without a stored strategy render as APPLY_SEB_GROUPS (display only)
         collectionStrategy: computed(
             () =>
-                SCREEN_PROCTORING_COLLECTION_STRATEGY.find(
+                SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES.find(
                     (strategy) =>
                         strategy ===
                         examTemplate.value?.EXAM_ATTRIBUTES

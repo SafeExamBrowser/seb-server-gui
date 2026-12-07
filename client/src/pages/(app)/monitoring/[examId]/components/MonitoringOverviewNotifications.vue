@@ -19,16 +19,7 @@
                         class="d-flex align-center ga-3 px-2 py-3 rounded-lg"
                         :class="isHovering ? 'bg-background' : ''"
                         :style="{ cursor: 'pointer' }"
-                        @click="
-                            goToMonitoring(
-                                MonitoringHeaderEnum.SHOW_NOTIFCATION,
-                                generalUtils.findEnumValue(
-                                    NotificationEnum,
-                                    entry.key,
-                                )!,
-                                examId,
-                            )
-                        "
+                        @click="handleShowNotification(entry.key)"
                     >
                         <v-avatar
                             :color="
@@ -49,14 +40,7 @@
                                 "
                                 size="22"
                             >
-                                {{
-                                    getNotificationIcon(
-                                        generalUtils.findEnumValue(
-                                            NotificationEnum,
-                                            entry.key,
-                                        ),
-                                    )
-                                }}
+                                {{ getNotificationIcon(entry.key) }}
                             </v-icon>
                         </v-avatar>
 
@@ -95,13 +79,11 @@
 import { computed } from "vue";
 import { VAvatar, VCard, VDivider, VHover, VIcon } from "vuetify/components";
 
+import { NOTIFICATION_TYPE_VALUES } from "@/models/clientEvent.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import {
-    MonitoringHeaderEnum,
-    NotificationEnum,
-} from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { NOTIFICATION_META } from "@/utils/monitoringUtils.ts";
 
@@ -126,20 +108,19 @@ function isActiveNotification(value: unknown): boolean {
     return typeof value === "number" && value > 0;
 }
 
+const notificationMetaOf = (key: string) =>
+    isKnownEnumValue(NOTIFICATION_TYPE_VALUES, key)
+        ? NOTIFICATION_META[key]
+        : undefined;
+
 function getNotificationIconColor(key: string, value: unknown): string {
     if (!isActiveNotification(value)) return NEUTRAL_ICON;
-    const notification = generalUtils.findEnumValue(NotificationEnum, key);
-    return notification == null
-        ? NEUTRAL_ICON
-        : NOTIFICATION_META[notification].color;
+    return notificationMetaOf(key)?.color ?? NEUTRAL_ICON;
 }
 
 function getNotificationIconBackground(key: string, value: unknown): string {
     if (!isActiveNotification(value)) return NEUTRAL_BG;
-    const notification = generalUtils.findEnumValue(NotificationEnum, key);
-    return notification == null
-        ? NEUTRAL_BG
-        : NOTIFICATION_META[notification].background;
+    return notificationMetaOf(key)?.background ?? NEUTRAL_BG;
 }
 
 function getNotificationAvatarColor(key: string, value: unknown): string {
@@ -154,8 +135,11 @@ function getNotificationSub(key: string): string {
         : "Temporarily restricted access";
 }
 
-function getNotificationIcon(notification: NotificationEnum | null): string {
-    if (notification == null) return "mdi-chevron-right";
-    return NOTIFICATION_META[notification].icon;
+function getNotificationIcon(key: string) {
+    return notificationMetaOf(key)?.icon ?? "mdi-chevron-right";
+}
+
+function handleShowNotification(key: string) {
+    goToMonitoring(MonitoringHeaderEnum.SHOW_NOTIFCATION, key, examId);
 }
 </script>

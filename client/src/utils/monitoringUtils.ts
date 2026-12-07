@@ -1,3 +1,7 @@
+import {
+    NOTIFICATION_TYPE,
+    type NotificationType,
+} from "@/models/clientEvent.ts";
 import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import { isKnownEnumValue } from "@/models/codecs.ts";
 import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
@@ -7,7 +11,6 @@ import {
     DISPLAYED_CLIENT_STATE_VALUES,
     type DisplayedClientState,
 } from "@/models/monitoringConnection.ts";
-import { NotificationEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 
@@ -22,15 +25,15 @@ const clientStateColors: Record<DisplayedClientState, string> = {
 };
 
 export const NOTIFICATION_META: Record<
-    NotificationEnum,
+    NotificationType,
     { icon: string; color: string; background: string }
 > = {
-    [NotificationEnum.RAISE_HAND]: {
+    [NOTIFICATION_TYPE.RAISE_HAND]: {
         icon: "mdi-hand-back-right",
         color: "#1565C0",
         background: "#E3F2FD",
     },
-    [NotificationEnum.LOCK_SCREEN]: {
+    [NOTIFICATION_TYPE.LOCK_SCREEN]: {
         icon: "mdi-monitor-lock",
         color: "#F9A825",
         background: "#FFF8E1",

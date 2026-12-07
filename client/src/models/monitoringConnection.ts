@@ -2,21 +2,23 @@ import { z } from "zod";
 
 import type { GetMonitoringExamListDataData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import {
+    zClientConnection,
+    zClientConnectionData,
     zClientInstruction,
     zClientMonitoringDataView,
     zClientStatesData,
     zClientStaticData,
+    zIndicatorValue,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import {
-    isKnownEnumValue,
     requiredInt,
     requiredString,
-    tolerantEnum,
+    requiredTolerantEnum,
+    withUnknownValues,
 } from "@/models/codecs.ts";
 import type { SkippedRow } from "@/models/types.ts";
 
 const connectionStatusWire = zClientMonitoringDataView.shape.st.unwrap();
-const connectionStatusSchema = tolerantEnum(connectionStatusWire);
 
 export const CONNECTION_STATUS = connectionStatusWire.enum;
 export const CONNECTION_STATUS_VALUES = connectionStatusWire.options;
@@ -38,33 +40,9 @@ const NOTIFICATION_FLAG = {
 } as const;
 
 // The backend writes the status of every connection, the wire marks it optional.
-const requiredConnectionStatus = z.codec(
-    connectionStatusSchema.optional(),
-    connectionStatusSchema.out,
-    {
-        decode: (status, ctx) => {
-            if (status === undefined) {
-                ctx.issues.push({
-                    code: "custom",
-                    message: "Monitoring connection is missing its status",
-                    input: status,
-                });
-                return z.NEVER;
-            }
-            return status;
-        },
-        encode: (status, ctx) => {
-            if (isKnownEnumValue(CONNECTION_STATUS_VALUES, status)) {
-                return status;
-            }
-            ctx.issues.push({
-                code: "custom",
-                message: `Can't write the connection status "${status}", which this version of the GUI doesn't know`,
-                input: status,
-            });
-            return z.NEVER;
-        },
-    },
+const requiredConnectionStatus = requiredTolerantEnum(
+    connectionStatusWire,
+    "Monitoring connection is missing its status",
 );
 
 // a row of the polled monitoring list: what changes while a client is connected
@@ -148,14 +126,105 @@ export type MonitoringClientsFilter = NonNullable<
     GetMonitoringExamListDataData["headers"]
 >;
 
+// The backend writes an indicator that has no value yet as NaN, which JSON can only hold as a string.
+const indicatorValueCodec = z.codec(
+    z.union([zIndicatorValue.shape.val.unwrap(), z.literal("NaN")]).optional(),
+    z.number().optional(),
+    {
+        decode: (value) => (value === "NaN" ? undefined : value),
+        encode: (value) => value,
+    },
+);
+
+const singleConnectionWireSchema = zClientConnectionData
+    .pick({ miss: true, cg: true })
+    .extend({
+        cdat: zClientConnection
+            .pick({ examUserSessionId: true, seb_info: true })
+            .extend({
+                id: requiredInt(
+                    zClientConnection.shape.id,
+                    "Client connection is missing its id",
+                ),
+                status: requiredConnectionStatus,
+            })
+            .optional(),
+        iVal: z
+            .array(
+                z.object({
+                    id: requiredInt(
+                        zIndicatorValue.shape.id,
+                        "Indicator value is missing its indicator id",
+                    ),
+                    val: indicatorValueCodec,
+                }),
+            )
+            .optional(),
+    });
+
+// a SEB client on its detail page: its connection, name, SEB, client groups and indicator values
+export const singleConnectionSchema = z.codec(
+    singleConnectionWireSchema,
+    z.object({
+        id: z.int(),
+        sessionNameParts: z.array(z.string()),
+        sebInfoParts: z.array(z.string()),
+        status: withUnknownValues(connectionStatusWire),
+        missingPing: z.boolean(),
+        clientGroupIds: z.array(z.int()),
+        indicatorValues: z.array(
+            z.object({ indicatorId: z.int(), value: z.number().optional() }),
+        ),
+    }),
+    {
+        decode: ({ cdat, miss, cg, iVal }, ctx) => {
+            if (cdat === undefined) {
+                ctx.issues.push({
+                    code: "custom",
+                    message: "Single connection is missing its connection data",
+                    input: cdat,
+                });
+                return z.NEVER;
+            }
+            return {
+                id: cdat.id,
+                sessionNameParts: (cdat.examUserSessionId ?? "")
+                    .split("|")
+                    .filter((part) => part.trim() !== ""),
+                sebInfoParts: (cdat.seb_info ?? "")
+                    .split(",")
+                    .map((part) => part.trim())
+                    .filter((part) => part !== ""),
+                status: cdat.status,
+                missingPing: miss ?? false,
+                clientGroupIds: cg ?? [],
+                indicatorValues: (iVal ?? []).map(({ id, val }) => ({
+                    indicatorId: id,
+                    value: val,
+                })),
+            };
+        },
+        encode: (connection, ctx) => {
+            ctx.issues.push({
+                code: "custom",
+                message: "A single connection is read-only",
+                input: connection,
+            });
+            return z.NEVER;
+        },
+    },
+);
+export type SingleConnection = z.infer<typeof singleConnectionSchema>;
+
 // the state a client shows: MISSING while its ping is missing, its connection status otherwise
 export type DisplayedClientState = ConnectionStatus | ClientState;
 export const DISPLAYED_CLIENT_STATE_VALUES = [
     ...CONNECTION_STATUS_VALUES,
     CLIENT_STATE.MISSING,
 ];
-export const clientStateOf = (client: MonitoringClient) =>
-    client.missingPing ? CLIENT_STATE.MISSING : client.status;
+export const clientStateOf = (
+    client: Pick<MonitoringClient, "missingPing" | "status">,
+) => (client.missingPing ? CLIENT_STATE.MISSING : client.status);
 
 // the instructions the GUI registers for SEB clients
 const clientInstructionTypeWire = zClientInstruction.shape.type.extract([

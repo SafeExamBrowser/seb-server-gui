@@ -88,14 +88,14 @@ export type MonitoringFilterHeaders = {
 // GET  /admin-api/v1/monitoring/overview/:examId     buildMonitoringOverview(state)
 // GET  /admin-api/v1/monitoring/connections/:examId  compact rows, filtered by the show-* headers
 // POST /admin-api/v1/monitoring/:examId/static-client-data static rows of the posted modelIds
-// GET  /monitoring/:examId/:token                    single connection
-// GET  /monitoring/:examId/notification/:token       pending notifications
-// POST /monitoring/:examId/notification/:id/:token   confirm a notification
+// GET  /admin-api/v1/monitoring/:examId/:token      single connection
+// GET  /admin-api/v1/monitoring/:examId/notification/:token pending notifications
+// POST /admin-api/v1/monitoring/:examId/notification/:id/:token confirm a notification
 // POST /admin-api/v1/monitoring/:examId/notification/unlock-screens
 // POST /admin-api/v1/monitoring/:examId/instruction  SEB_QUIT / SEB_FORCE_LOCK_SCREEN
 // POST /admin-api/v1/monitoring/:examId/disable-connection
 // POST /admin-api/v1/monitoring/:examId/quitAll
-// GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
+// GET  /admin-api/v1/seb-client-event/search         CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
 // Resolves with the state the routes serve.
 export async function installMonitoringMocks(
@@ -105,7 +105,7 @@ export async function installMonitoringMocks(
 
     // registered first, so the more specific /monitoring/:examId/... routes below win
     await page.route(
-        /\/api\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
         getOnly((route, url) => {
             const connection = state.connections.get(
                 decodeURIComponent(url.pathname.split("/").pop() ?? ""),
@@ -118,7 +118,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
         getOnly((route, url) =>
             json(
                 route,
@@ -331,7 +331,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
         postOnly((route) => {
             const [token, id] = new URL(route.request().url()).pathname
                 .split("/")
@@ -342,7 +342,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/seb-client-event\/search(?:$|\?)/,
+        /\/api\/admin-api\/v1\/seb-client-event\/search(?:$|\?)/,
         getOnly((route, url) =>
             json(route, searchClientEvents(url.searchParams)),
         ),

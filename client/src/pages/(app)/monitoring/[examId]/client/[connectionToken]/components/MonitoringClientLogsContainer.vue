@@ -3,7 +3,7 @@
         <!-- Filters & Search Row -->
         <div class="d-flex flex-wrap align-center ga-4 mb-4">
             <v-tabs
-                v-model="statusFilter"
+                v-model="logType"
                 color="primary"
                 density="comfortable"
                 class="flex-grow-1"
@@ -15,21 +15,21 @@
                         )
                     }}
                 </v-tab>
-                <v-tab value="info">
+                <v-tab :value="CLIENT_LOG_TYPE.INFO_LOG">
                     {{
                         $t(
                             "monitoringDetails.logContainer.sortingAndFilter.info",
                         )
                     }}
                 </v-tab>
-                <v-tab value="warn">
+                <v-tab :value="CLIENT_LOG_TYPE.WARN_LOG">
                     {{
                         $t(
                             "monitoringDetails.logContainer.sortingAndFilter.warning",
                         )
                     }}
                 </v-tab>
-                <v-tab value="error">
+                <v-tab :value="CLIENT_LOG_TYPE.ERROR_LOG">
                     {{
                         $t(
                             "monitoringDetails.logContainer.sortingAndFilter.error",
@@ -40,7 +40,7 @@
 
             <div class="d-flex align-center ga-2">
                 <v-text-field
-                    v-model="searchQuery"
+                    v-model="searchInput"
                     append-inner-icon="mdi-magnify"
                     density="compact"
                     hide-details
@@ -76,105 +76,117 @@
         </div>
 
         <!-- Data Table of Log Entries -->
-        <EntityTable
-            class="px-2 pt-2"
-            :headers="clientEventsTableHeaders"
-            :items="monitoringStore.clientLogEvents ?? []"
-            :page-count="pageCount"
-            :items-per-page="options.itemsPerPage"
-            :options="monitoringStore.currentMonitoringDetailPagingOptions"
-            :loading="isLoading"
-            data-test-id="monitoring-client-logs"
-            item-key="id"
-            @update:options="getClientEvents"
-        >
-            <template #loading>
-                <v-skeleton-loader class="mx-4" type="table" />
-            </template>
-            <!-- Custom cell for Event Type (icon + text) -->
-            <template #cell-type="{ value }">
-                <div class="d-flex align-center">
-                    <v-icon
-                        class="mr-2"
-                        :color="logSeverity(String(value))?.color ?? 'grey'"
-                        :icon="
-                            logSeverity(String(value))?.icon ??
-                            'mdi-help-circle'
-                        "
-                    />
-                    {{ String(value) }}
-                </div>
-            </template>
-
-            <!-- Client Time column formatting -->
-            <template #cell-timestamp="{ value }">
-                {{ formatTimeLabel(Number(value)) }}
-            </template>
-
-            <!-- Server Time column formatting -->
-            <template #cell-serverTime="{ value }">
-                {{ formatTimeLabel(Number(value)) }}
-            </template>
-
-            <!-- Value column (show '-' if empty) -->
-            <template #cell-value="{ value }">
-                {{ value || "-" }}
-            </template>
-        </EntityTable>
+        <LoadingFallbackComponent :loading="false" :errors="logsErrors">
+            <EntityTable
+                class="px-2 pt-2"
+                :headers="clientLogsTableHeaders"
+                :items="clientLogs?.content ?? []"
+                :page-count="clientLogs?.number_of_pages ?? 0"
+                :items-per-page="options.itemsPerPage"
+                :options="options"
+                :loading="isFetching"
+                :skipped-rows="clientLogs?.skipped ?? []"
+                :cell-formatters="cellFormatters"
+                data-test-id="monitoring-client-logs"
+                item-key="id"
+                @update:options="handleUpdateOptions"
+            >
+                <!-- Custom cell for Event Type (icon + text) -->
+                <template #cell-type="{ value, formattedValue }">
+                    <div class="d-flex align-center">
+                        <v-icon
+                            class="mr-2"
+                            :color="logTypeIconOf(value).color"
+                            :icon="logTypeIconOf(value).icon"
+                        />
+                        {{ formattedValue }}
+                    </div>
+                </template>
+            </EntityTable>
+        </LoadingFallbackComponent>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, watch } from "vue";
-import {
-    VBtn,
-    VIcon,
-    VSkeletonLoader,
-    VTab,
-    VTabs,
-    VTextField,
-} from "vuetify/components";
+import { computed, ref, watch } from "vue";
+import { VBtn, VIcon, VTab, VTabs, VTextField } from "vuetify/components";
 
+import type { GetExtendedPageData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import EntityTable from "@/components/widgets/entity-table/EntityTable.vue";
-import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters.ts";
-import { ServerTablePaging } from "@/models/types.ts";
-import { getSingleConnectionEvents } from "@/services/seb-server/monitoringService.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import type {
+    CellFormatter,
+    TableHeader,
+} from "@/components/widgets/entity-table/types.ts";
+import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import {
+    CLIENT_EVENT_TYPE_VALUES,
+    CLIENT_LOG_TYPE,
+    CLIENT_LOG_TYPE_VALUES,
+    type ClientLogType,
+} from "@/models/clientEvent.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import type { ServerTablePaging } from "@/models/types.ts";
+import { useClientLogsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useClientLogsQuery.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import * as tableUtils from "@/utils/table/tableUtils.ts";
+import { toServerPageQuery } from "@/utils/table/tableUtils.ts";
 
-// Store instance
-const monitoringStore = useMonitoringStore();
+const props = defineProps<{
+    connectionId: number;
+}>();
 
-// Default sort configuration
-const defaultSort = [{ key: "serverTime", order: "desc" }];
-
-const getDefaultOptions = (): ServerTablePaging => ({
+// Default sort configuration: newest first
+const options = ref<ServerTablePaging>({
     page: 1,
     itemsPerPage: 10,
-    sortBy: defaultSort,
+    sortBy: [{ key: "serverTime", order: "desc" }],
 });
-const options = ref<ServerTablePaging>(getDefaultOptions());
 
-// Reactive state
-const searchQuery = ref("");
-const statusFilter = ref("all");
-const isLoading = shallowRef(false);
-const pageCount = ref(0);
+const searchInput = ref("");
+const appliedSearch = ref("");
+const logType = ref<ClientLogType | "all">("all");
+
+const clientLogsQuery = computed<GetExtendedPageData["query"]>(() => ({
+    ...toServerPageQuery(options.value),
+    clientConnectionId: props.connectionId,
+    type: logType.value === "all" ? undefined : logType.value,
+    text: appliedSearch.value || undefined,
+}));
+
+const {
+    data: clientLogs,
+    isFetching,
+    error: clientLogsError,
+} = useClientLogsQuery(clientLogsQuery);
+
+// a failed refresh keeps the logs the table shows
+const logsErrors = computed(() => {
+    const error = clientLogs.value
+        ? undefined
+        : toAppErrorOrUndefined(clientLogsError.value);
+    return error ? [error] : [];
+});
 
 // Severity mapping for icons and colors
-const severityMap: Record<string, { icon: string; color: string }> = {
-    info: { icon: "mdi-information", color: "blue" },
-    warn: { icon: "mdi-alert", color: "orange" },
-    error: { icon: "mdi-alert-circle", color: "red" },
+const LOG_TYPE_ICONS: Record<ClientLogType, { icon: string; color: string }> = {
+    [CLIENT_LOG_TYPE.INFO_LOG]: { icon: "mdi-information", color: "blue" },
+    [CLIENT_LOG_TYPE.WARN_LOG]: { icon: "mdi-alert", color: "orange" },
+    [CLIENT_LOG_TYPE.ERROR_LOG]: { icon: "mdi-alert-circle", color: "red" },
 };
 
-function logSeverity(type: string) {
-    return severityMap[type.replace("_LOG", "").toLowerCase()];
+function logTypeIconOf(type: unknown) {
+    if (
+        typeof type === "string" &&
+        isKnownEnumValue(CLIENT_LOG_TYPE_VALUES, type)
+    ) {
+        return LOG_TYPE_ICONS[type];
+    }
+    return { icon: "mdi-help-circle", color: "grey" };
 }
 
 // Table headers
-const clientEventsTableHeaders = [
+const clientLogsTableHeaders: TableHeader[] = [
     {
         title: translate(
             "monitoringDetails.logContainer.tableHeaders.eventType",
@@ -198,7 +210,7 @@ const clientEventsTableHeaders = [
     },
     {
         title: translate("monitoringDetails.logContainer.tableHeaders.value"),
-        key: "value",
+        key: "numericValue",
         sortable: false,
     },
     {
@@ -208,88 +220,39 @@ const clientEventsTableHeaders = [
     },
 ];
 
-// Expose getClientEvents so parent components can call it
-defineExpose({
-    getClientEvents,
+const formatTime = (value: unknown) =>
+    value instanceof Date ? value.toLocaleString() : "";
+
+const cellFormatters: Record<string, CellFormatter> = {
+    type: (value) =>
+        typeof value === "string"
+            ? enumValueLabel(CLIENT_EVENT_TYPE_VALUES, value, (known) => known)
+            : "",
+    timestamp: formatTime,
+    serverTime: formatTime,
+    // show '-' for an entry without a value
+    numericValue: (value) => (typeof value === "number" ? String(value) : "-"),
+};
+
+watch(logType, () => {
+    options.value = { ...options.value, page: 1 };
 });
 
-// Watch status filter changes and reload data
-watch(statusFilter, () => {
-    options.value.page = 1;
-    getClientEvents(options.value);
-});
-
-// Formats a timestamp into a locale date string
-function formatTimeLabel(ts: number): string {
-    const date = new Date(ts);
-    return date.toLocaleString();
-}
-
-// Maps status filter value to backend log type
-function mapStatusFilter(status: string): string | undefined {
-    switch (status) {
-        case "info":
-            return "INFO_LOG";
-        case "warn":
-            return "WARN_LOG";
-        case "error":
-            return "ERROR_LOG";
-        default:
-            return undefined;
-    }
-}
-
-// Fetches log events from the server based on table options, search, and filter
-async function getClientEvents(serverTablePaging: ServerTablePaging) {
-    const connectionId =
-        monitoringStore.selectedSingleConn?.cdat.id?.toString() || "";
-    if (!connectionId) {
-        return;
-    }
-
-    monitoringStore.currentPagingOptions = serverTablePaging;
-    isLoading.value = true;
-
-    const parameters: OptionalParGetMonitoringClientLogs =
-        tableUtils.assignClientLogDetailsPagingOptions(
-            serverTablePaging,
-            monitoringStore.logSearchField ?? undefined,
-            mapStatusFilter(statusFilter.value),
-        );
-
-    try {
-        monitoringStore.currentMonitoringDetailPagingOptions = {
-            ...serverTablePaging,
-        };
-        const response = await getSingleConnectionEvents(
-            connectionId,
-            parameters,
-        );
-        if (response) {
-            monitoringStore.clientLogEvents = response.content;
-            pageCount.value = response.number_of_pages;
-            serverTablePaging.page = response.page_number;
-        }
-    } finally {
-        isLoading.value = false;
-    }
+function handleUpdateOptions(newOptions: ServerTablePaging) {
+    options.value = newOptions;
 }
 
 // Handles search button click — applies search query and refreshes data
 function handleSearch() {
-    monitoringStore.logSearchField = searchQuery.value;
-    options.value.page = 1;
-    getClientEvents(options.value);
-    isLoading.value = false;
+    appliedSearch.value = searchInput.value;
+    options.value = { ...options.value, page: 1 };
 }
 
 // Handles clear button click — resets search, filters, and reloads data
 function handleClearSearch() {
-    monitoringStore.logSearchField = "";
-    searchQuery.value = "";
-    statusFilter.value = "all";
-    options.value.page = 1;
-    getClientEvents(options.value);
-    isLoading.value = false;
+    searchInput.value = "";
+    appliedSearch.value = "";
+    logType.value = "all";
+    options.value = { ...options.value, page: 1 };
 }
 </script>

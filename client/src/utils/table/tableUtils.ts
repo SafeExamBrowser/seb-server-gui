@@ -1,7 +1,6 @@
 import type { RouteLocationAsRelative } from "vue-router";
 
 import { OptionalParSearchSessions } from "@/models/screen-proctoring/optionalParamters";
-import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
 import { ServerTablePaging } from "@/models/types";
 import router from "@/router/router";
 import { BasicListParams, SortOrder } from "@/services/types";
@@ -75,36 +74,6 @@ export function assignPagingOptions(
     }
 
     return pagingParameters;
-}
-
-export function assignClientLogDetailsPagingOptions(
-    serverTablePaging: ServerTablePaging,
-    name: string | undefined,
-    type: string | undefined,
-): OptionalParGetMonitoringClientLogs {
-    const optionalParGetMonitoringClientLogs: OptionalParGetMonitoringClientLogs =
-        {};
-
-    optionalParGetMonitoringClientLogs.page_size =
-        serverTablePaging.itemsPerPage;
-    optionalParGetMonitoringClientLogs.page_number = serverTablePaging.page;
-
-    if (name != null && name !== "") {
-        optionalParGetMonitoringClientLogs.text = name;
-    }
-    if (type != null && type !== "all") {
-        optionalParGetMonitoringClientLogs.type = type;
-    }
-    if (serverTablePaging.sortBy.length !== 0) {
-        let sortString: string = serverTablePaging.sortBy[0].key;
-        if (serverTablePaging.sortBy[0].order === "desc") {
-            sortString = "-" + sortString;
-        }
-
-        optionalParGetMonitoringClientLogs.sort = sortString;
-    }
-
-    return optionalParGetMonitoringClientLogs;
 }
 
 const sortOrderToSortString = (sortOrder: SortOrder): string => {

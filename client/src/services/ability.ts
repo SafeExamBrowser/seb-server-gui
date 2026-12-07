@@ -2,10 +2,14 @@ import { computed } from "vue";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser";
 import { useGuiAbilitiesQuery } from "@/composables/useGuiAbilities";
-import type { Exam } from "@/models/exam.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import {
+    type Exam,
+    EXAM_STATUS,
+    EXAM_STATUS_VALUES,
+    type ExamStatus,
+} from "@/models/exam.ts";
 import { GUIAction, GUIComponent } from "@/models/guiAbilities";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum";
-import * as generalUtils from "@/utils/generalUtils";
 
 export { GUIAction, GUIComponent };
 
@@ -17,14 +21,14 @@ export type AbilityLike = {
     canDoExamAction: (action: GUIAction, exam: Exam | null) => boolean;
 };
 
-const examStatusActions = new Map<ExamStatusEnum, Set<GUIAction>>();
+const examStatusActions = new Map<ExamStatus, Set<GUIAction>>();
 
 // -----------------------------------------------------------------------
 // Exam Status ability mapping (SEBSERV-685)
 
-// ExamStatusEnum.UP_COMING
+// EXAM_STATUS.UP_COMING
 examStatusActions.set(
-    ExamStatusEnum.UP_COMING,
+    EXAM_STATUS.UP_COMING,
     new Set<GUIAction>([
         GUIAction.EDIT_BASIC_SETTINGS,
         GUIAction.DELETE_EXAM,
@@ -41,9 +45,9 @@ examStatusActions.set(
     ]),
 );
 
-// ExamStatusEnum.TEST_RUN
+// EXAM_STATUS.TEST_RUN
 examStatusActions.set(
-    ExamStatusEnum.TEST_RUN,
+    EXAM_STATUS.TEST_RUN,
     new Set<GUIAction>([
         GUIAction.EDIT_BASIC_SETTINGS,
         GUIAction.DELETE_EXAM,
@@ -60,9 +64,9 @@ examStatusActions.set(
     ]),
 );
 
-// ExamStatusEnum.RUNNING
+// EXAM_STATUS.RUNNING
 examStatusActions.set(
-    ExamStatusEnum.RUNNING,
+    EXAM_STATUS.RUNNING,
     new Set<GUIAction>([
         GUIAction.EDIT_BASIC_SETTINGS,
         GUIAction.DELETE_EXAM,
@@ -78,9 +82,9 @@ examStatusActions.set(
     ]),
 );
 
-// ExamStatusEnum.FINISHED
+// EXAM_STATUS.FINISHED
 examStatusActions.set(
-    ExamStatusEnum.FINISHED,
+    EXAM_STATUS.FINISHED,
     new Set<GUIAction>([
         GUIAction.EDIT_BASIC_SETTINGS,
         GUIAction.DELETE_EXAM,
@@ -91,9 +95,9 @@ examStatusActions.set(
     ]),
 );
 
-// ExamStatusEnum.ARCHIVED
+// EXAM_STATUS.ARCHIVED
 examStatusActions.set(
-    ExamStatusEnum.ARCHIVED,
+    EXAM_STATUS.ARCHIVED,
     new Set<GUIAction>([
         GUIAction.DELETE_EXAM,
         GUIAction.SHOW_FINISHED_EXAM_DATA,
@@ -144,15 +148,12 @@ export const useAbilities = () => {
             return false;
         }
 
-        const examStatus: ExamStatusEnum | null = generalUtils.findEnumValue(
-            ExamStatusEnum,
-            exam.status,
-        );
-        if (examStatus == null) {
+        // a status this GUI doesn't know allows no action
+        if (!isKnownEnumValue(EXAM_STATUS_VALUES, exam.status)) {
             return false;
         }
 
-        const statusSet = examStatusActions.get(examStatus);
+        const statusSet = examStatusActions.get(exam.status);
         if (statusSet) {
             return statusSet.has(action);
         }

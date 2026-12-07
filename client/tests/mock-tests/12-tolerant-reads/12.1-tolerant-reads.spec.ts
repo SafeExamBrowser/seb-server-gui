@@ -25,7 +25,10 @@ import {
     GUI_ABILITIES,
     UPCOMING_EXAM,
 } from "../mocks/mock-data";
-import { toCompactConnection } from "../mocks/monitoring-mock-backend.ts";
+import {
+    toCompactConnection,
+    toSingleConnection,
+} from "../mocks/monitoring-mock-backend.ts";
 import {
     CLIENT_STATUS,
     MONITORED_EXAM_ID,
@@ -54,6 +57,14 @@ const MONITORING_CLIENTS_REQUEST =
     /\/api\/admin-api\/v1\/monitoring\/connections\/\d+(?:$|\?)/;
 const FINISHED_EXAMS_REQUEST =
     /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/;
+const singleConnectionRequest = (connectionToken: string) =>
+    new RegExp(`/api/admin-api/v1/monitoring/\\d+/${connectionToken}(?:$|\\?)`);
+const pendingNotificationsRequest = (connectionToken: string) =>
+    new RegExp(
+        `/api/admin-api/v1/monitoring/\\d+/notification/${connectionToken}(?:$|\\?)`,
+    );
+const CLIENT_LOGS_REQUEST =
+    /\/api\/admin-api\/v1\/seb-client-event\/search(?:$|\?)/;
 
 const UNKNOWN_STATUS_EXAM_ID = 9902;
 const NEW_TYPE_TEMPLATE_ID = 9903;
@@ -602,6 +613,111 @@ test.describe("12 Tolerant reads", () => {
 
         await test.step("the client without an id is skipped, and the table says so", async () => {
             await expect(monitoringClients.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
+        });
+    });
+    test("M the client detail shows a state, notifications and logs it doesn't know, and offers no action for them", async ({
+        monitoringClient,
+    }) => {
+        const client = MONITORING_CONNECTIONS.find(
+            (c) => c.status === CLIENT_STATUS.ACTIVE && c.flags === 0,
+        );
+        if (!client) {
+            throw new Error(
+                "the mock data needs an active client without notifications",
+            );
+        }
+        const singleConnection = toSingleConnection(client);
+        await serve(
+            monitoringClient.page,
+            singleConnectionRequest(client.connectionToken),
+            {
+                ...singleConnection,
+                cdat: { ...singleConnection.cdat, status: "SUSPENDED" },
+            },
+        );
+        await serve(
+            monitoringClient.page,
+            pendingNotificationsRequest(client.connectionToken),
+            [
+                {
+                    id: 9001,
+                    clientConnectionId: client.id,
+                    type: "NOTIFICATION",
+                    notificationType: "VIBRATE",
+                    text: "e2e-tolerant-reads-vibrate",
+                },
+                // without a type
+                {
+                    id: 9002,
+                    clientConnectionId: client.id,
+                    type: "NOTIFICATION",
+                    text: "e2e-tolerant-reads-no-type",
+                },
+            ],
+        );
+        await serve(monitoringClient.page, CLIENT_LOGS_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 10,
+            content: [
+                {
+                    id: 9003,
+                    clientConnectionId: client.id,
+                    type: "TRACE_LOG",
+                    serverTime: Date.UTC(2026, 0, 12, 8),
+                    text: "e2e-tolerant-reads-trace",
+                },
+                // without an id
+                {
+                    clientConnectionId: client.id,
+                    type: "INFO_LOG",
+                    serverTime: Date.UTC(2026, 0, 12, 8),
+                    text: "e2e-tolerant-reads-no-id",
+                },
+            ],
+        });
+
+        await monitoringClient.gotoClient(
+            MONITORED_EXAM_ID,
+            client.connectionToken,
+        );
+
+        await test.step("a state this GUI doesn't know is shown as unknown, and allows no action", async () => {
+            await monitoringClient.expectStatus(unknownValue("SUSPENDED"));
+            for (const action of ["lock", "quit", "markCancelled"] as const) {
+                await monitoringClient.expectActionEnabled(action, false);
+            }
+        });
+
+        await test.step("a notification type this GUI doesn't know is shown as unknown, and can't be confirmed", async () => {
+            const card = monitoringClient.notificationCard(
+                "e2e-tolerant-reads-vibrate",
+            );
+            await expect(card).toContainText(unknownValue("VIBRATE"));
+            await expect(card.getByRole("button")).toHaveCount(0);
+        });
+
+        await test.step("the notification without a type is skipped, and the panel says so", async () => {
+            await expect(
+                monitoringClient.notificationsSkippedNotice,
+            ).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
+        });
+
+        await test.step("a log type this GUI doesn't know is shown as unknown", async () => {
+            await monitoringClient.expectLogRows(["e2e-tolerant-reads-trace"]);
+            await expect(
+                monitoringClient.logTable.cell(9003, "type"),
+            ).toHaveText(unknownValue("TRACE_LOG"));
+        });
+
+        await test.step("the log entry without an id is skipped, and the table says so", async () => {
+            await expect(
+                monitoringClient.logTable.skippedRowsNotice,
+            ).toContainText(
                 en.errors.backend.unreadable.skippedRows.split(" | ")[1],
             );
         });
