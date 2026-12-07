@@ -238,9 +238,13 @@ test.describe("07 Monitoring - Client detail", () => {
         monitoringClient,
     }) => {
         const page = monitoringClient.page;
+        const firstRequest = page.waitForRequest(isLogSearch);
         await monitoringClient.gotoClient(MONITORED_EXAM_ID, "token-1");
 
-        await test.step("the first page of logs is listed", async () => {
+        await test.step("the first page of logs is listed, newest first", async () => {
+            expect(
+                new URL((await firstRequest).url()).searchParams.get("sort"),
+            ).toBe("-serverTime");
             await monitoringClient.expectLogRows(logTexts().slice(0, 10));
         });
 
