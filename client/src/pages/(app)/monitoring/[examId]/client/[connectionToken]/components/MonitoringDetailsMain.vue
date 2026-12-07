@@ -47,22 +47,18 @@ import { computed, ref, watch } from "vue";
 import { VCard, VDivider, VTab, VTabs } from "vuetify/components";
 
 import ProctoringViewPage from "@/components/widgets/ProctoringViewPage.vue";
+import type { Exam } from "@/models/exam.ts";
 import MonitoringClientLogsContainer from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/components/MonitoringClientLogsContainer.vue";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 
 const props = defineProps<{
     connectionToken: string;
+    exam?: Exam;
 }>();
 
 const connectionToken = props.connectionToken;
 
-const monitoringStore = useMonitoringStore();
-
 const screenProctoringEnabled = computed(() => {
-    return (
-        monitoringStore.selectedExam?.additionalAttributes
-            ?.enableScreenProctoring === "true"
-    );
+    return props.exam?.additionalAttributes?.enableScreenProctoring === "true";
 });
 const currentView = ref<"proctoring" | "logs">(
     screenProctoringEnabled.value ? "proctoring" : "logs",

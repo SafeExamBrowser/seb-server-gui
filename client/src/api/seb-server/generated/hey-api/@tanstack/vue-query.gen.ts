@@ -477,7 +477,7 @@ export const deleteAllClientConnectionsMutation = (options?: Partial<Options<Del
     return mutationOptions;
 };
 
-export const getClientConnectionsQueryKey = (options?: Options<GetClientConnectionsData>) => createQueryKey('getClientConnections', options, false, ['client-connection-controller']);
+export const getClientConnectionsQueryKey = (options?: Options<GetClientConnectionsData>) => createQueryKey('getClientConnections', options, false, ['ClientConnection']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -1066,7 +1066,7 @@ export const deleteAllIndicatorsMutation = (options?: Partial<Options<DeleteAllI
     return mutationOptions;
 };
 
-export const getIndicatorsQueryKey = (options?: Options<GetIndicatorsData>) => createQueryKey('getIndicators', options, false, ['indicator-controller']);
+export const getIndicatorsQueryKey = (options?: Options<GetIndicatorsData>) => createQueryKey('getIndicators', options, false, ['Indicator']);
 
 /**
  * Get a page of the specific domain entity. Sorting and filtering is applied before paging
@@ -4364,7 +4364,7 @@ export const deleteClientConnectionMutation = (options?: Partial<Options<DeleteC
     return mutationOptions;
 };
 
-export const getClientConnectionByIdQueryKey = (options: Options<GetClientConnectionByIdData>) => createQueryKey('getClientConnectionById', options, false, ['client-connection-controller']);
+export const getClientConnectionByIdQueryKey = (options: Options<GetClientConnectionByIdData>) => createQueryKey('getClientConnectionById', options, false, ['ClientConnection']);
 
 /**
  * Get a single entity by its modelId.
@@ -4392,7 +4392,7 @@ export const getClientConnectionByIdGetQueryData = (queryClient: QueryClient, op
  */
 export const getClientConnectionByIdSetQueryData = (queryClient: QueryClient, options: Options<GetClientConnectionByIdData>, updater: GetClientConnectionByIdResponse | undefined | ((old: GetClientConnectionByIdResponse | undefined) => GetClientConnectionByIdResponse | undefined)) => queryClient.setQueryData(getClientConnectionByIdOptions(options).queryKey, updater);
 
-export const getClientConnectionDependenciesQueryKey = (options: Options<GetClientConnectionDependenciesData>) => createQueryKey('getClientConnectionDependencies', options, false, ['client-connection-controller']);
+export const getClientConnectionDependenciesQueryKey = (options: Options<GetClientConnectionDependenciesData>) => createQueryKey('getClientConnectionDependencies', options, false, ['ClientConnection']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -4432,7 +4432,7 @@ export const getClientConnectionDependenciesGetQueryData = (queryClient: QueryCl
  */
 export const getClientConnectionDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetClientConnectionDependenciesData>, updater: GetClientConnectionDependenciesResponse | undefined | ((old: GetClientConnectionDependenciesResponse | undefined) => GetClientConnectionDependenciesResponse | undefined)) => queryClient.setQueryData(getClientConnectionDependenciesOptions(options).queryKey, updater);
 
-export const getClientConnectionNamesQueryKey = (options?: Options<GetClientConnectionNamesData>) => createQueryKey('getClientConnectionNames', options, false, ['client-connection-controller']);
+export const getClientConnectionNamesQueryKey = (options?: Options<GetClientConnectionNamesData>) => createQueryKey('getClientConnectionNames', options, false, ['ClientConnection']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -4478,7 +4478,7 @@ export const getClientConnectionNamesGetQueryData = (queryClient: QueryClient, o
  */
 export const getClientConnectionNamesSetQueryData = (queryClient: QueryClient, options: Options<GetClientConnectionNamesData> | undefined, updater: GetClientConnectionNamesResponse | undefined | ((old: GetClientConnectionNamesResponse | undefined) => GetClientConnectionNamesResponse | undefined)) => queryClient.setQueryData(getClientConnectionNamesOptions(options).queryKey, updater);
 
-export const getClientConnectionsByIdsQueryKey = (options: Options<GetClientConnectionsByIdsData>) => createQueryKey('getClientConnectionsByIds', options, false, ['client-connection-controller']);
+export const getClientConnectionsByIdsQueryKey = (options: Options<GetClientConnectionsByIdsData>) => createQueryKey('getClientConnectionsByIds', options, false, ['ClientConnection']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.
@@ -4506,7 +4506,7 @@ export const getClientConnectionsByIdsGetQueryData = (queryClient: QueryClient, 
  */
 export const getClientConnectionsByIdsSetQueryData = (queryClient: QueryClient, options: Options<GetClientConnectionsByIdsData>, updater: GetClientConnectionsByIdsResponse | undefined | ((old: GetClientConnectionsByIdsResponse | undefined) => GetClientConnectionsByIdsResponse | undefined)) => queryClient.setQueryData(getClientConnectionsByIdsOptions(options).queryKey, updater);
 
-export const getClientConnectionDataPageQueryKey = (options: Options<GetClientConnectionDataPageData>) => createQueryKey('getClientConnectionDataPage', options, false, ['client-connection-controller']);
+export const getClientConnectionDataPageQueryKey = (options: Options<GetClientConnectionDataPageData>) => createQueryKey('getClientConnectionDataPage', options, false, ['ClientConnection']);
 
 /**
  * Get a page of ClientConnectionData domain entity. Sorting and filtering is applied before paging
@@ -4564,7 +4564,7 @@ export const getClientConnectionDataPageGetQueryData = (queryClient: QueryClient
  */
 export const getClientConnectionDataPageSetQueryData = (queryClient: QueryClient, options: Options<GetClientConnectionDataPageData>, updater: GetClientConnectionDataPageResponse | undefined | ((old: GetClientConnectionDataPageResponse | undefined) => GetClientConnectionDataPageResponse | undefined)) => queryClient.setQueryData(getClientConnectionDataPageOptions(options).queryKey, updater);
 
-export const getClientConnectionDataByQueryKey = (options: Options<GetClientConnectionDataByData>) => createQueryKey('getClientConnectionDataBy', options, false, ['client-connection-controller']);
+export const getClientConnectionDataByQueryKey = (options: Options<GetClientConnectionDataByData>) => createQueryKey('getClientConnectionDataBy', options, false, ['ClientConnection']);
 
 export const getClientConnectionDataByOptions = (options: Options<GetClientConnectionDataByData>) => queryOptions<GetClientConnectionDataByResponse, AxiosError<GetClientConnectionDataByError>, GetClientConnectionDataByResponse, ReturnType<typeof getClientConnectionDataByQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -5786,7 +5786,7 @@ export const deleteIndicatorMutation = (options?: Partial<Options<DeleteIndicato
     return mutationOptions;
 };
 
-export const getIndicatorByIdQueryKey = (options: Options<GetIndicatorByIdData>) => createQueryKey('getIndicatorById', options, false, ['indicator-controller']);
+export const getIndicatorByIdQueryKey = (options: Options<GetIndicatorByIdData>) => createQueryKey('getIndicatorById', options, false, ['Indicator']);
 
 /**
  * Get a single entity by its modelId.
@@ -5814,7 +5814,7 @@ export const getIndicatorByIdGetQueryData = (queryClient: QueryClient, options: 
  */
 export const getIndicatorByIdSetQueryData = (queryClient: QueryClient, options: Options<GetIndicatorByIdData>, updater: GetIndicatorByIdResponse | undefined | ((old: GetIndicatorByIdResponse | undefined) => GetIndicatorByIdResponse | undefined)) => queryClient.setQueryData(getIndicatorByIdOptions(options).queryKey, updater);
 
-export const getIndicatorDependenciesQueryKey = (options: Options<GetIndicatorDependenciesData>) => createQueryKey('getIndicatorDependencies', options, false, ['indicator-controller']);
+export const getIndicatorDependenciesQueryKey = (options: Options<GetIndicatorDependenciesData>) => createQueryKey('getIndicatorDependencies', options, false, ['Indicator']);
 
 /**
  * Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.
@@ -5854,7 +5854,7 @@ export const getIndicatorDependenciesGetQueryData = (queryClient: QueryClient, o
  */
 export const getIndicatorDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetIndicatorDependenciesData>, updater: GetIndicatorDependenciesResponse | undefined | ((old: GetIndicatorDependenciesResponse | undefined) => GetIndicatorDependenciesResponse | undefined)) => queryClient.setQueryData(getIndicatorDependenciesOptions(options).queryKey, updater);
 
-export const getIndicatorNamesQueryKey = (options?: Options<GetIndicatorNamesData>) => createQueryKey('getIndicatorNames', options, false, ['indicator-controller']);
+export const getIndicatorNamesQueryKey = (options?: Options<GetIndicatorNamesData>) => createQueryKey('getIndicatorNames', options, false, ['Indicator']);
 
 /**
  * Get a filtered list of specific entity name keys.
@@ -5900,7 +5900,7 @@ export const getIndicatorNamesGetQueryData = (queryClient: QueryClient, options:
  */
 export const getIndicatorNamesSetQueryData = (queryClient: QueryClient, options: Options<GetIndicatorNamesData> | undefined, updater: GetIndicatorNamesResponse | undefined | ((old: GetIndicatorNamesResponse | undefined) => GetIndicatorNamesResponse | undefined)) => queryClient.setQueryData(getIndicatorNamesOptions(options).queryKey, updater);
 
-export const getIndicatorsByIdsQueryKey = (options: Options<GetIndicatorsByIdsData>) => createQueryKey('getIndicatorsByIds', options, false, ['indicator-controller']);
+export const getIndicatorsByIdsQueryKey = (options: Options<GetIndicatorsByIdsData>) => createQueryKey('getIndicatorsByIds', options, false, ['Indicator']);
 
 /**
  * Get a list of entity objects by a given list of model identifiers of entities.

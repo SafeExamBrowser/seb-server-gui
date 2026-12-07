@@ -32,6 +32,10 @@
                         :some-selected="someEligibleSelected"
                         table-key="monitoringClients"
                         :toggle-sort="toggleSort"
+                        :has-indicators="
+                            batteryIndicatorId !== undefined ||
+                            wlanIndicatorId !== undefined
+                        "
                         @add-indicator-headers="handleAddIndicatorHeaders"
                         @remove-indicator-headers="handleRemoveIndicatorHeaders"
                     >
@@ -212,8 +216,8 @@ import {
 
 import EnumChip from "@/components/widgets/EnumChip.vue";
 import type { ClientGroupExisting } from "@/models/clientGroup.ts";
+import { type ExamIndicator, INDICATOR_TYPE } from "@/models/indicator.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { Indicator } from "@/models/seb-server/indicators.ts";
 import {
     MonitoringClientConnection,
     MonitoringConnections,
@@ -223,7 +227,7 @@ import {
 import { MonitoringRow } from "@/models/seb-server/monitoringClients.ts";
 import {
     IndicatorEnum,
-    IndicatorObject,
+    type IndicatorObject,
     MonitoringHeaderEnum,
 } from "@/models/seb-server/monitoringEnums.ts";
 import {
@@ -250,6 +254,7 @@ import ClientGroupInfoDialog from "./ClientGroupInfoDialog.vue";
 
 const props = defineProps<{
     examId: string;
+    indicators: ExamIndicator[];
 }>();
 
 const loading = ref<boolean>(false);
@@ -275,6 +280,15 @@ const monitoringDataTable = ref<MonitoringRow[]>([]);
 const isBatteryIndicator = ref<boolean>(false);
 const isWlanIndicator = ref<boolean>(false);
 
+const indicatorIdOfType = (type: ExamIndicator["type"]) =>
+    props.indicators.find((indicator) => indicator.type === type)?.id;
+const batteryIndicatorId = computed(() =>
+    indicatorIdOfType(INDICATOR_TYPE.BATTERY_STATUS),
+);
+const wlanIndicatorId = computed(() =>
+    indicatorIdOfType(INDICATOR_TYPE.WLAN_STATUS),
+);
+
 // interval
 let intervalRefresh: ReturnType<typeof setTimeout> | null = null;
 const REFRESH_INTERVAL: number = 2000;
@@ -290,13 +304,13 @@ const clientsTableHeadersRef = ref<(HTMLElement | null)[] | null>(null);
 const showBatteryColumn = computed(
     () =>
         (tableStore.isIndicatorsExpanded || isBatteryIndicator.value) &&
-        monitoringStore.batteryIndicatorId != null,
+        batteryIndicatorId.value !== undefined,
 );
 
 const showWlanColumn = computed(
     () =>
         (tableStore.isIndicatorsExpanded || isWlanIndicator.value) &&
-        monitoringStore.wlanIndicatorId != null,
+        wlanIndicatorId.value !== undefined,
 );
 
 // The headers are derived from the same conditions as the body cells, so the
@@ -708,35 +722,15 @@ function extractIndicators(
     const indicatorsMap: Map<number, IndicatorObject> = new Map();
 
     for (const [key, value] of Object.entries(indicatorValues)) {
-        const indicator: Indicator | undefined =
-            monitoringStore.indicators?.content.find(
-                (indicator) => indicator.id === parseInt(key),
-            );
+        const indicator = props.indicators.find(
+            (indicator) => indicator.id === parseInt(key),
+        );
 
         if (indicator != null) {
-            const indicatorFullObject: IndicatorObject = {
-                indicatorType: generalUtils.findEnumValue(
-                    IndicatorEnum,
-                    indicator.type,
-                ),
+            indicatorsMap.set(indicator.id, {
                 indicatorValue: generalUtils.parseIfNumber(value),
                 indicatorObject: indicator,
-            };
-
-            if (
-                indicatorFullObject.indicatorType ===
-                IndicatorEnum.BATTERY_STATUS
-            ) {
-                monitoringStore.batteryIndicatorId = indicator.id;
-            }
-
-            if (
-                indicatorFullObject.indicatorType === IndicatorEnum.WLAN_STATUS
-            ) {
-                monitoringStore.wlanIndicatorId = indicator.id;
-            }
-
-            indicatorsMap.set(indicator.id, indicatorFullObject);
+            });
         }
     }
 
@@ -801,16 +795,16 @@ function updateIndicator(
 }
 
 function getBatteryIndicator(row: MonitoringRow): IndicatorObject | undefined {
-    const indicatorId = monitoringStore.batteryIndicatorId;
-    if (indicatorId == null) {
+    const indicatorId = batteryIndicatorId.value;
+    if (indicatorId === undefined) {
         return undefined;
     }
     return row.indicators?.get(indicatorId);
 }
 
 function getWlanIndicator(row: MonitoringRow): IndicatorObject | undefined {
-    const indicatorId = monitoringStore.wlanIndicatorId;
-    if (indicatorId == null) {
+    const indicatorId = wlanIndicatorId.value;
+    if (indicatorId === undefined) {
         return undefined;
     }
     return row.indicators?.get(indicatorId);
@@ -824,7 +818,7 @@ function getIndicatorColor(indicatorObj: IndicatorObject | undefined): string {
         return "";
     }
 
-    let color: string = "";
+    let color: string | undefined;
     for (let i = 0; i < indicatorObj.indicatorObject.thresholds.length; i++) {
         if (
             typeof indicatorObj.indicatorValue === "number" &&
@@ -835,7 +829,7 @@ function getIndicatorColor(indicatorObj: IndicatorObject | undefined): string {
         }
     }
 
-    return "#" + color;
+    return color ?? "";
 }
 
 //= ================interval===================

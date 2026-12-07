@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 import {
     VBtn,
     VExpandTransition,
@@ -89,6 +89,7 @@ import {
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
 import SearchBar from "@/components/widgets/searches/SearchBar.vue";
 import type { SearchBarAction } from "@/components/widgets/searches/types.ts";
+import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
 import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useMonitoringClientsActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
 import { useMonitoringClientsFilters } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsFilters.ts";
@@ -124,6 +125,7 @@ const BULK_ACTION_ICONS: Record<MonitoringBulkActionEnum, string> = {
 
 const props = defineProps<{
     examId: string;
+    overview?: MonitoringOverview;
 }>();
 
 const emit = defineEmits<{
@@ -138,7 +140,7 @@ const examId = props.examId;
 
 // filters
 const { filterValues, filterSections, applyFilterValues, clearAllFilters } =
-    useMonitoringClientsFilters();
+    useMonitoringClientsFilters(toRef(props, "overview"));
 
 const searchInput = ref(monitoringStore.searchName ?? undefined);
 

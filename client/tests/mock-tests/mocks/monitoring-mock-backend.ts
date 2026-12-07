@@ -77,14 +77,14 @@ export type MonitoringFilterHeaders = {
 };
 
 // Routes (registered after the generic ones in mock-backend.ts, so they win):
-// GET  /exam/:examId/sebkeyinfo                      ASK_KEYS with their connections
-// GET  /exam/:examId/grant                           the key grants, ASK_GRANTS at first
-// POST /exam/:examId/grant/:connectionId             grants the key the connection sent
-// DEL  /exam/:examId/grant/:grantId                  removes the grant
-// GET  /seb-client-connection/list?modelIds          the connections of the ids
-// GET  /indicator?examId                             MONITORING_INDICATORS
+// GET  /admin-api/v1/exam/:examId/sebkeyinfo         ASK_KEYS with their connections
+// GET  /admin-api/v1/exam/:examId/grant              the key grants, ASK_GRANTS at first
+// POST /admin-api/v1/exam/:examId/grant/:connectionId grants the key the connection sent
+// DEL  /admin-api/v1/exam/:examId/grant/:grantId     removes the grant
+// GET  /admin-api/v1/seb-client-connection/list?modelIds the connections of the ids
+// GET  /admin-api/v1/indicator?examId                MONITORING_INDICATORS
 // GET  /admin-api/v1/client-group?examId             MONITORING_CLIENT_GROUPS
-// GET  /monitoring/overview/:examId                  buildMonitoringOverview(state)
+// GET  /admin-api/v1/monitoring/overview/:examId     buildMonitoringOverview(state)
 // GET  /monitoring/connections/:examId               compact rows, filtered by the show-* headers
 // POST /monitoring/:examId/static-client-data        static rows of the posted modelIds
 // GET  /monitoring/:examId/:token                    single connection
@@ -93,7 +93,7 @@ export type MonitoringFilterHeaders = {
 // POST /monitoring/:examId/notification/unlock-screens
 // POST /monitoring/:examId/instruction               SEB_QUIT / SEB_FORCE_LOCK_SCREEN
 // POST /monitoring/:examId/disable-connection
-// POST /monitoring/:examId/quitAll
+// POST /admin-api/v1/monitoring/:examId/quitAll
 // GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
 export async function installMonitoringMocks(page: Page): Promise<void> {
@@ -124,9 +124,9 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
         ),
     );
 
-    // the catch-all's {} would crash getAskAndStore, which maps over both lists
+    // the catch-all's {} isn't a list, which both reads expect
     await page.route(
-        /\/api\/exam\/(\d+)\/sebkeyinfo(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/sebkeyinfo(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.pathname.split("/").at(-2));
             return json(
@@ -139,7 +139,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/exam\/(\d+)\/grant(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/grant(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.pathname.split("/").at(-2));
             return json(
@@ -151,37 +151,40 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
         }),
     );
 
-    await page.route(/\/api\/exam\/(\d+)\/grant\/(\d+)(?:$|\?)/, (route) => {
-        const request = route.request();
-        const [id, , examId] = new URL(request.url()).pathname
-            .split("/")
-            .reverse()
-            .map(Number);
-        if (request.method() === "POST") {
-            const grant = grantAppSignatureKey(
-                state,
-                id,
-                requestParam(request, "tag") ?? "",
-            );
-            return json(
-                route,
-                toSecurityKeys(state, examId).find(
-                    (key) => key.id === grant.id,
-                ),
-            );
-        }
-        if (request.method() === "DELETE") {
-            state.askGrants = state.askGrants.filter((g) => g.id !== id);
-            return json(route, {
-                modelId: String(id),
-                entityType: "SEB_SECURITY_KEY_REGISTRY",
-            });
-        }
-        return route.fallback();
-    });
+    await page.route(
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/grant\/(\d+)(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            const [id, , examId] = new URL(request.url()).pathname
+                .split("/")
+                .reverse()
+                .map(Number);
+            if (request.method() === "POST") {
+                const grant = grantAppSignatureKey(
+                    state,
+                    id,
+                    requestParam(request, "tag") ?? "",
+                );
+                return json(
+                    route,
+                    toSecurityKeys(state, examId).find(
+                        (key) => key.id === grant.id,
+                    ),
+                );
+            }
+            if (request.method() === "DELETE") {
+                state.askGrants = state.askGrants.filter((g) => g.id !== id);
+                return json(route, {
+                    modelId: String(id),
+                    entityType: "SEB_SECURITY_KEY_REGISTRY",
+                });
+            }
+            return route.fallback();
+        },
+    );
 
     await page.route(
-        /\/api\/seb-client-connection\/list(?:$|\?)/,
+        /\/api\/admin-api\/v1\/seb-client-connection\/list(?:$|\?)/,
         getOnly((route, url) => {
             const modelIds = (url.searchParams.get("modelIds") ?? "")
                 .split(",")
@@ -196,7 +199,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/overview\/\d+(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/overview\/\d+(?:$|\?)/,
         getOnly((route) =>
             json(
                 route,
@@ -206,7 +209,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/indicator(?:$|\?)/,
+        /\/api\/admin-api\/v1\/indicator(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.searchParams.get("examId"));
             if (
@@ -300,7 +303,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/quitAll(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/quitAll(?:$|\?)/,
         postOnly((route) => {
             quitAll(state);
             return json(route, {});

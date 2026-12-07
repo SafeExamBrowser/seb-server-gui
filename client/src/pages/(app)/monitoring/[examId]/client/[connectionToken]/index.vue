@@ -10,6 +10,7 @@
             <MonitoringDetailsContextPanel
                 :exam-id="examId"
                 :connection-token="connectionToken"
+                :indicators="indicators"
                 @update-page-info="handleUpdatePage"
             />
         </template>
@@ -26,7 +27,10 @@
         </template>
 
         <template #PanelMain>
-            <MonitoringDetailsMain :connection-token="connectionToken" />
+            <MonitoringDetailsMain
+                :connection-token="connectionToken"
+                :exam="exam"
+            />
         </template>
     </BasicPage>
 </template>
@@ -38,14 +42,14 @@ import { VBtn } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
-import { Indicators } from "@/models/seb-server/indicators.ts";
+import { useExamQuery } from "@/composables/useExamQuery.ts";
 import {
     ClientNotification,
     SingleConnection,
 } from "@/models/seb-server/monitoring.ts";
+import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
 import * as useMonitoringData from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringData.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import * as indicatorService from "@/services/seb-server/indicatorService.ts";
 import * as monitoringService from "@/services/seb-server/monitoringService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
@@ -76,10 +80,11 @@ let intervalRefresh: ReturnType<typeof setInterval> | null = null;
 let dataFetching = false;
 const REFRESH_INTERVAL: number = 5000;
 
+const { data: exam } = useExamQuery(computed(() => Number(examId)));
+const { data: indicators } = useExamIndicatorsQuery(Number(examId));
+
 onBeforeMount(async () => {
     await getSingleConnection();
-    await getIndicators();
-    await useMonitoringData.getExamAndStore(examId);
     await useMonitoringData.getClientGroups(examId);
     await getPendingNotifications();
     storeClientGroups();
@@ -110,13 +115,12 @@ const breadCrumb = computed<BreadCrumbItem[]>(() => {
         },
     ];
 
-    const selectedExam = monitoringStore.selectedExam;
-    if (selectedExam !== null) {
+    if (exam.value !== undefined) {
         items.push({
-            label: selectedExam.quizName ?? "",
+            label: exam.value.quizName ?? "",
             link: typedTo({
                 name: "/(app)/monitoring/[examId]/",
-                params: { examId: selectedExam.id.toString() },
+                params: { examId: exam.value.id.toString() },
             }),
         });
     }
@@ -166,17 +170,6 @@ async function getSingleConnection() {
     }
 
     monitoringStore.selectedSingleConn = singleConnectionResponse;
-}
-
-async function getIndicators() {
-    const indicatorsResponse: Indicators | null =
-        await indicatorService.getIndicators(examId);
-
-    if (indicatorsResponse == null) {
-        return;
-    }
-
-    monitoringStore.indicators = indicatorsResponse;
 }
 
 async function getPendingNotifications() {

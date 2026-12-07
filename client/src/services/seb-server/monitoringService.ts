@@ -2,6 +2,8 @@ import {
     exportEvents as exportEventsSdk,
     getExamMonitorings as getExamMonitoringsSdk,
     getFinishedExamsPage as getFinishedExamsPageSdk,
+    getOverviewData as getOverviewDataSdk,
+    quitAllActiveSebClients as quitAllActiveSebClientsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
     GetExamMonitoringsData,
@@ -14,12 +16,15 @@ import {
     type FinishedExamPage,
     finishedExamPageSchema,
 } from "@/models/exam.ts";
+import {
+    type MonitoringOverview,
+    monitoringOverviewSchema,
+} from "@/models/monitoringOverview.ts";
 import { ClientInstruction } from "@/models/seb-server/clientInstruction";
 import {
     ClientEventResponse,
     ClientNotification,
     MonitoringConnections,
-    MonitoringOverview,
     MonitoringStaticClientData,
     SingleConnection,
 } from "@/models/seb-server/monitoring";
@@ -27,7 +32,7 @@ import { MonitoringConnectionHeaders } from "@/models/seb-server/monitoring";
 import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums";
 import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
 import * as apiService from "@/services/apiService";
-import { decodePage } from "@/services/errors/wireCodec.ts";
+import { decodePage, decodeWire } from "@/services/errors/wireCodec.ts";
 
 const baseUrl: string = "/monitoring";
 const clientEventUrl: string = "/seb-client-event";
@@ -46,15 +51,13 @@ export const getFinishedExams = (
         decodePage(finishedExamPageSchema, data, config),
     );
 
-export const getOverview = async (
-    examId: string,
+export const getMonitoringOverview = (
+    examId: number,
 ): Promise<MonitoringOverview> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/overview/${examId}`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+    getOverviewDataSdk({ client, path: { modelId: examId } }).then(
+        ({ data, config }) =>
+            decodeWire(monitoringOverviewSchema, data, config),
+    );
 
 export const getConnections = async (
     examId: string,
@@ -158,16 +161,11 @@ export const registerInstruction = async (
         })
     ).status;
 
-export const quitAll = async (examId: string): Promise<number> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/quitAll`,
-            data: {},
-            options: {
-                _authType: "seb",
-            },
-        })
-    ).status;
+export const quitAllSebClients = (examId: number): Promise<void> =>
+    quitAllActiveSebClientsSdk({
+        client,
+        path: { parentModelId: examId },
+    }).then(() => undefined);
 
 export const getPendingNotifications = async (
     examId: string,

@@ -1,7 +1,6 @@
 import type { ClientGroupExisting } from "@/models/clientGroup.ts";
-import type { Exam } from "@/models/exam.ts";
+import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { NotificationEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
@@ -75,34 +74,19 @@ export function getConnectionStatusColor(status: string): string {
     return connectionStatusColors[connectionStatus];
 }
 
-export function isMonitoringDisabled(): boolean {
-    const selectedExam: Exam | null = useMonitoringStore().selectedExam;
-
-    if (selectedExam == null) return true;
-
-    const examStatus: ExamStatusEnum | null = generalUtils.findEnumValue(
-        ExamStatusEnum,
-        selectedExam.status,
+export function isMonitoringDisabled(exam?: Exam): boolean {
+    return (
+        exam?.status !== EXAM_STATUS.RUNNING &&
+        exam?.status !== EXAM_STATUS.TEST_RUN
     );
-    const allowedExamStatuses: (ExamStatusEnum | null)[] = [
-        ExamStatusEnum.RUNNING,
-        ExamStatusEnum.TEST_RUN,
-    ];
-
-    return !allowedExamStatuses.includes(examStatus);
 }
 
-export function getMonitoringDisabledWarningText(): string {
-    if (useMonitoringStore().selectedExam == null) {
+export function getMonitoringDisabledWarningText(exam?: Exam): string {
+    if (exam === undefined) {
         return generalUtils.translate("monitoringOverview.warning.notExist");
     }
 
-    if (
-        generalUtils.findEnumValue(
-            ExamStatusEnum,
-            useMonitoringStore().selectedExam?.status,
-        ) !== ExamStatusEnum.RUNNING
-    ) {
+    if (exam.status !== EXAM_STATUS.RUNNING) {
         return generalUtils.translate("monitoringOverview.warning.notRunning");
     }
 

@@ -877,9 +877,7 @@ export const zSecurityKey = z.object({
         'BROWSER_EXAM_KEY',
         'APP_SIGNATURE_KEY'
     ]),
-    keyValue: z.object({
-        empty: z.boolean().optional()
-    }),
+    keyValue: z.string(),
     tag: z.string().optional(),
     examId: z.int().optional(),
     examTemplateId: z.int().optional()
@@ -1302,10 +1300,11 @@ export const zClientNotification = z.object({
 });
 
 export const zClientMonitoringDataView = z.object({
-    missingPing: z.boolean().optional(),
-    grantChecked: z.boolean().optional(),
     grantDenied: z.boolean().optional(),
+    grantChecked: z.boolean().optional(),
     sebversionDenied: z.boolean().optional(),
+    missingPing: z.boolean().optional(),
+    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     st: z.enum([
         'UNDEFINED',
         'CONNECTION_REQUESTED',
@@ -1316,7 +1315,6 @@ export const zClientMonitoringDataView = z.object({
     ]).optional(),
     lat: z.int().optional(),
     iv: z.record(z.string(), z.string()).optional(),
-    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     id: z.int().optional()
 });
 
@@ -1372,6 +1370,22 @@ export const zIndicators = z.object({
     BATTERY_STATUS: zIndicatorData.optional()
 });
 
+export const zMonitoringOverviewClientGroup = z.object({
+    id: z.int().optional(),
+    name: z.string().optional(),
+    spsGroupUUID: z.string().optional(),
+    type: z.enum([
+        'NONE',
+        'IP_V4_RANGE',
+        'CLIENT_OS',
+        'NAME_ALPHABETICAL_RANGE',
+        'SP_FALLBACK_GROUP'
+    ]).optional(),
+    typeValue: z.string().optional(),
+    clientAmount: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
+    activeClients: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional()
+});
+
 export const zNotificationData = z.object({
     total: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     LOCK_SCREEN: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
@@ -1380,7 +1394,7 @@ export const zNotificationData = z.object({
 
 export const zExamMonitoringOverviewData = z.object({
     clientStates: zClientStatesData.optional(),
-    clientGroups: z.array(zClientGroup).optional(),
+    clientGroups: z.array(zMonitoringOverviewClientGroup).optional(),
     indicators: zIndicators.optional(),
     notifications: zNotificationData.optional()
 });
@@ -2177,7 +2191,8 @@ export const zGetIndicatorsQuery = z.object({
     page_number: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     sort: z.string().optional(),
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    examId: z.int().optional()
 });
 
 /**
@@ -4529,7 +4544,8 @@ export const zGetIndicatorDependenciesQuery = z.object({
 export const zGetIndicatorDependenciesResponse = z.array(zEntityDependency);
 
 export const zGetIndicatorNamesQuery = z.object({
-    institutionId: z.int().optional()
+    institutionId: z.int().optional(),
+    examId: z.int().optional()
 });
 
 /**

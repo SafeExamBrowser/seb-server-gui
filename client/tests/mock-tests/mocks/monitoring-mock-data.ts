@@ -1,9 +1,13 @@
+import type {
+    ClientStatesData,
+    ExamMonitoringOverviewData,
+    MonitoringOverviewClientGroup,
+    NotificationData,
+} from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import type {
     ClientEvent,
     ClientNotification,
-    MonitoringOverview,
-    OverviewClientGroup,
 } from "@/models/seb-server/monitoring.ts";
 
 import { notImplemented } from "../../utils/helpers.ts";
@@ -90,9 +94,21 @@ export const MONITORING_INDICATORS: MockIndicator[] = [
 
 export const ROOM_A_GROUP_ID = 9701;
 
+// the overview the mock answers, with every field set the specs read
+type MockOverviewClientGroup = Required<
+    Omit<MonitoringOverviewClientGroup, "spsGroupUUID">
+> &
+    Pick<MonitoringOverviewClientGroup, "spsGroupUUID">;
+
+type MockMonitoringOverview = ExamMonitoringOverviewData & {
+    clientStates: Required<ClientStatesData>;
+    clientGroups: MockOverviewClientGroup[];
+    notifications: Required<NotificationData>;
+};
+
 // clientAmount and activeClients are counted from the connections in buildMonitoringOverview
 export const MONITORING_CLIENT_GROUPS: Omit<
-    OverviewClientGroup,
+    MockOverviewClientGroup,
     "clientAmount" | "activeClients"
 >[] = [
     {
@@ -232,7 +248,7 @@ export function connectionsInState(
 
 export function buildMonitoringOverview(
     connections: MockMonitoringConnection[],
-): MonitoringOverview {
+): MockMonitoringOverview {
     const count = (status: ConnectionStatusEnum) =>
         connectionsInState(connections, status).length;
     const flagged = (flag: number) =>

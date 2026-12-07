@@ -1,7 +1,7 @@
 <template>
     <BasicPage
-        v-if="isDataLoaded"
-        :title="monitoringStore.selectedExam?.quizName ?? ''"
+        v-if="isDataLoaded && indicators"
+        :title="exam?.quizName ?? ''"
         :bread-crumb="breadCrumb"
         :panel-left-collapsed="!filtersOpen"
         :data-test-id="dataTestId"
@@ -9,6 +9,7 @@
         <template #PanelLeft>
             <MonitoringClientsFilterPanel
                 :exam-id="examId"
+                :overview="overview"
                 @update-page-info="updateAll"
             />
         </template>
@@ -50,7 +51,11 @@
                 @remove="onRemovePill"
                 @clear-all="handleClearAll"
             />
-            <MonitoringClientsTable ref="tableRef" :exam-id="examId" />
+            <MonitoringClientsTable
+                ref="tableRef"
+                :exam-id="examId"
+                :indicators="indicators"
+            />
         </template>
     </BasicPage>
 </template>
@@ -65,11 +70,13 @@ import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
 import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vue";
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";
-import { Indicators } from "@/models/seb-server/indicators.ts";
-import { MonitoringOverview } from "@/models/seb-server/monitoring.ts";
+import { useExamQuery } from "@/composables/useExamQuery.ts";
+import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
+import {
+    CLIENTS_PAGE_OVERVIEW_REFRESH_INTERVAL,
+    useMonitoringOverviewQuery,
+} from "@/pages/(app)/monitoring/[examId]/api/useMonitoringOverviewQuery.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import * as indicatorService from "@/services/seb-server/indicatorService.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
@@ -97,29 +104,24 @@ const monitoringStore = useMonitoringStore();
 // data load
 const isDataLoaded = ref<boolean>(false);
 
-// interval
-let intervalRefresh: ReturnType<typeof setInterval> | null = null;
-let dataFetching = false;
-const REFRESH_INTERVAL: number = 10000;
-
 const tableRef = ref<InstanceType<typeof MonitoringClientsTable>>();
 
+const { data: exam } = useExamQuery(computed(() => Number(examId)));
+const { data: indicators } = useExamIndicatorsQuery(Number(examId));
+const { data: overview, refetch: refetchOverview } = useMonitoringOverviewQuery(
+    Number(examId),
+    {
+        refetchInterval: CLIENTS_PAGE_OVERVIEW_REFRESH_INTERVAL,
+    },
+);
+
 onBeforeMount(async () => {
-    if (monitoringStore.selectedExam == null) {
-        await useMonitoringData.getExamAndStore(examId);
-    }
-
-    await getIndicators();
     await useMonitoringData.getClientGroups(examId);
-    await getOverviewData();
-
-    startIntervalRefresh();
 
     isDataLoaded.value = true;
 });
 
 onBeforeUnmount(() => {
-    stopIntervalRefresh();
     monitoringStore.clearClientValues();
 });
 
@@ -131,14 +133,13 @@ const breadCrumb = computed<BreadCrumbItem[]>(() => {
         },
     ];
 
-    const selectedExam = monitoringStore.selectedExam;
-    if (selectedExam !== null) {
+    if (exam.value !== undefined) {
         items.push({
-            label: selectedExam.quizName ?? "",
+            label: exam.value.quizName ?? "",
             link: typedTo({
                 name: "/(app)/monitoring/[examId]/",
                 params: {
-                    examId: selectedExam.id.toString(),
+                    examId: exam.value.id.toString(),
                 },
             }),
         });
@@ -154,7 +155,7 @@ const selectedCount = computed(
 
 // filters
 const { filterSections, filterValues, applyFilterValues, clearAllFilters } =
-    useMonitoringClientsFilters();
+    useMonitoringClientsFilters(overview);
 
 const { filtersOpen, activePills, onRemovePill } = useListFilterPanel({
     search: {
@@ -186,56 +187,8 @@ function handleClearAll() {
     updateAll();
 }
 
-// NOTE: This is the backend data fetch that gets called in an update interval.
-//       To prevent subsequent calls when the backend is not responding, what would lead to
-//       sending more calls and allocate unnecessary resources on the backend, we use the
-//       dataFetching here to track the fetching and only fetch data if there was a response
-//       from the former call.
-async function getOverviewData() {
-    if (dataFetching) {
-        return;
-    }
-
-    dataFetching = true;
-
-    const overviewResponse: MonitoringOverview | null =
-        await monitoringService.getOverview(examId);
-
-    if (overviewResponse == null) {
-        dataFetching = false;
-        return;
-    }
-
-    monitoringStore.monitoringOverviewData = overviewResponse;
-    dataFetching = false;
-}
-
 async function updateAll() {
-    getOverviewData();
+    void refetchOverview();
     tableRef.value?.updatePage();
-}
-
-async function getIndicators() {
-    const indicatorsResponse: Indicators | null =
-        await indicatorService.getIndicators(examId);
-
-    if (indicatorsResponse == null) {
-        return;
-    }
-
-    monitoringStore.indicators = indicatorsResponse;
-}
-
-async function startIntervalRefresh() {
-    intervalRefresh = setInterval(async () => {
-        getOverviewData();
-    }, REFRESH_INTERVAL);
-}
-
-function stopIntervalRefresh() {
-    if (intervalRefresh) {
-        clearInterval(intervalRefresh);
-        intervalRefresh = null;
-    }
 }
 </script>

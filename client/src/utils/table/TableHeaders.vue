@@ -122,8 +122,7 @@
                         tableKey == 'monitoringClients' &&
                         column.key == 'status' &&
                         !tableStore.isIndicatorExpandButtonDisabled &&
-                        (monitoringStore.batteryIndicatorId != null ||
-                            monitoringStore.wlanIndicatorId != null)
+                        hasIndicators
                     "
                 >
                     <v-btn
@@ -164,12 +163,10 @@ import {
     SELECTION_CELL_STYLE,
     selectionCellInnerStyle,
 } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore";
 import { useTableStore } from "@/stores/store";
 import * as tableUtils from "@/utils/table/tableUtils";
 
 const tableStore = useTableStore();
-const monitoringStore = useMonitoringStore();
 
 type Clickable = { click: () => void };
 
@@ -189,6 +186,7 @@ const props = defineProps<{
     someSelected?: boolean;
     tableKey?: string;
     selectionActive?: boolean;
+    hasIndicators?: boolean;
 }>();
 
 // emits

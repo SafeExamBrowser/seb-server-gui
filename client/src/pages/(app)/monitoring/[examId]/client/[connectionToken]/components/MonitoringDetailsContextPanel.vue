@@ -265,6 +265,7 @@ import {
     VSheet,
 } from "vuetify/components";
 
+import type { ExamIndicator } from "@/models/indicator.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
 import { ClientNotification } from "@/models/seb-server/monitoring.ts";
@@ -281,6 +282,7 @@ import { getConnectionStatusColor } from "@/utils/monitoringUtils.ts";
 const props = defineProps<{
     examId: string;
     connectionToken: string;
+    indicators?: ExamIndicator[];
 }>();
 
 const emit = defineEmits<{
@@ -413,7 +415,7 @@ const indicatorTypeConfig: Record<
 };
 
 const filteredIndicators = computed(() => {
-    const definitions = monitoringStore.indicators?.content ?? [];
+    const definitions = props.indicators ?? [];
     const values = monitoringStore.selectedSingleConn?.iVal ?? [];
     const behavior = currentBehavior.value;
 

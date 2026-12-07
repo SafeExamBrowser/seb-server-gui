@@ -1,12 +1,19 @@
-import { Indicators } from "@/models/seb-server/indicators";
-import * as apiService from "@/services/apiService";
+import { getIndicators as getIndicatorsSdk } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
+import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    type ExamIndicator,
+    examIndicatorPageSchema,
+} from "@/models/indicator.ts";
+import { decodePage } from "@/services/errors/wireCodec.ts";
 
-const baseUrl: string = "/indicator";
+// asks for the backend's default maximum page size, so that the page holds every indicator of the exam
+export const examIndicatorsListQuery = (examId: number) => ({
+    examId,
+    page_size: 500,
+});
 
-export const getIndicators = async (examId: string): Promise<Indicators> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}`,
-            options: { _authType: "seb", params: { examId } },
-        })
-    ).data;
+export const getExamIndicators = (examId: number): Promise<ExamIndicator[]> =>
+    getIndicatorsSdk({ client, query: examIndicatorsListQuery(examId) }).then(
+        ({ data, config }) =>
+            decodePage(examIndicatorPageSchema, data, config).content ?? [],
+    );

@@ -3,7 +3,7 @@
         color="surface"
         class="d-flex align-center ga-2 px-4 py-2 border-t"
     >
-        <template v-if="!ask?.tag">
+        <template v-if="!ask?.grant">
             <v-text-field
                 v-model="model"
                 class="flex-grow-1"

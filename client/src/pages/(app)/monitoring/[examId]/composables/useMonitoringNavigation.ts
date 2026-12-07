@@ -4,6 +4,7 @@ import type {
     LocationQueryValueRaw,
 } from "vue-router";
 
+import type { Exam } from "@/models/exam.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum";
 import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import router from "@/router/router.ts";
@@ -31,28 +32,24 @@ export function goToMonitoring(
     });
 }
 
-export function goToMonitoringOfGroup(value: string | boolean, examId: string) {
+export function goToMonitoringOfGroup(value: string | boolean, exam: Exam) {
     const query: LocationQueryRaw = {
         [MonitoringHeaderEnum.SHOW_CLIENT_GROUPS]:
             value as LocationQueryValueRaw,
-        [MonitoringHeaderEnum.SHOW_STATES]:
-            getScreenProctoringState() as LocationQueryValueRaw,
+        [MonitoringHeaderEnum.SHOW_STATES]: getScreenProctoringState(
+            exam,
+        ) as LocationQueryValueRaw,
     };
 
     void router.push({
         name: "/(app)/monitoring/[examId]/client/",
-        params: { examId },
+        params: { examId: String(exam.id) },
         query,
     });
 }
 
-function getScreenProctoringState(): string {
-    const monitoringStore = useMonitoringStore();
-    if (monitoringStore.selectedExam == null) {
-        return `${ConnectionStatusEnum.ACTIVE},${ConnectionStatusEnum.MISSING}`;
-    }
-
-    if (!monitoringStore.selectedExam.lmsSetupId) {
+function getScreenProctoringState(exam: Exam): string {
+    if (!exam.lmsSetupId) {
         return `${ConnectionStatusEnum.READY},${ConnectionStatusEnum.ACTIVE},${ConnectionStatusEnum.MISSING}`;
     }
 
