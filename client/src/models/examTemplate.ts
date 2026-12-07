@@ -11,6 +11,7 @@ import {
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
 import {
+    colorCodec,
     isKnownEnumValue,
     requiredInt,
     tolerantEnum,
@@ -30,9 +31,9 @@ const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
             });
             return z.NEVER;
         }
-        return color.startsWith("#") ? color : `#${color}`;
+        return z.decode(colorCodec, color);
     },
-    encode: (color) => (color.startsWith("#") ? color.slice(1) : color),
+    encode: (color) => z.encode(colorCodec, color),
 });
 
 export const thresholdSchema = zThreshold.pick({ value: true }).extend({

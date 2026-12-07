@@ -1,4 +1,4 @@
-import { Indicator } from "@/models/seb-server/indicators";
+import type { ExamIndicator } from "@/models/indicator.ts";
 
 export enum MonitoringHeaderEnum {
     SHOW_ALL = "show-all",
@@ -30,7 +30,6 @@ export enum MonitoringBulkActionEnum {
 }
 
 export type IndicatorObject = {
-    indicatorType: IndicatorEnum | null;
     indicatorValue: number | string;
-    indicatorObject: Indicator;
+    indicatorObject: ExamIndicator;
 };

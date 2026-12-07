@@ -41,7 +41,7 @@
     >
         <AskDialog
             :title-id="askDialogTitleId"
-            :app-signature-keys="appSignatureKeys"
+            :exam-id="examId"
             @close-ask-dialog="closeAskDialog"
         />
     </v-dialog>
@@ -52,25 +52,28 @@ import { type ComponentPublicInstance, computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import { VAvatar, VCard, VDialog, VIcon } from "vuetify/components";
 
-import { AppSignatureKeysWithGrantValues } from "@/models/seb-server/appSignatureKey.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { useAppSignatureKeysQuery } from "@/pages/(app)/monitoring/[examId]/api/useAppSignatureKeysQuery.ts";
 
 import AskDialog from "./dialogs/AskDialog.vue";
 
-const monitoringStore = useMonitoringStore();
+const props = defineProps<{
+    examId: number;
+}>();
+
 const { t } = useI18n();
 
 const launcherRef = ref<ComponentPublicInstance>();
 
-const appSignatureKeys = computed<AppSignatureKeysWithGrantValues[]>(
-    () => monitoringStore.appSignatureKeys ?? [],
-);
+const { data: appSignatureKeys } = useAppSignatureKeysQuery(props.examId);
 const askDialog = ref(false);
 const askDialogTitleId = useId();
-const askKeyCount = computed(() => appSignatureKeys.value?.length ?? 0);
+// no count until the keys are read, rather than a 0 that isn't true
+const askKeyCount = computed(() => appSignatureKeys.value?.length);
 
-const askButtonLabel = computed(
-    () => `${t("monitoringOverview.ask.askKey")}: ${askKeyCount.value}`,
+const askButtonLabel = computed(() =>
+    askKeyCount.value === undefined
+        ? t("monitoringOverview.ask.askKey")
+        : `${t("monitoringOverview.ask.askKey")}: ${askKeyCount.value}`,
 );
 
 function openAskDialog() {

@@ -1,66 +1,6 @@
 import { examClientGroupsQueryOptions } from "@/composables/useExamClientGroupsQuery.ts";
-import { examQueryOptions } from "@/composables/useExamQuery.ts";
-import {
-    AppSignatureKey,
-    AppSignatureKeysWithGrantValues,
-    GrantedAppSignatureKey,
-} from "@/models/seb-server/appSignatureKey.ts";
 import { queryClient } from "@/services/http/queryClient.ts";
-import * as clientConnectionService from "@/services/seb-server/clientConnectionService.ts";
-import * as examService from "@/services/seb-server/examService.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
-
-export async function getExamAndStore(examId: string) {
-    useMonitoringStore().selectedExam = await queryClient.fetchQuery(
-        examQueryOptions(Number(examId)),
-    );
-}
-
-export async function getAskAndStore(examId: string) {
-    const store = useMonitoringStore();
-
-    const ask: AppSignatureKey[] | null =
-        await examService.getExamAppSignatureKeys(examId);
-
-    const grantedAsk: GrantedAppSignatureKey[] | null =
-        await examService.getGrantedExamAppSignatureKeys(examId);
-
-    const grantedByKey = new Map<string, GrantedAppSignatureKey>(
-        (grantedAsk ?? []).map((g) => [g.keyValue, g]),
-    );
-
-    const merged: AppSignatureKeysWithGrantValues[] = (ask ?? []).map((a) => {
-        const g = grantedByKey.get(a.keyValue);
-        return {
-            id: g?.id,
-            institutionId: a.institutionId,
-            examId: a.examId,
-            keyValue: a.keyValue,
-            connectionIds: a.connectionIds ?? {},
-            keyType: g?.keyType,
-            tag: g?.tag,
-        };
-    });
-
-    store.appSignatureKeys = merged;
-
-    const ids: number[] = Array.from(
-        new Set(
-            merged.flatMap((k) =>
-                Object.keys(k.connectionIds ?? {}).map((id) => Number(id)),
-            ),
-        ),
-    ).filter((n) => Number.isFinite(n));
-
-    if (ids.length === 0) {
-        store.clientConnectionList = [];
-        return;
-    }
-
-    // 6) Fetch connections for those IDs
-    const list = await clientConnectionService.getClientConnectionList(ids);
-    store.clientConnectionList = list ?? [];
-}
 
 export async function getClientGroups(examId: string) {
     const clientGroupsPage = await queryClient.fetchQuery(

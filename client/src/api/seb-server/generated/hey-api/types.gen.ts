@@ -813,9 +813,7 @@ export type SecurityKey = {
     id?: number;
     institutionId: number;
     keyType: 'UNDEFINED' | 'CONFIG_KEY' | 'BROWSER_EXAM_KEY' | 'APP_SIGNATURE_KEY';
-    keyValue: {
-        empty?: boolean;
-    };
+    keyValue: string;
     tag?: string;
     examId?: number;
     examTemplateId?: number;
@@ -1330,16 +1328,16 @@ export type ClientNotification = {
 };
 
 export type ClientMonitoringDataView = {
-    missingPing?: boolean;
-    grantChecked?: boolean;
     grantDenied?: boolean;
+    grantChecked?: boolean;
     sebversionDenied?: boolean;
+    missingPing?: boolean;
+    nf?: number;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
     lat?: number;
     iv?: {
         [key: string]: string;
     };
-    nf?: number;
     id?: number;
 };
 
@@ -1388,7 +1386,7 @@ export type ClientStatesData = {
 
 export type ExamMonitoringOverviewData = {
     clientStates?: ClientStatesData;
-    clientGroups?: Array<ClientGroup>;
+    clientGroups?: Array<MonitoringOverviewClientGroup>;
     indicators?: Indicators;
     notifications?: NotificationData;
 };
@@ -1402,6 +1400,16 @@ export type IndicatorData = {
 export type Indicators = {
     WLAN_STATUS?: IndicatorData;
     BATTERY_STATUS?: IndicatorData;
+};
+
+export type MonitoringOverviewClientGroup = {
+    id?: number;
+    name?: string;
+    spsGroupUUID?: string;
+    type?: 'NONE' | 'IP_V4_RANGE' | 'CLIENT_OS' | 'NAME_ALPHABETICAL_RANGE' | 'SP_FALLBACK_GROUP';
+    typeValue?: string;
+    clientAmount?: number;
+    activeClients?: number;
 };
 
 export type NotificationData = {
@@ -4341,6 +4349,10 @@ export type GetIndicatorsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters indicators by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/indicator';
 };
@@ -14749,6 +14761,10 @@ export type GetIndicatorNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters indicators by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/indicator/names';
 };

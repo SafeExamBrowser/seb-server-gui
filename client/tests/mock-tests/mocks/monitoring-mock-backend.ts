@@ -1,4 +1,4 @@
-import { type Page, type Route } from "@playwright/test";
+import { type Page, type Request, type Route } from "@playwright/test";
 
 import type { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
@@ -13,8 +13,11 @@ import type {
 
 import { getOnly, json } from "./mock-backend.ts";
 import {
+    ASK_GRANTS,
+    ASK_KEYS,
     buildMonitoringOverview,
     CLIENT_EVENTS,
+    type MockAskGrant,
     type MockMonitoringConnection,
     MONITORED_EXAM,
     MONITORED_EXAM_ID,
@@ -48,10 +51,21 @@ const NOTIFICATION_FLAG_BY_TYPE: Record<string, number> = {
     RAISE_HAND: NOTIFICATION_FLAGS.RAISE_HAND,
 };
 
+// a request parameter the way the backend's @RequestParam reads it: from the query or from the
+// form-encoded body
+export function requestParam(request: Request, name: string) {
+    const fromQuery = new URL(request.url()).searchParams.get(name);
+    if (fromQuery !== null) {
+        return fromQuery;
+    }
+    return new URLSearchParams(request.postData() ?? "").get(name) ?? undefined;
+}
+
 // changed by the action routes, so the next poll returns the new state
 export type MonitoringMockState = {
     connections: Map<string, MockMonitoringConnection>;
     notifications: Map<string, ClientNotification[]>;
+    askGrants: MockAskGrant[];
 };
 
 export type MonitoringFilterHeaders = {
@@ -63,9 +77,14 @@ export type MonitoringFilterHeaders = {
 };
 
 // Routes (registered after the generic ones in mock-backend.ts, so they win):
-// GET  /indicator?examId                             MONITORING_INDICATORS
+// GET  /admin-api/v1/exam/:examId/sebkeyinfo         ASK_KEYS with their connections
+// GET  /admin-api/v1/exam/:examId/grant              the key grants, ASK_GRANTS at first
+// POST /admin-api/v1/exam/:examId/grant/:connectionId grants the key the connection sent
+// DEL  /admin-api/v1/exam/:examId/grant/:grantId     removes the grant
+// GET  /admin-api/v1/seb-client-connection/list?modelIds the connections of the ids
+// GET  /admin-api/v1/indicator?examId                MONITORING_INDICATORS
 // GET  /admin-api/v1/client-group?examId             MONITORING_CLIENT_GROUPS
-// GET  /monitoring/overview/:examId                  buildMonitoringOverview(state)
+// GET  /admin-api/v1/monitoring/overview/:examId     buildMonitoringOverview(state)
 // GET  /monitoring/connections/:examId               compact rows, filtered by the show-* headers
 // POST /monitoring/:examId/static-client-data        static rows of the posted modelIds
 // GET  /monitoring/:examId/:token                    single connection
@@ -74,7 +93,7 @@ export type MonitoringFilterHeaders = {
 // POST /monitoring/:examId/notification/unlock-screens
 // POST /monitoring/:examId/instruction               SEB_QUIT / SEB_FORCE_LOCK_SCREEN
 // POST /monitoring/:examId/disable-connection
-// POST /monitoring/:examId/quitAll
+// POST /admin-api/v1/monitoring/:examId/quitAll
 // GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
 export async function installMonitoringMocks(page: Page): Promise<void> {
@@ -105,14 +124,82 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
         ),
     );
 
-    // the catch-all's {} would crash getAskAndStore, which maps over both lists
+    // the catch-all's {} isn't a list, which both reads expect
     await page.route(
-        /\/api\/exam\/\d+\/(?:sebkeyinfo|grant)(?:$|\?)/,
-        getOnly((route) => json(route, [])),
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/sebkeyinfo(?:$|\?)/,
+        getOnly((route, url) => {
+            const examId = Number(url.pathname.split("/").at(-2));
+            return json(
+                route,
+                examId === MONITORED_EXAM_ID
+                    ? toAppSignatureKeyInfos(state, examId)
+                    : [],
+            );
+        }),
     );
 
     await page.route(
-        /\/api\/monitoring\/overview\/\d+(?:$|\?)/,
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/grant(?:$|\?)/,
+        getOnly((route, url) => {
+            const examId = Number(url.pathname.split("/").at(-2));
+            return json(
+                route,
+                examId === MONITORED_EXAM_ID
+                    ? toSecurityKeys(state, examId)
+                    : [],
+            );
+        }),
+    );
+
+    await page.route(
+        /\/api\/admin-api\/v1\/exam\/(\d+)\/grant\/(\d+)(?:$|\?)/,
+        (route) => {
+            const request = route.request();
+            const [id, , examId] = new URL(request.url()).pathname
+                .split("/")
+                .reverse()
+                .map(Number);
+            if (request.method() === "POST") {
+                const grant = grantAppSignatureKey(
+                    state,
+                    id,
+                    requestParam(request, "tag") ?? "",
+                );
+                return json(
+                    route,
+                    toSecurityKeys(state, examId).find(
+                        (key) => key.id === grant.id,
+                    ),
+                );
+            }
+            if (request.method() === "DELETE") {
+                state.askGrants = state.askGrants.filter((g) => g.id !== id);
+                return json(route, {
+                    modelId: String(id),
+                    entityType: "SEB_SECURITY_KEY_REGISTRY",
+                });
+            }
+            return route.fallback();
+        },
+    );
+
+    await page.route(
+        /\/api\/admin-api\/v1\/seb-client-connection\/list(?:$|\?)/,
+        getOnly((route, url) => {
+            const modelIds = (url.searchParams.get("modelIds") ?? "")
+                .split(",")
+                .map(Number);
+            return json(
+                route,
+                [...state.connections.values()]
+                    .filter((c) => modelIds.includes(c.id))
+                    .map(toClientConnection),
+            );
+        }),
+    );
+
+    await page.route(
+        /\/api\/admin-api\/v1\/monitoring\/overview\/\d+(?:$|\?)/,
         getOnly((route) =>
             json(
                 route,
@@ -122,7 +209,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/indicator(?:$|\?)/,
+        /\/api\/admin-api\/v1\/indicator(?:$|\?)/,
         getOnly((route, url) => {
             const examId = Number(url.searchParams.get("examId"));
             if (
@@ -216,7 +303,7 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/quitAll(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/quitAll(?:$|\?)/,
         postOnly((route) => {
             quitAll(state);
             return json(route, {});
@@ -288,6 +375,74 @@ export function createMonitoringState(): MonitoringMockState {
                 ),
             ]),
         ),
+        askGrants: structuredClone(ASK_GRANTS),
+    };
+}
+
+// GET /exam/:id/sebkeyinfo: every key with the connections that sent it (id -> user session)
+export function toAppSignatureKeyInfos(
+    state: MonitoringMockState,
+    examId: number,
+) {
+    const connections = [...state.connections.values()];
+    return ASK_KEYS.map(({ keyValue, connectionIds }) => ({
+        institutionId: MONITORED_EXAM.institutionId,
+        examId,
+        keyValue,
+        connectionIds: Object.fromEntries(
+            connections
+                .filter((c) => connectionIds.includes(c.id))
+                .map((c) => [String(c.id), c.examUserSessionId]),
+        ),
+    }));
+}
+
+// GET /exam/:id/grant
+export function toSecurityKeys(state: MonitoringMockState, examId: number) {
+    return state.askGrants.map(({ id, keyValue, tag }) => ({
+        id,
+        institutionId: MONITORED_EXAM.institutionId,
+        keyType: "APP_SIGNATURE_KEY",
+        keyValue,
+        tag,
+        examId,
+    }));
+}
+
+// POST /exam/:id/grant/:connectionId grants the key the connection sent
+export function grantAppSignatureKey(
+    state: MonitoringMockState,
+    connectionId: number,
+    tag: string,
+): MockAskGrant {
+    const key = ASK_KEYS.find((k) => k.connectionIds.includes(connectionId));
+    if (key === undefined) {
+        throw new Error(`no app signature key for connection ${connectionId}`);
+    }
+    const grant = {
+        id: Math.max(0, ...state.askGrants.map((g) => g.id)) + 1,
+        keyValue: key.keyValue,
+        tag,
+    };
+    state.askGrants.push(grant);
+    return grant;
+}
+
+// GET /seb-client-connection/list: the stored connection, so a missing ping isn't a state there
+export function toClientConnection(connection: MockMonitoringConnection) {
+    return {
+        id: connection.id,
+        institutionId: MONITORED_EXAM.institutionId,
+        examId: MONITORED_EXAM_ID,
+        status:
+            connection.status === ConnectionStatusEnum.MISSING
+                ? ConnectionStatusEnum.ACTIVE
+                : connection.status,
+        connectionToken: connection.connectionToken,
+        examUserSessionId: connection.examUserSessionId,
+        clientAddress: "10.0.0.1",
+        clientOsName: "Windows 11",
+        clientVersion: "3.9.0",
     };
 }
 

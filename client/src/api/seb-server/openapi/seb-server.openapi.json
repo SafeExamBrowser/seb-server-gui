@@ -18,12 +18,20 @@
         },
         { "name": "Quiz", "description": "LMS quiz discovery endpoints." },
         {
+            "name": "Indicator",
+            "description": "Exam indicator administration endpoints."
+        },
+        {
             "name": "ExamMonitoring",
             "description": "Exam monitoring endpoints."
         },
         {
             "name": "ExamTemplate",
             "description": "Exam template administration endpoints."
+        },
+        {
+            "name": "ClientConnection",
+            "description": "SEB client connection endpoints."
         },
         {
             "name": "Info",
@@ -1103,7 +1111,7 @@
         },
         "/admin-api/v1/seb-client-connection": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a page of the specific domain entity. Sorting and filtering is applied before paging",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getClientConnections",
@@ -1170,7 +1178,7 @@
                 "security": [{ "oauth": [] }]
             },
             "put": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Modifies an already existing entity object of the specific type.",
                 "description": "This expects application/json format for the response data and verifies consistencies within the definition of the specific entity object type. Missing (NULL) parameter that are not mandatory will be ignored and the original value will not be affected",
                 "operationId": "editClientConnection",
@@ -1217,7 +1225,7 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Create client connection",
                 "description": "Creates client connection from application/x-www-form-urlencoded fields matching ClientConnection.",
                 "operationId": "createClientConnection",
@@ -1272,7 +1280,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Deletes all given entity (and all its dependencies) by a given list of model identifiers.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteAllClientConnections",
@@ -2431,7 +2439,7 @@
         },
         "/admin-api/v1/indicator": {
             "get": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Get a page of the specific domain entity. Sorting and filtering is applied before paging",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getIndicators",
@@ -2461,6 +2469,13 @@
                         "name": "institutionId",
                         "in": "query",
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
+                        "required": false,
+                        "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "examId",
+                        "in": "query",
+                        "description": "Filters indicators by their exam.",
                         "required": false,
                         "schema": { "type": "integer" }
                     }
@@ -2498,7 +2513,7 @@
                 "security": [{ "oauth": [] }]
             },
             "put": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Modifies an already existing entity object of the specific type.",
                 "description": "This expects application/json format for the response data and verifies consistencies within the definition of the specific entity object type. Missing (NULL) parameter that are not mandatory will be ignored and the original value will not be affected",
                 "operationId": "editIndicator",
@@ -2545,7 +2560,7 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Create indicator",
                 "description": "Creates indicator from application/x-www-form-urlencoded fields matching Indicator.",
                 "operationId": "createIndicator",
@@ -2600,7 +2615,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Deletes all given entity (and all its dependencies) by a given list of model identifiers.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteAllIndicators",
@@ -10813,7 +10828,7 @@
         },
         "/admin-api/v1/seb-client-connection/{modelId}": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a single entity by its modelId.",
                 "operationId": "getClientConnectionById",
                 "parameters": [
@@ -10861,7 +10876,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteClientConnection",
@@ -10929,7 +10944,7 @@
         },
         "/admin-api/v1/seb-client-connection/{modelId}/dependency": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.",
                 "description": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.\n This can be used to verify depended objects for a certain bulk action to give a report of affected objects beforehand.\n For example for a delete action of a certain object, this gives all objects that will also be deleted within the deletion of the source object",
                 "operationId": "getClientConnectionDependencies",
@@ -11007,7 +11022,7 @@
         },
         "/admin-api/v1/seb-client-connection/names": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a filtered list of specific entity name keys.",
                 "description": "An entity name key is a minimal entity data object with the entity-type, modelId and the name of the entity.</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getClientConnectionNames",
@@ -11058,7 +11073,7 @@
         },
         "/admin-api/v1/seb-client-connection/list": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a list of entity objects by a given list of model identifiers of entities.",
                 "operationId": "getClientConnectionsByIds",
                 "parameters": [
@@ -11108,7 +11123,7 @@
         },
         "/admin-api/v1/seb-client-connection/data": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Get a page of ClientConnectionData domain entity. Sorting and filtering is applied before paging",
                 "description": "Sorting: the sort parameter to sort the list of entities before paging\nthe sort parameter is the name of the entity-model attribute to sort with a leading '-' sign for\ndescending sort order. Note that not all entity-model attribute are suited for sorting while the most\nare.\n</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getClientConnectionDataPage",
@@ -11190,7 +11205,7 @@
         },
         "/admin-api/v1/seb-client-connection/data/{modelId}": {
             "get": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "operationId": "getClientConnectionDataBy",
                 "parameters": [
                     {
@@ -13717,7 +13732,7 @@
         },
         "/admin-api/v1/indicator/{modelId}": {
             "get": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Get a single entity by its modelId.",
                 "operationId": "getIndicatorById",
                 "parameters": [
@@ -13765,7 +13780,7 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "deleteIndicator",
@@ -13833,7 +13848,7 @@
         },
         "/admin-api/v1/indicator/{modelId}/dependency": {
             "get": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.",
                 "description": "Get a list of dependency keys of all dependent entity objects for a specified source entity and bulk action.\n This can be used to verify depended objects for a certain bulk action to give a report of affected objects beforehand.\n For example for a delete action of a certain object, this gives all objects that will also be deleted within the deletion of the source object",
                 "operationId": "getIndicatorDependencies",
@@ -13911,7 +13926,7 @@
         },
         "/admin-api/v1/indicator/names": {
             "get": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Get a filtered list of specific entity name keys.",
                 "description": "An entity name key is a minimal entity data object with the entity-type, modelId and the name of the entity.</p>\nFilter: The filter attributes accepted by this API depend on the actual entity model (domain object)\nand are of the form [domain-attribute-name]=[filter-value]. E.g.: name=abc or type=EXAM. Usually\nfilter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing\na given text-snippet.",
                 "operationId": "getIndicatorNames",
@@ -13920,6 +13935,13 @@
                         "name": "institutionId",
                         "in": "query",
                         "description": "The institution identifier of the request.\nDefault is the institution identifier of the institution of the current user",
+                        "required": false,
+                        "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "examId",
+                        "in": "query",
+                        "description": "Filters indicators by their exam.",
                         "required": false,
                         "schema": { "type": "integer" }
                     }
@@ -13962,7 +13984,7 @@
         },
         "/admin-api/v1/indicator/list": {
             "get": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Get a list of entity objects by a given list of model identifiers of entities.",
                 "operationId": "getIndicatorsByIds",
                 "parameters": [
@@ -18506,7 +18528,7 @@
         },
         "/admin-api/v1/seb-client-connection/{modelId}/force": {
             "delete": {
-                "tags": ["client-connection-controller"],
+                "tags": ["ClientConnection"],
                 "summary": "Force deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "forceDeleteClientConnection",
@@ -18846,7 +18868,7 @@
         },
         "/admin-api/v1/indicator/{modelId}/force": {
             "delete": {
-                "tags": ["indicator-controller"],
+                "tags": ["Indicator"],
                 "summary": "Force deletes a single entity (and all its dependencies) by its modelId.",
                 "description": "To check or report what dependent object also would be deleted for a certain entity object, please use the dependency endpoint to get a report of all dependent entity objects.",
                 "operationId": "forceDeleteIndicator",
@@ -21317,10 +21339,7 @@
                             "APP_SIGNATURE_KEY"
                         ]
                     },
-                    "keyValue": {
-                        "type": "object",
-                        "properties": { "empty": { "type": "boolean" } }
-                    },
+                    "keyValue": { "type": "string" },
                     "tag": { "type": "string" },
                     "examId": { "type": "integer" },
                     "examTemplateId": { "type": "integer" }
@@ -22232,10 +22251,11 @@
             "ClientMonitoringDataView": {
                 "type": "object",
                 "properties": {
-                    "missingPing": { "type": "boolean" },
-                    "grantChecked": { "type": "boolean" },
                     "grantDenied": { "type": "boolean" },
+                    "grantChecked": { "type": "boolean" },
                     "sebversionDenied": { "type": "boolean" },
+                    "missingPing": { "type": "boolean" },
+                    "nf": { "type": "integer", "format": "int32" },
                     "st": {
                         "type": "string",
                         "enum": [
@@ -22252,7 +22272,6 @@
                         "type": "object",
                         "additionalProperties": { "type": "string" }
                     },
-                    "nf": { "type": "integer", "format": "int32" },
                     "id": { "type": "integer" }
                 }
             },
@@ -22342,7 +22361,9 @@
                     },
                     "clientGroups": {
                         "type": "array",
-                        "items": { "$ref": "#/components/schemas/ClientGroup" }
+                        "items": {
+                            "$ref": "#/components/schemas/MonitoringOverviewClientGroup"
+                        }
                     },
                     "indicators": { "$ref": "#/components/schemas/Indicators" },
                     "notifications": {
@@ -22367,6 +22388,27 @@
                     "BATTERY_STATUS": {
                         "$ref": "#/components/schemas/IndicatorData"
                     }
+                }
+            },
+            "MonitoringOverviewClientGroup": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer" },
+                    "name": { "type": "string" },
+                    "spsGroupUUID": { "type": "string" },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "NONE",
+                            "IP_V4_RANGE",
+                            "CLIENT_OS",
+                            "NAME_ALPHABETICAL_RANGE",
+                            "SP_FALLBACK_GROUP"
+                        ]
+                    },
+                    "typeValue": { "type": "string" },
+                    "clientAmount": { "type": "integer", "format": "int32" },
+                    "activeClients": { "type": "integer", "format": "int32" }
                 }
             },
             "NotificationData": {

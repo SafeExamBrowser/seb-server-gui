@@ -1,38 +1,27 @@
-import { SebClientConnection } from "@/models/seb-server/clientConnectionList";
-import * as apiService from "@/services/apiService";
+import { getClientConnectionsByIds as getClientConnectionsByIdsSdk } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
+import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    type ClientConnection,
+    clientConnectionSchema,
+} from "@/models/clientConnection.ts";
+import { decodeRows } from "@/services/errors/wireCodec.ts";
 
-const baseUrl = "/seb-client-connection" as const;
 const chunkSize = 200;
 
-export const getClientConnectionList = async (
-    modelIds: number[],
-): Promise<SebClientConnection[]> => {
-    // Note: if we have more then 200 model ids to send, we chunk up the request into several calls
-    if (modelIds.length > chunkSize) {
-        let result: SebClientConnection[] = [];
-        for (let i = 0; i < modelIds.length; i += chunkSize) {
-            const chunk = modelIds.slice(i, i + chunkSize);
-            const res = await apiService.getRequest({
-                url: `${baseUrl}/list`,
-                options: {
-                    _authType: "seb",
-                    params: { modelIds: chunk.join(",") },
-                },
-            });
-
-            result = result.concat(res.data);
-        }
-
-        return result;
+// Note: if we have more then 200 model ids to send, we chunk up the request into several calls
+export const getClientConnections = async (
+    ids: number[],
+): Promise<ClientConnection[]> => {
+    const connections: ClientConnection[] = [];
+    for (let i = 0; i < ids.length; i += chunkSize) {
+        const chunk = ids.slice(i, i + chunkSize);
+        const { data, config } = await getClientConnectionsByIdsSdk({
+            client,
+            query: { modelIds: chunk.join(",") },
+        });
+        connections.push(
+            ...decodeRows(clientConnectionSchema, data, config).rows,
+        );
     }
-
-    return (
-        await apiService.getRequest({
-            url: `${baseUrl}/list`,
-            options: {
-                _authType: "seb",
-                params: { modelIds: modelIds.join(",") },
-            },
-        })
-    ).data;
+    return connections;
 };

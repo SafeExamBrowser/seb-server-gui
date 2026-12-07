@@ -5,6 +5,12 @@ export const isoDateTimeCodec = z.codec(z.iso.datetime(), z.date(), {
     encode: (date) => date.toISOString(),
 });
 
+// The backend stores colours without their leading "#", the GUI renders them with it.
+export const colorCodec = z.codec(z.string(), z.string(), {
+    decode: (color) => (color.startsWith("#") ? color : `#${color}`),
+    encode: (color) => (color.startsWith("#") ? color.slice(1) : color),
+});
+
 // The wire marks fields optional that the app needs on every decoded value (e.g. an id the
 // server assigns on create). These codecs promote such a field to a required app value and
 // fail the decode with `message` when a response lacks it. Unlike .unwrap(), they keep the wire

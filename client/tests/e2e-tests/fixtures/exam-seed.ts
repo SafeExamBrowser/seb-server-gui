@@ -108,6 +108,55 @@ export const ANALYZE_LIST_EXAM = {
     },
 } as const;
 
+// The exams seeded by seb-server's V312_1__e2e_monitoring.sql (institution 11), running, for the
+// monitoring overview specs. The seeded SEB client connections never ping: the backend marks the
+// connecting and connected ones MISSING about 5 s after it loaded them, and for good.
+export const MONITORING_OVERVIEW_EXAM = {
+    // read-only
+    overview: {
+        id: 9451,
+        name: "e2e-monitoring-overview",
+        // the settled counts per state
+        states: {
+            CONNECTION_REQUESTED: 0,
+            READY: 0,
+            ACTIVE: 0,
+            CLOSED: 1,
+            DISABLED: 1,
+            MISSING: 4,
+        },
+        missing: [
+            "e2e-monitoring-overview-requested",
+            "e2e-monitoring-overview-ready",
+            "e2e-monitoring-overview-active-1",
+            "e2e-monitoring-overview-active-2",
+        ],
+        // an IP range group, whose active clients are its ready and active connections
+        group: { name: "e2e-monitoring-overview-room", activeClients: 2 },
+        appSignatureKeys: 1,
+    },
+    // the spec quits its two connected SEB clients
+    quitAll: {
+        id: 9452,
+        connectionTokens: [
+            "e2e-monitoring-quit-all-connection-1",
+            "e2e-monitoring-quit-all-connection-2",
+        ],
+    },
+    // the specs grant the key that isn't granted and remove the grant of the other one
+    appSignatureKeys: {
+        id: 9453,
+        notGranted: {
+            keyValue: "e2e-monitoring-ask-key-not-granted",
+            connections: ["e2e-monitoring-ask-1", "e2e-monitoring-ask-2"],
+        },
+        granted: {
+            keyValue: "e2e-monitoring-ask-key-granted",
+            connections: ["e2e-monitoring-ask-3"],
+        },
+    },
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

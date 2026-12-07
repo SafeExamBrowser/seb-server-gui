@@ -178,3 +178,32 @@ export async function setExamDefaultConnectionConfiguration(
         }),
     );
 }
+
+// Quit all registers a SEB_QUIT instruction for the exam's connected SEB clients, which a seeded
+// connection never picks up and confirms, and logs the registration in the user activity log.
+// Resolves with the connection tokens of every SEB_QUIT instruction logged for the exam.
+export async function loggedQuitInstructionTokens(
+    request: APIRequestContext,
+    examId: number,
+) {
+    const response = await ensureOk(
+        await request.get("/api/admin-api/v1/useractivity", {
+            headers: { Authorization: await adminAuthorization(request) },
+            params: {
+                activity_types: "REGISTER_INSTRUCTION",
+                entity_types: "EXAM",
+                page_size: 500,
+            },
+        }),
+    );
+    const { content }: { content: { entityId: string; message: string }[] } =
+        await response.json();
+    return content
+        .filter((entry) => entry.entityId === String(examId))
+        .flatMap(
+            (entry) =>
+                /connectionToken=(.*), type=SEB_QUIT,/
+                    .exec(entry.message)?.[1]
+                    .split(",") ?? [],
+        );
+}

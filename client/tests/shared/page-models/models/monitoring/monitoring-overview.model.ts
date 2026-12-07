@@ -60,6 +60,22 @@ export class MonitoringOverviewModel extends BasicPageModel {
         return notImplemented(label, count);
     }
 
+    private indicatorsBox(): Locator {
+        return this.page.locator(".v-card").filter({
+            has: this.page.getByRole("heading", {
+                name: en.monitoringOverview.indicators.indicators,
+            }),
+        });
+    }
+
+    // an indicator row is "<icon> <label> <info> <count>" inside the "Indicators" box
+    async expectIndicatorCount(label: string, count: number) {
+        const row = this.indicatorsBox()
+            .getByText(label, { exact: true })
+            .locator("../..");
+        await expect(row.locator(".v-avatar").last()).toHaveText(String(count));
+    }
+
     async clickNotification(label: string) {
         await this.page
             .locator(".v-card")
@@ -116,6 +132,101 @@ export class MonitoringOverviewModel extends BasicPageModel {
         await dialog
             .getByRole("button", { name: en.monitoringOverview.quitAll.doQuit })
             .click();
+    }
+
+    //------------app signature keys-------------
+    private askLauncher(): Locator {
+        return this.page.getByRole("button", {
+            name: new RegExp(`^${en.monitoringOverview.ask.askKey}: \\d+$`),
+        });
+    }
+
+    async expectAskKeyCount(count: number) {
+        await expect(this.askLauncher()).toHaveAccessibleName(
+            `${en.monitoringOverview.ask.askKey}: ${count}`,
+        );
+    }
+
+    askDialog(): Locator {
+        return this.page.getByRole("dialog", {
+            name: en.monitoringDetails.monitoringASKDialog.title,
+        });
+    }
+
+    async openAskDialog() {
+        await this.askLauncher().click();
+        await expect(this.askDialog()).toBeVisible();
+    }
+
+    // the key's card in the dialog's list; the card shows the full key value
+    askKey(keyValue: string): Locator {
+        return this.askDialog()
+            .getByRole("button")
+            .filter({ hasText: keyValue });
+    }
+
+    async expectAskKey(
+        keyValue: string,
+        expected: { granted: boolean; connections: number },
+    ) {
+        const chips = this.askKey(keyValue).locator(".v-chip");
+        await expect(chips.first()).toHaveText(
+            expected.granted
+                ? en.monitoringDetails.monitoringASKDialog.granted
+                : en.monitoringDetails.monitoringASKDialog.notGranted,
+        );
+        await expect(chips.nth(1)).toHaveText(
+            new RegExp(
+                `^${expected.connections}\\s*${en.monitoringDetails.monitoringASKDialog.connections}$`,
+            ),
+        );
+    }
+
+    async selectAskKey(keyValue: string) {
+        await this.askKey(keyValue).click();
+    }
+
+    // the connections of the selected key, by their user name / session
+    async expectAskConnections(names: string[]) {
+        const connections = this.askDialog().getByRole("link");
+        await expect(connections).toHaveCount(names.length);
+        for (const name of names) {
+            await expect(
+                connections.filter({ hasText: name }).first(),
+            ).toBeVisible();
+        }
+    }
+
+    // grants the selected key under the given tag
+    async grantAskKey(tag: string) {
+        await this.page
+            .getByTestId("aks-grantKey-input")
+            .locator("input")
+            .fill(tag);
+        await this.page.getByTestId("aks-grantKey-button").click();
+    }
+
+    // removes the grant of the selected key
+    async removeAskGrant() {
+        await this.page.getByTestId("aks-removeGrant-button").click();
+    }
+
+    // reloads the keys and their grants
+    async refreshAskDialog() {
+        await this.askDialog()
+            .getByRole("button", {
+                name: en.monitoringDetails.monitoringASKDialog.refresh,
+            })
+            .click();
+    }
+
+    async closeAskDialog() {
+        await this.askDialog()
+            .getByRole("button", {
+                name: en.monitoringDetails.monitoringASKDialog.close,
+            })
+            .click();
+        await expect(this.askDialog()).toBeHidden();
     }
 
     //------------monitoring not possible-------------

@@ -1,32 +1,24 @@
 <template>
     <!-- while the exam is being fetched, neither the warning nor the page can
     be decided yet - the fallback covers that window instead of a false alert -->
-    <LoadingFallbackComponent :loading="loadingExam">
-        <AlertMsg
-            v-if="isMonitoringDisabled()"
-            :alert-props="{
-                title: getMonitoringDisabledWarningText(),
-                color: 'warning',
-                type: 'alert',
-                customText: '',
-            }"
-        >
-        </AlertMsg>
-
+    <LoadingFallbackComponent :loading="examLoading" :errors="examErrors">
         <BasicPage
-            v-else
+            v-if="monitoredExam"
             floating
-            :title="monitoringStore.selectedExam?.quizName ?? ''"
+            :title="monitoredExam.quizName ?? ''"
             :bread-crumb="breadCrumb"
             data-test-id="monitoring-detail-page"
         >
             <template #PanelLeft>
                 <MonitoringContextPanel
-                    :refresh-seconds="REFRESH_INTERVAL / 1000"
+                    :exam="monitoredExam"
+                    :refresh-seconds="
+                        MONITORING_OVERVIEW_REFRESH_INTERVAL / 1000
+                    "
                 />
             </template>
 
-            <template v-if="connectionsTotal != null" #ActionButton>
+            <template v-if="connectionsTotal !== undefined" #ActionButton>
                 <v-sheet
                     border
                     color="surface"
@@ -49,19 +41,28 @@
             </template>
 
             <template #PanelMain>
-                <LoadingFallbackComponent :loading="loading">
+                <LoadingFallbackComponent
+                    :loading="overviewLoading"
+                    :errors="overviewErrors"
+                >
                     <!-- only the groups section absorbs leftover viewport
                     height: its tile grid can use it, while the fixed content of
                     the boxes above would just be pulled apart. once the content
                     overflows, everything scrolls normally because flex-grow has
                     nothing left to distribute -->
-                    <div class="d-flex flex-column flex-grow-1 flex-shrink-0">
+                    <div
+                        v-if="overview"
+                        class="d-flex flex-column flex-grow-1 flex-shrink-0"
+                    >
                         <!-- the boxes wrap on the width they actually get:
                         viewport breakpoints would ignore the context panel that
                         sits next to them -->
                         <div class="d-flex flex-wrap ga-6">
                             <div :style="overviewBoxStyle">
-                                <MonitoringOverviewClients :exam-id="examId" />
+                                <MonitoringOverviewClients
+                                    :exam-id="examId"
+                                    :overview="overview"
+                                />
                             </div>
                             <div
                                 v-if="hasNotifications"
@@ -69,27 +70,43 @@
                             >
                                 <MonitoringOverviewNotifications
                                     :exam-id="examId"
+                                    :overview="overview"
                                 />
                             </div>
                             <div v-if="hasIndicators" :style="overviewBoxStyle">
                                 <MonitoringOverviewIndicators
                                     :exam-id="examId"
+                                    :overview="overview"
                                 />
                             </div>
                         </div>
 
                         <div v-if="hasGroups" class="flex-grow-1 mt-3">
-                            <MonitoringOverviewGroups :exam-id="examId" />
+                            <MonitoringOverviewGroups
+                                :exam="monitoredExam"
+                                :overview="overview"
+                            />
                         </div>
                     </div>
                 </LoadingFallbackComponent>
             </template>
         </BasicPage>
+
+        <AlertMsg
+            v-else
+            :alert-props="{
+                title: getMonitoringDisabledWarningText(exam),
+                color: 'warning',
+                type: 'alert',
+                customText: '',
+            }"
+        >
+        </AlertMsg>
     </LoadingFallbackComponent>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
 import { VIcon, VSheet } from "vuetify/components";
 
@@ -97,11 +114,12 @@ import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import AlertMsg from "@/components/widgets/AlertMsg.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { Indicators } from "@/models/seb-server/indicators.ts";
-import { MonitoringOverview } from "@/models/seb-server/monitoring.ts";
+import { useExamQuery } from "@/composables/useExamQuery.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import * as indicatorService from "@/services/seb-server/indicatorService.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
+import {
+    isNotFoundError,
+    toAppErrorOrUndefined,
+} from "@/services/errors/toAppError.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
@@ -109,7 +127,10 @@ import {
     isMonitoringDisabled,
 } from "@/utils/monitoringUtils.ts";
 
-import * as useMonitoringData from "./client/composables/useMonitoringData.ts";
+import {
+    MONITORING_OVERVIEW_REFRESH_INTERVAL,
+    useMonitoringOverviewQuery,
+} from "./api/useMonitoringOverviewQuery.ts";
 import MonitoringContextPanel from "./components/MonitoringContextPanel.vue";
 import MonitoringOverviewClients from "./components/MonitoringOverviewClients.vue";
 import MonitoringOverviewGroups from "./components/MonitoringOverviewGroups.vue";
@@ -130,60 +151,64 @@ const examId = useRoute().params.examId;
 // stores
 const monitoringStore = useMonitoringStore();
 
-// interval
-let intervalRefresh: ReturnType<typeof setInterval> | null = null;
-let dataFetching = false;
-const REFRESH_INTERVAL = 5000;
-
-const loading = ref<boolean>(false);
-
-onBeforeMount(async () => {
+onBeforeMount(() => {
     monitoringStore.clearData();
-    loading.value = true;
-    await useMonitoringData.getExamAndStore(examId);
-    await getIndicatorData();
-    await getOverviewData();
-    await useMonitoringData.getAskAndStore(examId);
-    await startIntervalRefresh();
-    loading.value = false;
 });
 
-onBeforeUnmount(() => {
-    stopIntervalRefresh();
+const {
+    data: exam,
+    isLoading: examLoading,
+    error: examQueryError,
+} = useExamQuery(computed(() => Number(examId)));
+
+// an exam that doesn't exist gets the warning instead
+const examErrors = computed(() => {
+    const error = toAppErrorOrUndefined(examQueryError.value);
+    return error && !isNotFoundError(error) && !exam.value ? [error] : [];
 });
 
-// true only during the initial exam fetch: once the exam landed in the store
-// (or the load settled without one), the alert / page split takes over
-const loadingExam = computed(
-    () => loading.value && monitoringStore.selectedExam == null,
+const monitoredExam = computed(() =>
+    isMonitoringDisabled(exam.value) ? undefined : exam.value,
 );
+
+const {
+    data: overview,
+    isLoading: overviewLoading,
+    error: overviewQueryError,
+} = useMonitoringOverviewQuery(Number(examId), {
+    enabled: computed(() => monitoredExam.value !== undefined),
+});
+
+// a failed refresh keeps the overview on the page
+const overviewErrors = computed(() => {
+    const error = toAppErrorOrUndefined(overviewQueryError.value);
+    return error && !overview.value ? [error] : [];
+});
 
 const breadCrumb = computed<BreadCrumbItem[]>(() => [
     {
         label: translate("titles.monitoring"),
         link: typedTo({ name: "/(app)/monitoring/" }),
     },
-    { label: monitoringStore.selectedExam?.quizName ?? "" },
+    { label: exam.value?.quizName ?? "" },
 ]);
 
-const connectionsTotal = computed(
-    () => monitoringStore.monitoringOverviewData?.clientStates.total,
-);
+const connectionsTotal = computed(() => overview.value?.clientStates?.total);
 
 const hasNotifications = computed(
-    () => monitoringStore.monitoringOverviewData?.notifications != null,
+    () => overview.value?.notifications !== undefined,
 );
 
 const hasIndicators = computed(() => {
-    const indicators = monitoringStore.monitoringOverviewData?.indicators;
+    const indicators = overview.value?.indicators;
     return (
-        indicators?.BATTERY_STATUS != null || indicators?.WLAN_STATUS != null
+        indicators?.BATTERY_STATUS !== undefined ||
+        indicators?.WLAN_STATUS !== undefined
     );
 });
 
 const hasGroups = computed(
-    () =>
-        (monitoringStore.monitoringOverviewData?.clientGroups.length ?? 0) > 0,
+    () => (overview.value?.clientGroups?.length ?? 0) > 0,
 );
 
 // below the basis a box gets too narrow for its chart or list rows and wraps to
@@ -195,66 +220,4 @@ const overviewBoxStyle = computed(() => ({
     maxWidth:
         hasNotifications.value || hasIndicators.value ? undefined : "560px",
 }));
-
-// NOTE: This is the backend data fetch that gets called in an update interval.
-//       To prevent subsequent calls when the backend is not responding, what would lead to
-//       sending more calls and allocate unnecessary resources on the backend, we use the
-//       dataFetching here to track the fetching and only fetch data if there was a response
-//       from the former call.
-async function getOverviewData() {
-    if (dataFetching) {
-        return;
-    }
-
-    dataFetching = true;
-
-    const overviewResponse: MonitoringOverview | null =
-        await monitoringService.getOverview(examId);
-
-    if (!overviewResponse) {
-        dataFetching = false;
-        return;
-    }
-
-    monitoringStore.monitoringOverviewData = overviewResponse;
-    dataFetching = false;
-}
-
-async function getIndicatorData() {
-    const indicatorResponse: Indicators | null =
-        await indicatorService.getIndicators(examId);
-    if (!indicatorResponse) return;
-
-    monitoringStore.indicators = indicatorResponse;
-
-    if (monitoringStore.indicators?.content) {
-        for (const indicator of monitoringStore.indicators.content) {
-            if (indicator.type === "BATTERY_STATUS") {
-                if (indicator.color) {
-                    monitoringStore.batteryStatusDefaultColor =
-                        "#" + indicator.color;
-                }
-            } else if (indicator.type === "WLAN_STATUS") {
-                if (indicator.color) {
-                    monitoringStore.wlanStatusDefaultColor =
-                        "#" + indicator.color;
-                }
-            }
-        }
-    }
-}
-
-async function startIntervalRefresh() {
-    getOverviewData();
-    intervalRefresh = setInterval(async () => {
-        getOverviewData();
-    }, REFRESH_INTERVAL);
-}
-
-function stopIntervalRefresh() {
-    if (intervalRefresh) {
-        clearInterval(intervalRefresh);
-        intervalRefresh = null;
-    }
-}
 </script>

@@ -5,14 +5,18 @@ import {
     createExamAdministration as createExamAdministrationSdk,
     deleteExamAdministration as deleteExamAdministrationSdk,
     deleteSebRestriction as deleteSebRestrictionSdk,
+    deleteSecurityGrant as deleteSecurityGrantSdk,
     editExamAdministration as editExamAdministrationSdk,
     editExamConfigurationMapping as editExamConfigurationMappingSdk,
     getActiveSebClients as getActiveSebClientsSdk,
+    getAppSignatureKeyInfo as getAppSignatureKeyInfoSdk,
     getExamAdministrationById as getExamAdministrationByIdSdk,
     getExamAdministrations as getExamAdministrationsSdk,
     getExamConfigMappings as getExamConfigMappingsSdk,
     getExamKeysForFollowup as getExamKeysForFollowupSdk,
     getSebRestriction as getSebRestrictionSdk,
+    getSecurityKeyEntries as getSecurityKeyEntriesSdk,
+    grantAppSignatureKey as grantAppSignatureKeySdk,
     saveSebRestrictionData as saveSebRestrictionDataSdk,
     screenProctoringActivation as screenProctoringActivationSdk,
     screenProctoringGroupApply as screenProctoringGroupApplySdk,
@@ -23,6 +27,12 @@ import type {
     GetExamAdministrationsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    type AppSignatureKey,
+    type AppSignatureKeyGrant,
+    appSignatureKeyGrantSchema,
+    appSignatureKeySchema,
+} from "@/models/appSignatureKey.ts";
 import {
     activeSebClientCountSchema,
     type Exam,
@@ -43,15 +53,10 @@ import {
     examConfigurationMapSchema,
 } from "@/models/examConfigurationMap.ts";
 import {
-    AppSignatureKey,
-    GrantedAppSignatureKey,
-} from "@/models/seb-server/appSignatureKey";
-import {
     sebLockAppliedSchema,
     type SebRestriction,
     sebRestrictionSchema,
 } from "@/models/sebRestriction.ts";
-import * as apiService from "@/services/apiService";
 import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
 import {
     decodePage,
@@ -59,8 +64,6 @@ import {
     decodeWire,
     encodeWire,
 } from "@/services/errors/wireCodec.ts";
-
-const baseUrl = "/exam" as const;
 
 export const getExams = (
     query?: GetExamAdministrationsData["query"],
@@ -206,49 +209,40 @@ export const createExam = (exam: ExamCreate): Promise<number> =>
 export const createExamWithURL = (exam: ExamWithURLCreate): Promise<number> =>
     postExamCreate(encodeWire(examWithURLCreateSchema, exam));
 
-export const getExamAppSignatureKeys = async (
-    id: string,
+export const getAppSignatureKeys = (
+    examId: number,
 ): Promise<AppSignatureKey[]> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${id}/sebkeyinfo`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+    getAppSignatureKeyInfoSdk({ client, path: { parentModelId: examId } }).then(
+        ({ data, config }) =>
+            decodeRows(appSignatureKeySchema, data, config).rows,
+    );
 
-export const getGrantedExamAppSignatureKeys = async (
-    parentId: string,
-): Promise<GrantedAppSignatureKey[]> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${parentId}/grant`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+export const getAppSignatureKeyGrants = (
+    examId: number,
+): Promise<AppSignatureKeyGrant[]> =>
+    getSecurityKeyEntriesSdk({ client, path: { parentModelId: examId } }).then(
+        ({ data, config }) =>
+            decodeRows(appSignatureKeyGrantSchema, data, config).rows,
+    );
 
-export const grantExamAppSignatureKeys = async (
-    tagName: string,
-    parentId: string,
-    id: string,
-): Promise<GrantedAppSignatureKey> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${parentId}/grant/${id}`,
-            data: {},
-            options: {
-                _authType: "seb",
-                params: { tag: tagName },
-            },
-        })
-    ).data;
+// Grants the app signature key the connection sent. The grant writes answer with what they changed,
+// which the GUI doesn't read: their hooks reload the keys and the grants.
+export const grantAppSignatureKey = (
+    examId: number,
+    connectionId: number,
+    tag: string,
+): Promise<void> =>
+    grantAppSignatureKeySdk({
+        client,
+        path: { parentModelId: examId, modelId: connectionId },
+        body: { tag },
+    }).then(() => undefined);
 
-export const removeGrantExamAppSignatureKeys = async (
-    parentId: string,
-    id: string,
-): Promise<AppSignatureKey[]> =>
-    (
-        await apiService.deleteRequest({
-            url: `${baseUrl}/${parentId}/grant/${id}`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+export const removeAppSignatureKeyGrant = (
+    examId: number,
+    grantId: number,
+): Promise<void> =>
+    deleteSecurityGrantSdk({
+        client,
+        path: { parentModelId: examId, modelId: grantId },
+    }).then(() => undefined);

@@ -2,7 +2,10 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 
 import { expect, test } from "../fixtures/table-list-fixtures";
+import { requestParam } from "../mocks/monitoring-mock-backend.ts";
 import {
+    ASK_KEY_GRANTED,
+    ASK_KEY_NOT_GRANTED,
     buildMonitoringOverview,
     connectionsInState,
     MONITORED_EXAM_ID,
@@ -181,6 +184,91 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringOverview.expectMonitoringDisabledWarning(
                 en.monitoringOverview.warning.notRunning,
             );
+        });
+    });
+    test("G the app signature key dialog lists the keys and their connections", async ({
+        monitoringOverview,
+    }) => {
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+
+        await test.step("the overview counts the keys", async () => {
+            await monitoringOverview.expectAskKeyCount(2);
+        });
+
+        await test.step("the dialog shows each key with its grant and connections", async () => {
+            await monitoringOverview.openAskDialog();
+            await monitoringOverview.expectAskKey(ASK_KEY_NOT_GRANTED, {
+                granted: false,
+                connections: 2,
+            });
+            await monitoringOverview.expectAskKey(ASK_KEY_GRANTED, {
+                granted: true,
+                connections: 1,
+            });
+        });
+
+        await test.step("selecting a key lists its connections", async () => {
+            await monitoringOverview.selectAskKey(ASK_KEY_NOT_GRANTED);
+            await monitoringOverview.expectAskConnections([
+                "student-1",
+                "student-2",
+            ]);
+        });
+    });
+
+    test("H granting a key sends its tag and shows the key granted", async ({
+        monitoringOverview,
+    }) => {
+        const page = monitoringOverview.page;
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+        await monitoringOverview.openAskDialog();
+        await monitoringOverview.selectAskKey(ASK_KEY_NOT_GRANTED);
+
+        await test.step("grant sends POST grant/<first connection> with the tag", async () => {
+            const request = page.waitForRequest(
+                (r) =>
+                    r.method() === "POST" &&
+                    new RegExp(
+                        `/exam/${MONITORED_EXAM_ID}/grant/1(?:$|\\?)`,
+                    ).test(r.url()),
+            );
+            await monitoringOverview.grantAskKey("Room B laptops");
+            expect(requestParam(await request, "tag")).toBe("Room B laptops");
+        });
+
+        await test.step("the key shows granted", async () => {
+            await monitoringOverview.expectAskKey(ASK_KEY_NOT_GRANTED, {
+                granted: true,
+                connections: 2,
+            });
+        });
+    });
+
+    test("I removing a grant sends DELETE and shows the key not granted", async ({
+        monitoringOverview,
+    }) => {
+        const page = monitoringOverview.page;
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+        await monitoringOverview.openAskDialog();
+        await monitoringOverview.selectAskKey(ASK_KEY_GRANTED);
+
+        await test.step("remove sends DELETE grant/<grant id>", async () => {
+            const request = page.waitForRequest(
+                (r) =>
+                    r.method() === "DELETE" &&
+                    new RegExp(
+                        `/exam/${MONITORED_EXAM_ID}/grant/1(?:$|\\?)`,
+                    ).test(r.url()),
+            );
+            await monitoringOverview.removeAskGrant();
+            await request;
+        });
+
+        await test.step("the key shows not granted", async () => {
+            await monitoringOverview.expectAskKey(ASK_KEY_GRANTED, {
+                granted: false,
+                connections: 1,
+            });
         });
     });
 });

@@ -60,23 +60,23 @@
 import { computed } from "vue";
 import { VAvatar, VCard, VDivider, VHover, VIcon } from "vuetify/components";
 
+import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
 import {
     IndicatorEnum,
     MonitoringHeaderEnum,
 } from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 const props = defineProps<{
     examId: string;
+    overview: MonitoringOverview;
 }>();
 
 const examId = props.examId;
-const monitoringStore = useMonitoringStore();
 
 const indicators = computed(() => {
-    const data = monitoringStore.monitoringOverviewData?.indicators;
+    const data = props.overview.indicators;
     if (data == null) {
         return [];
     }

@@ -7,49 +7,6 @@ export type MonitoringClientConnection = {
     iv: Record<string, string>;
 };
 
-export type OverviewClientGroup = {
-    id: number;
-    name: string;
-    clientAmount: number;
-    activeClients: number;
-    spsGroupUUID?: string;
-    type: string;
-    typeValue: string;
-};
-
-export type MonitoringOverview = {
-    clientStates: {
-        total: number;
-        CONNECTION_REQUESTED?: number;
-        READY?: number;
-        ACTIVE?: number;
-        DISABLED?: number;
-        MISSING?: number;
-        CLOSED?: number;
-    };
-
-    clientGroups: OverviewClientGroup[];
-
-    indicators: {
-        BATTERY_STATUS?: {
-            color?: string;
-            incident: number;
-            warning: number;
-        };
-        WLAN_STATUS?: {
-            color?: string;
-            incident: number;
-            warning: number;
-        };
-    };
-
-    notifications: {
-        total: number;
-        LOCK_SCREEN?: number;
-        RAISE_HAND?: number;
-    };
-};
-
 export type ScreenProctoringData = {
     uuid: string;
     name: string;
