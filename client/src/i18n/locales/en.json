@@ -669,6 +669,9 @@
             "archive": "Archive this Exam",
             "archiveSelected": "Archive selected"
         },
+        "errors": {
+            "downloadSEBLogsFailed": "Failed to export the SEB Logs"
+        },
         "archive": {
             "confirm": {
                 "title": "Archive this exam?",

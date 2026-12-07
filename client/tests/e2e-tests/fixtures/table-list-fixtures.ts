@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { test as base } from "../../shared/fixtures/wireWarnings.ts";
 import { ProfileMenuModel } from "../../shared/page-models/layout/profile-menu.model.ts";
+import { AnalyzeListModel } from "../../shared/page-models/models/analyze/analyze-list.model.ts";
 import { ArchiveListModel } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { AssessmentToolsListModel } from "../../shared/page-models/models/assessment-tool/assessment-tools-list.model.ts";
 import { CertificatesListModel } from "../../shared/page-models/models/certificate/certificates-list.model.ts";
@@ -11,6 +12,7 @@ import { ExamCreateModel } from "../../shared/page-models/models/exam/exam-creat
 import { ExamsListModel } from "../../shared/page-models/models/exam/exams-list.model.ts";
 import { ExamTemplateModel } from "../../shared/page-models/models/exam-template/exam-template.model.ts";
 import { ExamTemplateCreateModel } from "../../shared/page-models/models/exam-template/exam-template-create.model.ts";
+import { MonitoringListModel } from "../../shared/page-models/models/monitoring/monitoring-list.model.ts";
 import { LoginPageModel } from "../../shared/page-models/models/user-account/login-page.model.ts";
 import { UserAccountRegisterModel } from "../../shared/page-models/models/user-account/user-account-register.model.ts";
 import { loginAsTestAdmin } from "../../utils/authenticate.ts";
@@ -33,6 +35,8 @@ type Fixtures = {
     archiveExams: ArchiveListModel;
     examCreate: ExamCreateModel;
     exam: ExamModel;
+    monitoringExams: MonitoringListModel;
+    analyzeExams: AnalyzeListModel;
 };
 
 export const test = base.extend<Fixtures>({
@@ -97,6 +101,14 @@ export const test = base.extend<Fixtures>({
 
     exam: async ({ loggedInPage }, use) => {
         await use(new ExamModel(loggedInPage));
+    },
+
+    monitoringExams: async ({ loggedInPage }, use) => {
+        await use(new MonitoringListModel(loggedInPage));
+    },
+
+    analyzeExams: async ({ loggedInPage }, use) => {
+        await use(new AnalyzeListModel(loggedInPage));
     },
 });
 

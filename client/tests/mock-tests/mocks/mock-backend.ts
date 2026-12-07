@@ -1019,7 +1019,7 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- monitoring (07-monitoring) ---------------------------------------------
     await page.route(
-        /\/api\/monitoring(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring(?:$|\?)/,
         getOnly((route, url) =>
             json(route, pagedSpecificEnvelope(EXAMS, url, "exam")),
         ),
@@ -1027,7 +1027,7 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- analyze / finished exams (08-analyze) ----------------------------------
     await page.route(
-        /\/api\/monitoring\/finishedexams(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/,
         getOnly((route, url) =>
             json(route, pagedSpecificEnvelope(FINISHED_EXAMS, url, "exam")),
         ),
@@ -1035,7 +1035,7 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- SEB client log export (downloadSEBLogs row action on 08-analyze) ------
     await page.route(
-        /\/api\/seb-client-event\/export(?:$|\?)/,
+        /\/api\/admin-api\/v1\/seb-client-event\/export(?:$|\?)/,
         getOnly((route) =>
             route.fulfill({
                 status: 200,

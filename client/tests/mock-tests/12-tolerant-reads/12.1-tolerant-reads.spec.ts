@@ -41,6 +41,10 @@ const EXAM_TEMPLATE_LIST_REQUEST =
 
 const CLIENT_GROUPS_REQUEST = /\/api\/admin-api\/v1\/client-group(?:$|\?)/;
 
+const MONITORING_LIST_REQUEST = /\/api\/admin-api\/v1\/monitoring(?:$|\?)/;
+const FINISHED_EXAMS_REQUEST =
+    /\/api\/admin-api\/v1\/monitoring\/finishedexams(?:$|\?)/;
+
 const UNKNOWN_STATUS_EXAM_ID = 9902;
 const NEW_TYPE_TEMPLATE_ID = 9903;
 
@@ -414,6 +418,112 @@ test.describe("12 Tolerant reads", () => {
                 .toContain(
                     "ipRangeEnd: Client group is missing its ipRangeEnd",
                 );
+        });
+    });
+
+    test("J the monitoring list shows the exams it can read and says which it skipped", async ({
+        monitoringExams,
+    }) => {
+        const newTypeExamId = 9971;
+        await serve(monitoringExams.page, MONITORING_LIST_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 10,
+            content: [
+                {
+                    ...UPCOMING_EXAM,
+                    id: newTypeExamId,
+                    quizName: "e2e-tolerant-reads-new-type",
+                    type: "NEW_TYPE",
+                    status: "RUNNING",
+                },
+                {
+                    ...UPCOMING_EXAM,
+                    id: UNKNOWN_STATUS_EXAM_ID,
+                    quizName: "e2e-tolerant-reads-paused",
+                    status: "PAUSED",
+                },
+                {
+                    ...UPCOMING_EXAM,
+                    id: undefined,
+                    quizName: "e2e-tolerant-reads-no-id",
+                },
+            ],
+        });
+
+        await monitoringExams.goto();
+
+        await test.step("a type and a status this GUI doesn't know are shown as unknown", async () => {
+            await expect(
+                monitoringExams.table.cell(newTypeExamId, "type"),
+            ).toHaveText(unknownValue("NEW_TYPE"));
+            await expect(
+                monitoringExams.table.cell(UNKNOWN_STATUS_EXAM_ID, "status"),
+            ).toHaveText(unknownValue("PAUSED"));
+        });
+
+        await test.step("the exam without an id is skipped, and the list says so", async () => {
+            await expect(monitoringExams.table.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
+        });
+    });
+
+    test("K the analyze list shows the exams it can read and says which it skipped", async ({
+        analyzeExams,
+    }) => {
+        const newTypeExamId = 9972;
+        await serve(analyzeExams.page, FINISHED_EXAMS_REQUEST, {
+            number_of_pages: 1,
+            page_number: 1,
+            page_size: 10,
+            content: [
+                {
+                    ...UPCOMING_EXAM,
+                    id: newTypeExamId,
+                    quizName: "e2e-tolerant-reads-new-type",
+                    type: "NEW_TYPE",
+                    status: "FINISHED",
+                    additionalAttributes: { enableScreenProctoring: "true" },
+                },
+                {
+                    ...UPCOMING_EXAM,
+                    id: UNKNOWN_STATUS_EXAM_ID,
+                    quizName: "e2e-tolerant-reads-paused",
+                    status: "PAUSED",
+                },
+                {
+                    ...UPCOMING_EXAM,
+                    id: undefined,
+                    quizName: "e2e-tolerant-reads-no-id",
+                },
+            ],
+        });
+
+        await analyzeExams.goto();
+
+        await test.step("a type and a status this GUI doesn't know are shown as unknown", async () => {
+            await expect(
+                analyzeExams.table.cell(newTypeExamId, "type"),
+            ).toHaveText(unknownValue("NEW_TYPE"));
+            await expect(
+                analyzeExams.table.cell(UNKNOWN_STATUS_EXAM_ID, "status"),
+            ).toHaveText(unknownValue("PAUSED"));
+        });
+
+        await test.step("the exam of an unknown type still offers its screen proctoring", async () => {
+            await expect(
+                analyzeExams.showScreenProctoringButton(newTypeExamId),
+            ).toBeVisible();
+            await expect(
+                analyzeExams.showScreenProctoringButton(UNKNOWN_STATUS_EXAM_ID),
+            ).toHaveCount(0);
+        });
+
+        await test.step("the exam without an id is skipped, and the list says so", async () => {
+            await expect(analyzeExams.table.skippedRowsNotice).toContainText(
+                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+            );
         });
     });
 });

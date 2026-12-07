@@ -1334,12 +1334,12 @@ export type ClientMonitoringDataView = {
     grantChecked?: boolean;
     grantDenied?: boolean;
     sebversionDenied?: boolean;
-    nf?: number;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
     lat?: number;
     iv?: {
         [key: string]: string;
     };
+    nf?: number;
     id?: number;
 };
 
@@ -11900,12 +11900,15 @@ export type ExportEventsData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * Exports the events of the SEB client connections of this exam.
+         */
+        examId?: number;
         institutionId?: number;
         exportType: 'CSV';
         includeConnectionDetails?: boolean;
         includeExamDetails?: boolean;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/seb-client-event/export';
 };
@@ -11941,10 +11944,12 @@ export type ExportEventsError = ExportEventsErrors[keyof ExportEventsErrors];
 
 export type ExportEventsResponses = {
     /**
-     * OK
+     * The SEB client events in the requested export format.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type ExportEventsResponse = ExportEventsResponses[keyof ExportEventsResponses];
 
 export type DeleteClientConnectionData = {
     body?: unknown;
@@ -13052,12 +13057,27 @@ export type GetOrientationsByIdsResponse = GetOrientationsByIdsResponses[keyof G
 export type GetExamMonitoringsData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: RUNNING, TEST_RUN or both comma-separated (the default).
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
         institutionId?: number;
         page_number?: number;
         page_size?: number;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/monitoring';
 };
@@ -13459,12 +13479,31 @@ export type GetOverviewDataResponse = GetOverviewDataResponses[keyof GetOverview
 export type GetFinishedExamsPageData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: FINISHED, ARCHIVED or both comma-separated (the default).
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
+        /**
+         * Filters exams by active state. Default: active exams only.
+         */
+        active?: boolean;
         institutionId?: number;
         page_number?: number;
         page_size?: number;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/monitoring/finishedexams';
 };

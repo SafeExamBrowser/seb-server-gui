@@ -1,11 +1,8 @@
 import { computed } from "vue";
 
-import type {
-    CellFormatter,
-    TableHeader,
-} from "@/components/widgets/entity-table/types.ts";
+import type { TableHeader } from "@/components/widgets/entity-table/types.ts";
+import { examCellFormatters } from "@/pages/(app)/exam/composables/useExamTableHeaders.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
 
 const TRANSLATION_PREFIX = "monitoringExams.main";
 
@@ -40,14 +37,5 @@ export function useMonitoringTableHeaders() {
         },
     ]);
 
-    const cellFormatters: Record<string, CellFormatter> = {
-        quizStartTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
-        quizEndTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
-        type: (value) => (value ? translate(String(value)) : ""),
-        status: (value) => (value ? translate(String(value)) : ""),
-    };
-
-    return { headers, cellFormatters };
+    return { headers, cellFormatters: examCellFormatters };
 }

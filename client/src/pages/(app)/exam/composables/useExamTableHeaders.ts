@@ -7,19 +7,22 @@ import type {
 import { EXAM_STATUS_VALUES, EXAM_TYPE_VALUES } from "@/models/exam.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import {
-    formatDateToReadableDateTime,
-    formatIsoToReadableDateTime,
-} from "@/utils/timeUtils.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
 const TRANSLATION_PREFIX = "examList.main";
 
-const formatExamTime: CellFormatter = (value) => {
-    if (value instanceof Date) {
-        return formatDateToReadableDateTime(value);
-    }
-    // the analyze list still reads the legacy model, with the wire's ISO string
-    return value ? formatIsoToReadableDateTime(String(value)) : "";
+const formatExamTime: CellFormatter = (value) =>
+    value instanceof Date ? formatDateToReadableDateTime(value) : "";
+
+export const examCellFormatters: Record<string, CellFormatter> = {
+    quizStartTime: formatExamTime,
+    quizEndTime: formatExamTime,
+    type: (value) =>
+        value ? enumValueLabel(EXAM_TYPE_VALUES, String(value), translate) : "",
+    status: (value) =>
+        value
+            ? enumValueLabel(EXAM_STATUS_VALUES, String(value), translate)
+            : "",
 };
 
 export function useExamTableHeaders() {
@@ -53,18 +56,5 @@ export function useExamTableHeaders() {
         },
     ]);
 
-    const cellFormatters: Record<string, CellFormatter> = {
-        quizStartTime: formatExamTime,
-        quizEndTime: formatExamTime,
-        type: (value) =>
-            value
-                ? enumValueLabel(EXAM_TYPE_VALUES, String(value), translate)
-                : "",
-        status: (value) =>
-            value
-                ? enumValueLabel(EXAM_STATUS_VALUES, String(value), translate)
-                : "",
-    };
-
-    return { headers, cellFormatters };
+    return { headers, cellFormatters: examCellFormatters };
 }

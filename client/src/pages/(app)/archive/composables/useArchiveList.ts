@@ -11,7 +11,7 @@ import {
     TYPE_FILTER_KEY,
 } from "@/pages/(app)/exam/composables/useExamFilters.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
-import { assignExamSelectPagingOptions } from "@/utils/table/tableUtils.ts";
+import { toExamListQuery } from "@/utils/table/tableUtils.ts";
 
 const ARCHIVE_STATUSES = `${EXAM_STATUS.ARCHIVED},${EXAM_STATUS.FINISHED},${EXAM_STATUS.RUNNING}`;
 
@@ -53,13 +53,15 @@ export const useArchiveList = () => {
     );
 
     const archiveQuery = computed<GetExamAdministrationsData["query"]>(() =>
-        assignExamSelectPagingOptions(
-            options.value,
-            searchField.value,
-            dateTimestamp.value,
-            selectedFilters.value[TYPE_FILTER_KEY],
-            toArchiveStatus(selectedFilters.value[EXAM_STATUS_FILTER_KEY]),
-        ),
+        toExamListQuery({
+            paging: options.value,
+            quizName: searchField.value,
+            startTimestamp: dateTimestamp.value ?? undefined,
+            type: selectedFilters.value[TYPE_FILTER_KEY],
+            status: toArchiveStatus(
+                selectedFilters.value[EXAM_STATUS_FILTER_KEY],
+            ),
+        }),
     );
 
     const {

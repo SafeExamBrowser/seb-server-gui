@@ -107,18 +107,29 @@ export class EntityTableModel {
         await expect(this.row(id)).toHaveCount(0);
     }
 
-    // the rows the table shows, top to bottom, exactly these
-    async expectRows(ids: (string | number)[]) {
-        const rows = this.root.locator("tbody tr[data-testid]");
-        await expect
-            .poll(() =>
-                rows.evaluateAll((elements) =>
-                    elements.map((element) =>
-                        element.getAttribute("data-testid"),
-                    ),
+    // the ids of the rows the table shows, top to bottom
+    async rowIds() {
+        const prefix = `${this.testIdBase}-row-`;
+        const testIds = await this.root
+            .locator("tbody tr[data-testid]")
+            .evaluateAll((elements) =>
+                elements.map(
+                    (element) => element.getAttribute("data-testid") ?? "",
                 ),
-            )
-            .toEqual(ids.map((id) => `${this.testIdBase}-row-${id}`));
+            );
+        return testIds.map((testId) => testId.slice(prefix.length));
+    }
+
+    // the rows the table shows, top to bottom, exactly these
+    async expectRows(ids: readonly (string | number)[]) {
+        await expect.poll(() => this.rowIds()).toEqual(ids.map(String));
+    }
+
+    // the rows the table shows, exactly these, in any order (for a list the backend doesn't sort)
+    async expectRowsInAnyOrder(ids: readonly (string | number)[]) {
+        await expect
+            .poll(async () => (await this.rowIds()).sort())
+            .toEqual(ids.map(String).sort());
     }
 
     async expectStatusText(id: string | number, text: "Active" | "Inactive") {

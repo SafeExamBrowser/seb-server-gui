@@ -5,15 +5,33 @@ import type {
     TableItem,
 } from "@/components/widgets/entity-table/types.ts";
 import i18n from "@/i18n";
-import { Exam } from "@/models/seb-server/exam";
-import { downloadSEBLogsForExam } from "@/services/seb-server/monitoringService";
+import { useExportExamLogsMutation } from "@/pages/(app)/analyze/api/useExportExamLogsMutation.ts";
+import { notify } from "@/services/notifications/notify.ts";
 import { downloadBlob } from "@/utils/downloadUtils.ts";
-import { stringToBoolean } from "@/utils/generalUtils";
 import * as timeUtils from "@/utils/timeUtils.ts";
 
 export function useAnalyzeTableActions(deps: {
     onShowSPS: (item: TableItem) => void;
 }) {
+    const { mutateAsync: exportLogs } = useExportExamLogsMutation();
+
+    const handleDownloadSebLogs = async (item: TableItem) => {
+        if (typeof item.id !== "number") {
+            return;
+        }
+
+        try {
+            const blob = await exportLogs(item.id);
+            downloadBlob(blob, getExamConfigFileName(item));
+        } catch (error) {
+            notify.serverError(error, {
+                titleOverride: i18n.global.t(
+                    "examList.errors.downloadSEBLogsFailed",
+                ),
+            });
+        }
+    };
+
     return computed<TableAction[]>(() => [
         {
             key: "showScreenProctoring",
@@ -30,21 +48,9 @@ export function useAnalyzeTableActions(deps: {
             icon: "mdi-download",
             label: i18n.global.t("examList.actions.downloadSEBLogs"),
             tooltip: i18n.global.t("examList.actions.downloadSEBLogs"),
-            onClick: downloadSEBLogs,
+            onClick: handleDownloadSebLogs,
         },
     ]);
-}
-
-async function downloadSEBLogs(item: TableItem) {
-    if (item.id != null) {
-        const blobResponse = await downloadSEBLogsForExam(String(item.id));
-
-        if (blobResponse == null) {
-            return;
-        }
-
-        downloadBlob(blobResponse, getExamConfigFileName(item));
-    }
 }
 
 function getExamConfigFileName(item: TableItem): string {
@@ -58,12 +64,5 @@ function getExamConfigFileName(item: TableItem): string {
 }
 
 function spsEnabled(item: TableItem): boolean {
-    const exam: Exam = item as Exam;
-    if (
-        !exam.additionalAttributes ||
-        !exam.additionalAttributes.enableScreenProctoring
-    )
-        return false;
-
-    return stringToBoolean(exam.additionalAttributes.enableScreenProctoring);
+    return item.screenProctoringEnabled === true;
 }

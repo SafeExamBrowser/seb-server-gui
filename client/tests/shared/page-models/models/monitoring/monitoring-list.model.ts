@@ -9,6 +9,8 @@ export const MONITORING_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
 } as const;
 
 // useMonitoringFilters.ts defines these filter sections without a
@@ -23,7 +25,7 @@ const config: TableListPageConfig = {
         method: "GET",
         // Anchored so it does not also match /monitoring/finishedexams (the
         // 08-analyze endpoint) or /monitoring/{examId} detail routes.
-        urlRegex: /\/api\/monitoring(?:$|\?)/i,
+        urlRegex: /\/api\/admin-api\/v1\/monitoring(?:$|\?)/i,
         expectedStatuses: [200, 304],
     },
 };

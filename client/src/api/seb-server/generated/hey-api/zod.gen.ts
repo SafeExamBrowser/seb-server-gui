@@ -1306,7 +1306,6 @@ export const zClientMonitoringDataView = z.object({
     grantChecked: z.boolean().optional(),
     grantDenied: z.boolean().optional(),
     sebversionDenied: z.boolean().optional(),
-    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     st: z.enum([
         'UNDEFINED',
         'CONNECTION_REQUESTED',
@@ -1317,6 +1316,7 @@ export const zClientMonitoringDataView = z.object({
     ]).optional(),
     lat: z.int().optional(),
     iv: z.record(z.string(), z.string()).optional(),
+    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     id: z.int().optional()
 });
 
@@ -3855,13 +3855,18 @@ export const zGetClientEventsByIdsQuery = z.object({
 export const zGetClientEventsByIdsResponse = z.array(zClientEvent);
 
 export const zExportEventsQuery = z.object({
+    examId: z.int().optional(),
     institutionId: z.int().optional(),
     exportType: z.enum(['CSV']),
     includeConnectionDetails: z.boolean().optional().default(true),
     includeExamDetails: z.boolean().optional().default(false),
-    sort: z.string().optional(),
-    allRequestParams: zMultiValueMapStringStringWritable
+    sort: z.string().optional()
 });
+
+/**
+ * The SEB client events in the requested export format.
+ */
+export const zExportEventsResponse = z.string();
 
 export const zDeleteClientConnectionBody = z.unknown();
 
@@ -4114,11 +4119,14 @@ export const zGetOrientationsByIdsQuery = z.object({
 export const zGetOrientationsByIdsResponse = z.array(zOrientation);
 
 export const zGetExamMonitoringsQuery = z.object({
+    quizName: z.string().optional(),
+    status: z.string().optional(),
+    type: z.string().optional(),
+    start_timestamp_millis: z.int().optional(),
     institutionId: z.int().optional(),
     page_number: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
-    sort: z.string().optional(),
-    allRequestParams: zMultiValueMapStringStringWritable
+    sort: z.string().optional()
 });
 
 /**
@@ -4233,11 +4241,15 @@ export const zGetOverviewDataQuery = z.object({
 export const zGetOverviewDataResponse = zExamMonitoringOverviewData;
 
 export const zGetFinishedExamsPageQuery = z.object({
+    quizName: z.string().optional(),
+    status: z.string().optional(),
+    type: z.string().optional(),
+    start_timestamp_millis: z.int().optional(),
+    active: z.boolean().optional(),
     institutionId: z.int().optional(),
     page_number: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
-    sort: z.string().optional(),
-    allRequestParams: zMultiValueMapStringStringWritable
+    sort: z.string().optional()
 });
 
 /**

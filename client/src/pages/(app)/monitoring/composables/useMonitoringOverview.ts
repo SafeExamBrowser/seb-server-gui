@@ -38,6 +38,7 @@ export const useMonitoringOverview = () => {
     return {
         list: reactive({
             items: list.items,
+            skippedRows: list.skippedRows,
             pageCount: list.pageCount,
             errors: list.errors,
             options: list.options,

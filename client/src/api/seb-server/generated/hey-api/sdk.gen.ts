@@ -3250,6 +3250,7 @@ export const getClientEventsByIds = <ThrowOnError extends boolean = true>(option
 });
 
 export const exportEvents = <ThrowOnError extends boolean = true>(options: Options<ExportEventsData, ThrowOnError>): RequestResult<ExportEventsResponses, ExportEventsErrors, ThrowOnError> => (options.client ?? client).get<ExportEventsResponses, ExportEventsErrors, ThrowOnError>({
+    responseType: 'blob',
     security: [{
             key: 'oauth',
             scheme: 'bearer',
@@ -3619,7 +3620,7 @@ export const getOrientationsByIds = <ThrowOnError extends boolean = true>(option
     ...options
 });
 
-export const getExamMonitorings = <ThrowOnError extends boolean = true>(options: Options<GetExamMonitoringsData, ThrowOnError>): RequestResult<GetExamMonitoringsResponses, GetExamMonitoringsErrors, ThrowOnError> => (options.client ?? client).get<GetExamMonitoringsResponses, GetExamMonitoringsErrors, ThrowOnError>({
+export const getExamMonitorings = <ThrowOnError extends boolean = true>(options?: Options<GetExamMonitoringsData, ThrowOnError>): RequestResult<GetExamMonitoringsResponses, GetExamMonitoringsErrors, ThrowOnError> => (options?.client ?? client).get<GetExamMonitoringsResponses, GetExamMonitoringsErrors, ThrowOnError>({
     responseType: 'json',
     security: [{
             key: 'oauth',
@@ -3707,7 +3708,7 @@ export const getOverviewData = <ThrowOnError extends boolean = true>(options: Op
     ...options
 });
 
-export const getFinishedExamsPage = <ThrowOnError extends boolean = true>(options: Options<GetFinishedExamsPageData, ThrowOnError>): RequestResult<GetFinishedExamsPageResponses, GetFinishedExamsPageErrors, ThrowOnError> => (options.client ?? client).get<GetFinishedExamsPageResponses, GetFinishedExamsPageErrors, ThrowOnError>({
+export const getFinishedExamsPage = <ThrowOnError extends boolean = true>(options?: Options<GetFinishedExamsPageData, ThrowOnError>): RequestResult<GetFinishedExamsPageResponses, GetFinishedExamsPageErrors, ThrowOnError> => (options?.client ?? client).get<GetFinishedExamsPageResponses, GetFinishedExamsPageErrors, ThrowOnError>({
     responseType: 'json',
     security: [{
             key: 'oauth',
