@@ -125,11 +125,6 @@ export function wait(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function parseIfNumber(value: string): string | number {
-    const num = Number(value);
-    return !isNaN(num) ? num : value;
-}
-
 export function formatPing(milliseconds: number | null): string {
     if (milliseconds === null || milliseconds === undefined) return "-";
 

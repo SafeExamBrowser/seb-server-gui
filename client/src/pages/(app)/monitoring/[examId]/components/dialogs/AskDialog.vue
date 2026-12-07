@@ -268,9 +268,11 @@ import {
 } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { CLIENT_CONNECTION_STATUS_VALUES } from "@/models/clientConnection.ts";
 import { isKnownEnumValue } from "@/models/codecs.ts";
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
+import {
+    CLIENT_STATE_VALUES,
+    type ClientState,
+} from "@/models/monitoringConnection.ts";
 import { useAppSignatureKeyGrantsQuery } from "@/pages/(app)/monitoring/[examId]/api/useAppSignatureKeyGrantsQuery.ts";
 import { useAppSignatureKeysQuery } from "@/pages/(app)/monitoring/[examId]/api/useAppSignatureKeysQuery.ts";
 import { useClientConnectionsQuery } from "@/pages/(app)/monitoring/[examId]/api/useClientConnectionsQuery.ts";
@@ -279,7 +281,7 @@ import { useRemoveAppSignatureKeyGrantMutation } from "@/pages/(app)/monitoring/
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { notify } from "@/services/notifications/notify.ts";
 import {
-    CONNECTION_STATUS_DISPLAY_ORDER,
+    CLIENT_STATE_DISPLAY_ORDER,
     getConnectionStatusColor,
     getConnectionStatusLabel,
 } from "@/utils/monitoringUtils.ts";
@@ -347,7 +349,7 @@ const selectedAskIdx = ref<number>(-1);
 const page = ref(1);
 const pageSize = 10;
 const searchQuery = ref("");
-const statusFilter = ref<"ALL" | ConnectionStatusEnum>("ALL");
+const statusFilter = ref<"ALL" | ClientState>("ALL");
 const grantKeyInput = ref("");
 
 const isKeySelected = computed(
@@ -369,42 +371,23 @@ const hiddenWhenNoKey = computed(() =>
     isKeySelected.value ? undefined : { visibility: "hidden" as const },
 );
 
-const allStatuses = Object.values(
-    ConnectionStatusEnum,
-) as ConnectionStatusEnum[];
-
-// a status this GUI doesn't know counts towards all connections only
+// a status this GUI doesn't know (or that isn't a filter state, e.g. UNDEFINED) counts towards
+// all connections only
 const knownStatus = (status?: string) =>
-    status !== undefined &&
-    isKnownEnumValue(CLIENT_CONNECTION_STATUS_VALUES, status)
-        ? ConnectionStatusEnum[status]
+    status !== undefined && isKnownEnumValue(CLIENT_STATE_VALUES, status)
+        ? status
         : undefined;
 
-const statusCounts = computed<Record<"ALL" | ConnectionStatusEnum, number>>(
-    () => {
-        const counts = { ALL: 0 } as Record<
-            "ALL" | ConnectionStatusEnum,
-            number
-        >;
+const statusCount = (value: "ALL" | ClientState) =>
+    value === "ALL"
+        ? selectedConnections.value.length
+        : selectedConnections.value.filter(
+              (c) => knownStatus(c.conn?.status) === value,
+          ).length;
 
-        for (const s of allStatuses) counts[s] = 0;
-
-        const conns = selectedConnections.value ?? [];
-        counts.ALL = conns.length;
-
-        for (const c of conns) {
-            const status = knownStatus(c.conn?.status);
-            if (status !== undefined) {
-                counts[status] += 1;
-            }
-        }
-        return counts;
-    },
-);
-
-const STATUS_FILTER_OPTIONS: Array<"ALL" | ConnectionStatusEnum> = [
+const STATUS_FILTER_OPTIONS: Array<"ALL" | ClientState> = [
     "ALL",
-    ...CONNECTION_STATUS_DISPLAY_ORDER,
+    ...CLIENT_STATE_DISPLAY_ORDER,
 ];
 
 const statusItems = computed(() =>
@@ -414,7 +397,7 @@ const statusItems = computed(() =>
             value === "ALL"
                 ? t("monitoringDetails.monitoringASKDialog.statuses.ALL")
                 : getConnectionStatusLabel(value),
-        count: statusCounts.value[value],
+        count: statusCount(value),
         color: value === "ALL" ? undefined : getConnectionStatusColor(value),
     })),
 );

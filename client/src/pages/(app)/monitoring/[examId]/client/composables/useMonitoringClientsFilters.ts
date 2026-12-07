@@ -12,8 +12,9 @@ import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import * as useMonitoringNavigation from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
-    CONNECTION_STATUS_DISPLAY_ORDER,
+    CLIENT_STATE_DISPLAY_ORDER,
     getConnectionStatusColor,
+    getConnectionStatusLabel,
 } from "@/utils/monitoringUtils.ts";
 
 const FILTER_KEYS = [
@@ -36,6 +37,25 @@ export function useMonitoringClientsFilters(
                 typeof queryValue === "string" ? queryValue : undefined;
         }
         return values;
+    });
+
+    // the list's request headers: every client without a filter in the url
+    const clientsFilter = computed(() => {
+        if (
+            Object.keys(route.query).length === 0 ||
+            route.query[MonitoringHeaderEnum.SHOW_ALL]
+        ) {
+            return { "show-all": true };
+        }
+        return {
+            "show-client-groups":
+                filterValues.value[MonitoringHeaderEnum.SHOW_CLIENT_GROUPS],
+            "show-states": filterValues.value[MonitoringHeaderEnum.SHOW_STATES],
+            "show-notifications":
+                filterValues.value[MonitoringHeaderEnum.SHOW_NOTIFCATION],
+            "show-indicators":
+                filterValues.value[MonitoringHeaderEnum.SHOW_INDICATORS],
+        };
     });
 
     const filterSections = computed<FilterSectionDef[]>(() => [
@@ -81,9 +101,9 @@ export function useMonitoringClientsFilters(
     function buildClientStateOptions(): FilterOption[] {
         const clientStates = overview.value?.clientStates;
 
-        return CONNECTION_STATUS_DISPLAY_ORDER.map((state) => ({
+        return CLIENT_STATE_DISPLAY_ORDER.map((state) => ({
             value: state,
-            label: translate(state),
+            label: getConnectionStatusLabel(state),
             color: getConnectionStatusColor(state),
             count: clientStates?.[state] ?? 0,
         }));
@@ -139,6 +159,7 @@ export function useMonitoringClientsFilters(
     }
 
     return {
+        clientsFilter,
         filterValues,
         filterSections,
         applyFilterValues,

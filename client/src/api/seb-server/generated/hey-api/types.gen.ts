@@ -13561,10 +13561,25 @@ export type GetFinishedExamsPageResponse = GetFinishedExamsPageResponses[keyof G
 export type GetMonitoringExamListDataData = {
     body?: never;
     headers?: {
+        /**
+         * If true, lists every client connection of the exam and ignores the filter headers. Otherwise a client is listed if it matches every filter header that is set, and without any the list is empty.
+         */
         'show-all'?: boolean;
+        /**
+         * Comma-separated client states to list (CONNECTION_REQUESTED, READY, ACTIVE, CLOSED, DISABLED), or MISSING for the clients without a recent ping. A client without a recent ping matches only MISSING.
+         */
         'show-states'?: string;
+        /**
+         * Comma-separated ids of the client groups whose clients to list; 0 lists the clients in no group.
+         */
         'show-client-groups'?: string;
+        /**
+         * Comma-separated indicator types (BATTERY_STATUS, WLAN_STATUS): lists the active clients with a warning or an incident of one of them.
+         */
         'show-indicators'?: string;
+        /**
+         * Comma-separated notification types (LOCK_SCREEN, RAISE_HAND): lists the clients with one of them pending.
+         */
         'show-notifications'?: string;
     };
     path: {
