@@ -25,7 +25,7 @@
             <!-- status -->
             <v-chip
                 :color="getConnectionStatusColor(clientState)"
-                class="w-100 font-weight-bold"
+                class="w-100 flex-shrink-0 font-weight-bold"
                 label
                 size="large"
                 variant="tonal"

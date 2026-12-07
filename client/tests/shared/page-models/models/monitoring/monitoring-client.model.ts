@@ -73,9 +73,10 @@ export class MonitoringClientModel extends BasicPageModel {
     }
 
     async expectStatus(statusLabel: string) {
-        await expect(
-            this.page.getByTestId("monitoring-client-detail-status"),
-        ).toHaveText(statusLabel);
+        const status = this.page.getByTestId("monitoring-client-detail-status");
+        await expect(status).toHaveText(statusLabel);
+        // the chip shrinks to nothing when it isn't kept from shrinking in a long panel
+        await expect(status).toBeVisible();
     }
 
     async expectGroups(groupNames: string[]) {
