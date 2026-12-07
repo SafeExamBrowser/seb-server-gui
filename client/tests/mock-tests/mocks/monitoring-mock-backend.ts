@@ -61,7 +61,8 @@ export function requestParam(request: Request, name: string) {
     return new URLSearchParams(request.postData() ?? "").get(name) ?? undefined;
 }
 
-// changed by the action routes, so the next poll returns the new state
+// changed by the action routes (and by specs, as a SEB client would change it), so the next poll
+// returns the new state
 export type MonitoringMockState = {
     connections: Map<string, MockMonitoringConnection>;
     notifications: Map<string, ClientNotification[]>;
@@ -96,7 +97,10 @@ export type MonitoringFilterHeaders = {
 // POST /admin-api/v1/monitoring/:examId/quitAll
 // GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
-export async function installMonitoringMocks(page: Page): Promise<void> {
+// Resolves with the state the routes serve.
+export async function installMonitoringMocks(
+    page: Page,
+): Promise<MonitoringMockState> {
     const state = createMonitoringState();
 
     // registered first, so the more specific /monitoring/:examId/... routes below win
@@ -355,6 +359,8 @@ export async function installMonitoringMocks(page: Page): Promise<void> {
             return json(route, {});
         }),
     );
+
+    return state;
 }
 
 export function createMonitoringState(): MonitoringMockState {
@@ -498,13 +504,17 @@ export function filterConnections(
     );
 }
 
+// a missing ping is a notification flag in the monitoring rows, never a state (st)
 export function toCompactConnection(
     connection: MockMonitoringConnection,
 ): MonitoringClientConnection {
     return {
         id: connection.id,
         nf: connection.flags,
-        st: connection.status,
+        st:
+            connection.status === ConnectionStatusEnum.MISSING
+                ? ConnectionStatusEnum.ACTIVE
+                : connection.status,
         iv: Object.fromEntries(
             Object.entries(connection.indicatorValues).map(([id, value]) => [
                 id,

@@ -130,7 +130,8 @@ function connection(
         id,
         connectionToken: `token-${id}`,
         examUserSessionId: `student-${id}`,
-        sebInfo: "SEB 3.9 (Windows)",
+        // two SEB versions, so the clients can be sorted by their connection info
+        sebInfo: id % 2 === 0 ? "SEB 3.5 (macOS)" : "SEB 3.9 (Windows)",
         groupIds,
         status,
         flags,
