@@ -146,6 +146,21 @@ export const MONITORING_CONNECTIONS = [
     connection(11, ConnectionStatusEnum.CLOSED),
 ];
 
+// the app signature keys the clients of MONITORED_EXAM connected with, and their grants
+export const ASK_KEY_NOT_GRANTED = "ask-key-not-granted";
+export const ASK_KEY_GRANTED = "ask-key-granted";
+
+export const ASK_KEYS = [
+    { keyValue: ASK_KEY_NOT_GRANTED, connectionIds: [1, 2] },
+    { keyValue: ASK_KEY_GRANTED, connectionIds: [3] },
+];
+
+export type MockAskGrant = { id: number; keyValue: string; tag: string };
+
+export const ASK_GRANTS: MockAskGrant[] = [
+    { id: 1, keyValue: ASK_KEY_GRANTED, tag: "Room A laptops" },
+];
+
 export const LOCK_MESSAGE = "Locked by the supervisor";
 export const RAISE_HAND_TEXT = "I need help";
 
