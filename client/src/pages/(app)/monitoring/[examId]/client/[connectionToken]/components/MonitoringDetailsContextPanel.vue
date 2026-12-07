@@ -9,7 +9,7 @@
                     {{ $t("monitoringDetails.info.client") }}
                 </span>
                 <span
-                    v-for="(part, index) in nameParts"
+                    v-for="(part, index) in connection.sessionNameParts"
                     :key="index"
                     :class="
                         index === 0
@@ -24,16 +24,15 @@
 
             <!-- status -->
             <v-chip
-                v-if="currentStatus"
-                :color="getConnectionStatusColor(currentStatus)"
-                class="w-100 font-weight-bold"
+                :color="getConnectionStatusColor(clientState)"
+                class="w-100 flex-shrink-0 font-weight-bold"
                 label
                 size="large"
                 variant="tonal"
                 data-testid="monitoring-client-detail-status"
             >
                 <v-icon :icon="statusIcon" size="18" start />
-                {{ $t(currentStatus) }}
+                {{ getConnectionStatusLabel(clientState) }}
             </v-chip>
 
             <!-- notifications (shown right under the status — they are important) -->
@@ -45,43 +44,14 @@
                         {{ $t("monitoringDetails.main.notifications") }}
                     </h2>
 
-                    <!-- raised hand -->
-                    <v-card
-                        v-if="raiseHandNotification"
-                        class="pa-3"
-                        color="primary"
-                        rounded="lg"
-                        variant="tonal"
-                    >
-                        <div class="d-flex align-center ga-2 mb-1">
-                            <v-icon
-                                color="primary"
-                                icon="mdi-hand-back-right"
-                                size="20"
-                            />
-                            <span class="text-body-medium font-weight-bold">
-                                {{ $t("monitoringDetails.main.raiseHand") }}
-                            </span>
-                        </div>
-                        <div class="text-body-small mb-3">
-                            {{ raiseHandNotification.text }}
-                        </div>
-                        <v-btn
-                            block
-                            color="primary"
-                            :loading="resolveRaiseHandSent"
-                            size="small"
-                            variant="flat"
-                            @click="handleResolveRaiseHand"
-                        >
-                            {{ $t("monitoringDetails.main.resolveRaiseHand") }}
-                        </v-btn>
-                    </v-card>
+                    <SkippedRowsNotice
+                        :skipped-rows="skippedNotifications"
+                        data-test-id="monitoring-client-detail-notifications"
+                    />
 
-                    <!-- lock screen messages -->
                     <v-card
-                        v-for="message in messages"
-                        :key="message.id"
+                        v-for="card in notificationCards"
+                        :key="card.id"
                         class="pa-3"
                         color="primary"
                         rounded="lg"
@@ -90,25 +60,26 @@
                         <div class="d-flex align-center ga-2 mb-1">
                             <v-icon
                                 color="primary"
-                                icon="mdi-monitor-lock"
+                                :icon="card.icon"
                                 size="20"
                             />
                             <span class="text-body-medium font-weight-bold">
-                                {{ $t("monitoringDetails.main.lockScreen") }}
+                                {{ card.title }}
                             </span>
                         </div>
                         <div class="text-body-small mb-3">
-                            {{ message.text }}
+                            {{ card.text }}
                         </div>
                         <v-btn
+                            v-if="card.confirmLabel"
                             block
                             color="primary"
-                            :loading="resolveLockScreenSent"
+                            :loading="isConfirming(card.id)"
                             size="small"
                             variant="flat"
-                            @click="handleResolveMessage(message)"
+                            @click="handleConfirmNotification(card)"
                         >
-                            {{ $t("monitoringDetails.main.unlockScreen") }}
+                            {{ card.confirmLabel }}
                         </v-btn>
                     </v-card>
                 </div>
@@ -116,10 +87,7 @@
             </template>
 
             <!-- groups -->
-            <div
-                v-if="monitoringStore.clientGroupsSingle.length > 0"
-                class="d-flex flex-column ga-2"
-            >
+            <div v-if="clientGroups.length > 0" class="d-flex flex-column ga-2">
                 <h2
                     class="text-body-small font-weight-bold text-uppercase text-medium-emphasis"
                 >
@@ -127,7 +95,7 @@
                 </h2>
                 <div class="d-flex flex-wrap ga-2">
                     <v-chip
-                        v-for="clientGroup in monitoringStore.clientGroupsSingle"
+                        v-for="clientGroup in clientGroups"
                         :key="clientGroup.id"
                         size="small"
                         variant="tonal"
@@ -138,7 +106,10 @@
             </div>
 
             <!-- SEB info -->
-            <div v-if="sebInfoParts.length > 0" class="d-flex flex-column ga-2">
+            <div
+                v-if="connection.sebInfoParts.length > 0"
+                class="d-flex flex-column ga-2"
+            >
                 <h2
                     class="text-body-small font-weight-bold text-uppercase text-medium-emphasis"
                 >
@@ -146,7 +117,7 @@
                 </h2>
                 <div class="d-flex flex-wrap ga-2">
                     <v-chip
-                        v-for="(info, index) in sebInfoParts"
+                        v-for="(info, index) in connection.sebInfoParts"
                         :key="index"
                         color="surface-light"
                         size="small"
@@ -240,11 +211,11 @@
             :aria-labelledby="instructionConfirmDialogTitleId"
         >
             <InstructionConfirmDialog
+                v-if="selectedAction"
                 :title-id="instructionConfirmDialogTitleId"
                 :exam-id="examId"
-                :connection-tokens="connectionToken"
-                :instruction-type="selectedInstructionType"
-                :is-unlock-screens="isSelectedInstructionUnlock"
+                :connection-tokens="[connectionToken]"
+                :action="selectedAction"
                 @close-instruction-confirm-dialog="
                     handleCloseInstructionConfirmDialog
                 "
@@ -265,34 +236,53 @@ import {
     VSheet,
 } from "vuetify/components";
 
-import type { ExamIndicator } from "@/models/indicator.ts";
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import { ClientNotification } from "@/models/seb-server/monitoring.ts";
+import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
+import i18n from "@/i18n";
 import {
-    IndicatorEnum,
-    NotificationEnum,
-} from "@/models/seb-server/monitoringEnums.ts";
+    type ClientNotification,
+    NOTIFICATION_TYPE,
+    NOTIFICATION_TYPE_VALUES,
+    type NotificationType,
+} from "@/models/clientEvent.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import {
+    type ExamIndicator,
+    INDICATOR_TYPE,
+    INDICATOR_TYPE_VALUES,
+    type IndicatorType,
+} from "@/models/indicator.ts";
+import {
+    CLIENT_STATE,
+    clientStateOf,
+    CONNECTION_STATUS,
+    DISPLAYED_CLIENT_STATE_VALUES,
+    type DisplayedClientState,
+    type SingleConnection,
+} from "@/models/monitoringConnection.ts";
+import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import type { SkippedRow } from "@/models/types.ts";
+import { useConfirmNotificationMutation } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useConfirmNotificationMutation.ts";
 import InstructionConfirmDialog from "@/pages/(app)/monitoring/[examId]/client/components/InstructionConfirmDialog.vue";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { notify } from "@/services/notifications/notify.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
-import { getConnectionStatusColor } from "@/utils/monitoringUtils.ts";
+import {
+    getConnectionStatusColor,
+    getConnectionStatusLabel,
+    NOTIFICATION_META,
+} from "@/utils/monitoringUtils.ts";
 
 const props = defineProps<{
-    examId: string;
+    examId: number;
     connectionToken: string;
-    indicators?: ExamIndicator[];
+    connection: SingleConnection;
+    notifications: ClientNotification[];
+    // pending notifications the GUI couldn't read
+    skippedNotifications: SkippedRow[];
+    clientGroups: ClientGroupExisting[];
+    indicators: ExamIndicator[];
 }>();
-
-const emit = defineEmits<{
-    (e: "updatePageInfo"): void;
-}>();
-
-const examId = props.examId;
-const connectionToken = props.connectionToken;
-
-const monitoringStore = useMonitoringStore();
 
 // slightly larger, heavier client name than the M3 title-medium token
 const clientNameStyle: CSSProperties = {
@@ -317,160 +307,159 @@ const NO_BEHAVIOR: ConnectionStateBehavior = {
     cancel: false,
 };
 
-const connectionStateBehavior: Record<string, ConnectionStateBehavior> = {
-    CONNECTION_REQUESTED: {
-        wlan: true,
-        battery: true,
-        quit: true,
-        lock: true,
-        cancel: false,
-    },
-    READY: { wlan: true, battery: true, quit: true, lock: true, cancel: false },
-    ACTIVE: {
-        wlan: true,
-        battery: true,
-        quit: true,
-        lock: true,
-        cancel: false,
-    },
-    CLOSED: {
+const CONNECTED_BEHAVIOR: ConnectionStateBehavior = {
+    wlan: true,
+    battery: true,
+    quit: true,
+    lock: true,
+    cancel: false,
+};
+
+const CLIENT_STATE_BEHAVIOR: Record<
+    DisplayedClientState,
+    ConnectionStateBehavior
+> = {
+    [CONNECTION_STATUS.UNDEFINED]: NO_BEHAVIOR,
+    [CONNECTION_STATUS.CONNECTION_REQUESTED]: CONNECTED_BEHAVIOR,
+    [CONNECTION_STATUS.READY]: CONNECTED_BEHAVIOR,
+    [CONNECTION_STATUS.ACTIVE]: CONNECTED_BEHAVIOR,
+    [CONNECTION_STATUS.CLOSED]: {
         wlan: false,
         battery: false,
         quit: false,
         lock: false,
         cancel: true,
     },
-    MISSING: {
+    [CLIENT_STATE.MISSING]: {
         wlan: true,
         battery: true,
         quit: false,
         lock: false,
         cancel: true,
     },
-    DISABLED: {
-        wlan: false,
-        battery: false,
-        quit: false,
-        lock: false,
-        cancel: false,
-    },
+    [CONNECTION_STATUS.DISABLED]: NO_BEHAVIOR,
+};
+
+const CLIENT_STATE_ICONS: Record<DisplayedClientState, string> = {
+    [CONNECTION_STATUS.UNDEFINED]: "mdi-chevron-right",
+    [CONNECTION_STATUS.CONNECTION_REQUESTED]: "mdi-signal-distance-variant",
+    [CONNECTION_STATUS.READY]: "mdi-check",
+    [CONNECTION_STATUS.ACTIVE]: "mdi-check-underline",
+    [CONNECTION_STATUS.CLOSED]: "mdi-close",
+    [CONNECTION_STATUS.DISABLED]: "mdi-send-lock",
+    [CLIENT_STATE.MISSING]: "mdi-signal-off",
 };
 
 //= ==============client info====================
-const nameParts = computed(() => {
-    const rawName =
-        monitoringStore.selectedSingleConn?.cdat.examUserSessionId ?? "";
-    return rawName.split("|").filter((part) => part.trim() !== "");
-});
+const clientState = computed(() => clientStateOf(props.connection));
 
-const sebInfoParts = computed(() => {
-    const rawInfo = monitoringStore.selectedSingleConn?.cdat.seb_info ?? "";
-    return rawInfo
-        .split(",")
-        .map((part) => part.trim())
-        .filter((part) => part !== "");
-});
-
-const currentStatus = computed(() => {
-    if (monitoringStore.selectedSingleConn?.miss) {
-        return ConnectionStatusEnum.MISSING;
-    }
-    return monitoringStore.selectedSingleConn?.cdat.status ?? undefined;
-});
-
-const currentBehavior = computed(
-    () =>
-        connectionStateBehavior[currentStatus.value ?? "UNKNOWN"] ??
-        NO_BEHAVIOR,
+// a state this GUI doesn't know allows no action
+const knownClientState = computed(() =>
+    isKnownEnumValue(DISPLAYED_CLIENT_STATE_VALUES, clientState.value)
+        ? clientState.value
+        : undefined,
 );
 
-const connectionStatusIcons: Record<string, string> = {
-    [ConnectionStatusEnum.CONNECTION_REQUESTED]: "mdi-signal-distance-variant",
-    [ConnectionStatusEnum.READY]: "mdi-check",
-    [ConnectionStatusEnum.ACTIVE]: "mdi-check-underline",
-    [ConnectionStatusEnum.CLOSED]: "mdi-close",
-    [ConnectionStatusEnum.DISABLED]: "mdi-send-lock",
-    [ConnectionStatusEnum.MISSING]: "mdi-signal-off",
-};
+const currentBehavior = computed(() =>
+    knownClientState.value === undefined
+        ? NO_BEHAVIOR
+        : CLIENT_STATE_BEHAVIOR[knownClientState.value],
+);
 
-const statusIcon = computed(
-    () =>
-        connectionStatusIcons[currentStatus.value ?? ""] ?? "mdi-chevron-right",
+const statusIcon = computed(() =>
+    knownClientState.value === undefined
+        ? "mdi-chevron-right"
+        : CLIENT_STATE_ICONS[knownClientState.value],
 );
 
 //= ==============indicators====================
-const indicatorTypeConfig: Record<
-    string,
-    { icon: string; unit?: string; color?: string }
-> = {
-    [IndicatorEnum.BATTERY_STATUS]: { icon: "mdi-battery", unit: "%" },
-    [IndicatorEnum.LAST_PING]: {
-        icon: "mdi-pulse",
-        unit: "s ago",
-    },
-    [IndicatorEnum.ERROR_COUNT]: { icon: "mdi-alert-circle", color: "red" },
-    [IndicatorEnum.WARN_COUNT]: { icon: "mdi-alert", color: "orange" },
-    [IndicatorEnum.INFO_COUNT]: { icon: "mdi-information", color: "blue" },
-    [IndicatorEnum.WLAN_STATUS]: { icon: "mdi-wifi", color: "green" },
+type IndicatorDisplay = { icon?: string; unit?: string; color?: string };
+
+const INDICATOR_DISPLAY: Record<IndicatorType, IndicatorDisplay> = {
+    [INDICATOR_TYPE.UNKNOWN]: {},
+    [INDICATOR_TYPE.BATTERY_STATUS]: { icon: "mdi-battery", unit: "%" },
+    [INDICATOR_TYPE.LAST_PING]: { icon: "mdi-pulse" },
+    [INDICATOR_TYPE.ERROR_COUNT]: { icon: "mdi-alert-circle", color: "red" },
+    [INDICATOR_TYPE.WARN_COUNT]: { icon: "mdi-alert", color: "orange" },
+    [INDICATOR_TYPE.INFO_COUNT]: { icon: "mdi-information", color: "blue" },
+    [INDICATOR_TYPE.WLAN_STATUS]: { icon: "mdi-wifi", color: "green" },
 };
 
+function indicatorDisplayOf(type: ExamIndicator["type"]): IndicatorDisplay {
+    return isKnownEnumValue(INDICATOR_TYPE_VALUES, type)
+        ? INDICATOR_DISPLAY[type]
+        : {};
+}
+
+function formatIndicatorValue(
+    type: ExamIndicator["type"],
+    display: IndicatorDisplay,
+    value?: number,
+) {
+    if (value === undefined) {
+        return "";
+    }
+    if (type === INDICATOR_TYPE.LAST_PING) {
+        return generalUtils.formatPing(value);
+    }
+    return `${value}${display.unit ?? ""}`;
+}
+
 const filteredIndicators = computed(() => {
-    const definitions = props.indicators ?? [];
-    const values = monitoringStore.selectedSingleConn?.iVal ?? [];
     const behavior = currentBehavior.value;
 
-    return definitions
-        .filter((definition) => {
+    return props.indicators
+        .filter((indicator) => {
             if (
-                definition.type === IndicatorEnum.BATTERY_STATUS &&
+                indicator.type === INDICATOR_TYPE.BATTERY_STATUS &&
                 !behavior.battery
             ) {
                 return false;
             }
             if (
-                definition.type === IndicatorEnum.WLAN_STATUS &&
+                indicator.type === INDICATOR_TYPE.WLAN_STATUS &&
                 !behavior.wlan
             ) {
                 return false;
             }
             return true;
         })
-        .map((definition) => {
-            const config = indicatorTypeConfig[definition.type];
-            const valueEntry = values.find(
-                (entry) => entry.id === definition.id,
-            );
-            let displayValue: string | number | undefined = valueEntry?.val;
+        .map((indicator) => {
+            const display = indicatorDisplayOf(indicator.type);
+            const value = props.connection.indicatorValues.find(
+                (indicatorValue) => indicatorValue.indicatorId === indicator.id,
+            )?.value;
 
-            if (
-                definition.type === IndicatorEnum.LAST_PING &&
-                typeof displayValue === "number"
-            ) {
-                displayValue = generalUtils.formatPing(displayValue);
-            } else if (displayValue !== undefined) {
-                displayValue = `${displayValue}${config?.unit ?? ""}`;
-            }
-
-            return { ...definition, displayValue, ...config };
+            return {
+                id: indicator.id,
+                name: indicator.name,
+                icon: display.icon,
+                color: display.color ?? indicator.color,
+                displayValue: formatIndicatorValue(
+                    indicator.type,
+                    display,
+                    value,
+                ),
+            };
         });
 });
 
 const showIndicators = computed(
     () =>
         filteredIndicators.value.length > 0 &&
-        currentStatus.value !== ConnectionStatusEnum.CLOSED &&
-        currentStatus.value !== ConnectionStatusEnum.DISABLED,
+        clientState.value !== CONNECTION_STATUS.CLOSED &&
+        clientState.value !== CONNECTION_STATUS.DISABLED,
 );
 
 //= ==============instruction confirm dialog====================
 const instructionConfirmDialog = ref(false);
 const instructionConfirmDialogTitleId = useId();
-const selectedInstructionType = ref<InstructionEnum | null>(null);
-const isSelectedInstructionUnlock = ref(false);
+const selectedAction = ref<MonitoringBulkActionEnum>();
 
 const hasPendingLockScreen = computed(() =>
-    monitoringStore.pendingNotifications.some(
-        (item) => item.notificationType === NotificationEnum.LOCK_SCREEN,
+    props.notifications.some(
+        (notification) =>
+            notification.notificationType === NOTIFICATION_TYPE.LOCK_SCREEN,
     ),
 );
 
@@ -480,87 +469,117 @@ const isLockDisabled = computed(
 const isQuitDisabled = computed(() => !currentBehavior.value.quit);
 const isCancelDisabled = computed(() => !currentBehavior.value.cancel);
 
-function openInstructionConfirmDialog(instructionType: InstructionEnum) {
-    selectedInstructionType.value = instructionType;
-    isSelectedInstructionUnlock.value =
-        instructionType === InstructionEnum.NOTIFICATION_CONFIRM;
+function openInstructionConfirmDialog(action: MonitoringBulkActionEnum) {
+    selectedAction.value = action;
     instructionConfirmDialog.value = true;
 }
 
 function handleLockClient() {
-    openInstructionConfirmDialog(InstructionEnum.SEB_FORCE_LOCK_SCREEN);
+    openInstructionConfirmDialog(MonitoringBulkActionEnum.LOCK);
 }
 
 function handleQuitClient() {
-    openInstructionConfirmDialog(InstructionEnum.SEB_QUIT);
+    openInstructionConfirmDialog(MonitoringBulkActionEnum.QUIT);
 }
 
 function handleCancelClient() {
-    openInstructionConfirmDialog(InstructionEnum.SEB_MARK_AS_CANCELLED);
+    openInstructionConfirmDialog(MonitoringBulkActionEnum.CANCEL);
 }
 
 function handleCloseInstructionConfirmDialog() {
     instructionConfirmDialog.value = false;
-    emit("updatePageInfo");
 }
 
 //= ==============pending notifications====================
-const resolveRaiseHandSent = ref(false);
-const resolveLockScreenSent = ref(false);
+const NOTIFICATION_TITLE_I18N_KEYS: Record<NotificationType, string> = {
+    [NOTIFICATION_TYPE.RAISE_HAND]: "monitoringDetails.main.raiseHand",
+    [NOTIFICATION_TYPE.LOCK_SCREEN]: "monitoringDetails.main.lockScreen",
+};
+
+const NOTIFICATION_CONFIRM_I18N_KEYS: Record<NotificationType, string> = {
+    [NOTIFICATION_TYPE.RAISE_HAND]: "monitoringDetails.main.resolveRaiseHand",
+    [NOTIFICATION_TYPE.LOCK_SCREEN]: "monitoringDetails.main.unlockScreen",
+};
+
+type NotificationCard = {
+    id: number;
+    icon: string;
+    title: string;
+    text?: string;
+    // only a notification this GUI knows can be confirmed
+    confirmLabel?: string;
+};
+
 const notificationsRef = ref<HTMLElement>();
 
-const raiseHandNotification = computed(() =>
-    monitoringStore.pendingNotifications.find(
-        (item) => item.notificationType === NotificationEnum.RAISE_HAND,
-    ),
-);
-
-const messages = computed(() =>
-    monitoringStore.pendingNotifications.filter(
-        (item) => item.notificationType !== NotificationEnum.RAISE_HAND,
+const notificationCards = computed(() =>
+    props.notifications.map(
+        ({ id, notificationType, text }): NotificationCard => {
+            const title = enumValueLabel(
+                NOTIFICATION_TYPE_VALUES,
+                notificationType,
+                (known) => i18n.global.t(NOTIFICATION_TITLE_I18N_KEYS[known]),
+            );
+            if (!isKnownEnumValue(NOTIFICATION_TYPE_VALUES, notificationType)) {
+                return { id, icon: "mdi-bell-alert", title, text };
+            }
+            return {
+                id,
+                icon: NOTIFICATION_META[notificationType].icon,
+                title,
+                text,
+                confirmLabel: i18n.global.t(
+                    NOTIFICATION_CONFIRM_I18N_KEYS[notificationType],
+                ),
+            };
+        },
     ),
 );
 
 const hasNotifications = computed(
     () =>
-        raiseHandNotification.value !== undefined || messages.value.length > 0,
-);
-
-const notificationCount = computed(
-    () =>
-        (raiseHandNotification.value !== undefined ? 1 : 0) +
-        messages.value.length,
+        props.notifications.length > 0 || props.skippedNotifications.length > 0,
 );
 
 // scroll a freshly arrived notification into view within the panel
-watch(notificationCount, (count, previousCount) => {
-    if (count > previousCount) {
-        nextTick(() => {
-            notificationsRef.value?.scrollIntoView({
-                behavior: "smooth",
-                block: "nearest",
+watch(
+    () => props.notifications.length,
+    (count, previousCount) => {
+        if (count > previousCount) {
+            nextTick(() => {
+                notificationsRef.value?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                });
             });
-        });
-    }
-});
+        }
+    },
+);
 
-async function confirmNotification(notificationId: string) {
-    await monitoringService.confirmNotification(
-        examId,
-        notificationId,
-        connectionToken,
+const {
+    mutate: confirmNotification,
+    isPending: isConfirmPending,
+    variables: confirmingNotification,
+} = useConfirmNotificationMutation();
+
+function isConfirming(notificationId: number) {
+    return (
+        isConfirmPending.value &&
+        confirmingNotification.value?.notificationId === notificationId
     );
-    emit("updatePageInfo");
 }
 
-function handleResolveRaiseHand() {
-    if (raiseHandNotification.value === undefined) {
-        return;
-    }
-    confirmNotification(raiseHandNotification.value.id.toString());
-}
-
-function handleResolveMessage(message: ClientNotification) {
-    confirmNotification(message.id.toString());
+function handleConfirmNotification(card: NotificationCard) {
+    confirmNotification(
+        {
+            examId: props.examId,
+            connectionToken: props.connectionToken,
+            notificationId: card.id,
+        },
+        {
+            onError: (error) =>
+                notify.serverError(error, { contextLabel: card.confirmLabel }),
+        },
+    );
 }
 </script>

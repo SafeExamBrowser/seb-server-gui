@@ -1,20 +1,29 @@
 import {
+    confirmNotification as confirmNotificationSdk,
     disableConnection as disableConnectionSdk,
     exportEvents as exportEventsSdk,
+    getConnectionDataForSingleConnection as getConnectionDataForSingleConnectionSdk,
     getExamMonitorings as getExamMonitoringsSdk,
+    getExtendedPage as getExtendedPageSdk,
     getFinishedExamsPage as getFinishedExamsPageSdk,
     getMonitoringExamListData as getMonitoringExamListDataSdk,
     getMonitoringStaticClientData as getMonitoringStaticClientDataSdk,
     getOverviewData as getOverviewDataSdk,
+    pendingNotifications as pendingNotificationsSdk,
     quitAllActiveSebClients as quitAllActiveSebClientsSdk,
     registerInstruction as registerInstructionSdk,
     unlockScreens as unlockScreensSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
     GetExamMonitoringsData,
+    GetExtendedPageData,
     GetFinishedExamsPageData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
+import {
+    clientLogPageSchema,
+    clientNotificationSchema,
+} from "@/models/clientEvent.ts";
 import {
     type ExamPage,
     examPageSchema,
@@ -29,6 +38,7 @@ import {
     type MonitoringClients,
     type MonitoringClientsFilter,
     monitoringConnectionSchema,
+    singleConnectionSchema,
     staticClientDataSchema,
     toClientStaticInfo,
     toMonitoringClient,
@@ -38,21 +48,11 @@ import {
     monitoringOverviewSchema,
 } from "@/models/monitoringOverview.ts";
 import {
-    ClientEventResponse,
-    ClientNotification,
-    SingleConnection,
-} from "@/models/seb-server/monitoring";
-import { OptionalParGetMonitoringClientLogs } from "@/models/seb-server/optionalParamters";
-import * as apiService from "@/services/apiService";
-import {
     decodePage,
     decodeRows,
     decodeWire,
     encodeWire,
 } from "@/services/errors/wireCodec.ts";
-
-const baseUrl: string = "/monitoring";
-const clientEventUrl: string = "/seb-client-event";
 
 export const getRunningExams = (
     query?: GetExamMonitoringsData["query"],
@@ -148,33 +148,18 @@ export const getMonitoringClients = async (
     };
 };
 
-export const getSingleConnection = async (
-    examId: string,
-    connectionToken: string,
-): Promise<SingleConnection> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${examId}/${connectionToken}`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+export const getSingleConnection = (examId: number, connectionToken: string) =>
+    getConnectionDataForSingleConnectionSdk({
+        client,
+        path: { parentModelId: examId, SEBConnectionToken: connectionToken },
+    }).then(({ data, config }) =>
+        decodeWire(singleConnectionSchema, data, config),
+    );
 
-export const getSingleConnectionEvents = async (
-    clientConnectionId: string,
-    optionalParameters?: OptionalParGetMonitoringClientLogs,
-): Promise<ClientEventResponse> =>
-    (
-        await apiService.getRequest({
-            url: `${clientEventUrl}/search`,
-            options: {
-                _authType: "seb",
-                params: {
-                    ...optionalParameters,
-                    clientConnectionId,
-                },
-            },
-        })
-    ).data;
+export const getClientLogs = (query: GetExtendedPageData["query"]) =>
+    getExtendedPageSdk({ client, query }).then(({ data, config }) =>
+        decodePage(clientLogPageSchema, data, config),
+    );
 
 export const exportExamLogs = (examId: number): Promise<Blob> =>
     exportEventsSdk({
@@ -211,31 +196,34 @@ export const quitAllSebClients = (examId: number): Promise<void> =>
         path: { parentModelId: examId },
     }).then(() => undefined);
 
-export const getPendingNotifications = async (
-    examId: string,
+export const getPendingNotifications = (
+    examId: number,
     connectionToken: string,
-): Promise<ClientNotification[]> =>
-    (
-        await apiService.getRequest({
-            url: `${baseUrl}/${examId}/notification/${connectionToken}`,
-            options: { _authType: "seb" },
-        })
-    ).data;
+) =>
+    pendingNotificationsSdk({
+        client,
+        path: { parentModelId: examId, SEBConnectionToken: connectionToken },
+    }).then(({ data, config }) =>
+        decodeRows(clientNotificationSchema, data, config),
+    );
 
-export const confirmNotification = async (
-    examId: string,
-    notificationId: string,
-    connectionToken: string,
-): Promise<unknown> =>
-    (
-        await apiService.postRequest({
-            url: `${baseUrl}/${examId}/notification/${notificationId}/${connectionToken}`,
-            data: {},
-            options: {
-                _authType: "seb",
-            },
-        })
-    ).status;
+export const confirmNotification = ({
+    examId,
+    connectionToken,
+    notificationId,
+}: {
+    examId: number;
+    connectionToken: string;
+    notificationId: number;
+}): Promise<void> =>
+    confirmNotificationSdk({
+        client,
+        path: {
+            parentModelId: examId,
+            SEBConnectionToken: connectionToken,
+            modelId: notificationId,
+        },
+    }).then(() => undefined);
 
 export const unlockScreens = ({
     examId,

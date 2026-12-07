@@ -1,12 +1,15 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
+import {
+    CLIENT_INSTRUCTION_TYPE,
+    type DisplayedClientState,
+} from "@/models/monitoringConnection.ts";
 import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 
 import { MONITORING_CLIENTS_FILTER } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import { parseFilterHeaders } from "../mocks/monitoring-mock-backend.ts";
 import {
+    CLIENT_STATUS,
     connectionsInState,
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
@@ -16,7 +19,7 @@ import {
 
 const ALL_CLIENTS = { "show-all": "true" };
 
-const sessionNames = (...states: ConnectionStatusEnum[]) =>
+const sessionNames = (...states: DisplayedClientState[]) =>
     MONITORING_CONNECTIONS.filter((c) => states.includes(c.status)).map(
         (c) => c.examUserSessionId,
     );
@@ -85,10 +88,7 @@ test.describe("07 Monitoring - Client list", () => {
 
         await test.step("only active and missing clients are listed", async () => {
             await monitoringClients.expectRowNames(
-                sessionNames(
-                    ConnectionStatusEnum.ACTIVE,
-                    ConnectionStatusEnum.MISSING,
-                ),
+                sessionNames(CLIENT_STATUS.ACTIVE, CLIENT_STATUS.MISSING),
             );
         });
     });
@@ -101,7 +101,7 @@ test.describe("07 Monitoring - Client list", () => {
         await test.step("toggle the Ready state filter", async () => {
             await monitoringClients.toggleFilter(
                 MONITORING_CLIENTS_FILTER.states,
-                ConnectionStatusEnum.READY,
+                CLIENT_STATUS.READY,
             );
         });
 
@@ -110,7 +110,7 @@ test.describe("07 Monitoring - Client list", () => {
                 "show-states": "READY",
             });
             await monitoringClients.expectRowNames(
-                sessionNames(ConnectionStatusEnum.READY),
+                sessionNames(CLIENT_STATUS.READY),
             );
         });
 
@@ -171,7 +171,7 @@ test.describe("07 Monitoring - Client list", () => {
             );
             await monitoringClients.confirmAction();
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_FORCE_LOCK_SCREEN,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_FORCE_LOCK_SCREEN,
                 connectionToken: "token-2,token-3,token-8",
                 attributes: { message },
             });
@@ -202,7 +202,7 @@ test.describe("07 Monitoring - Client list", () => {
             );
             await monitoringClients.confirmAction();
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_QUIT,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_QUIT,
                 connectionToken: "token-1,token-2,token-3",
             });
         });
@@ -283,7 +283,7 @@ test.describe("07 Monitoring - Client list", () => {
         const activeQuery = { "show-states": "ACTIVE" };
         const activeNames = connectionsInState(
             MONITORING_CONNECTIONS,
-            ConnectionStatusEnum.ACTIVE,
+            CLIENT_STATUS.ACTIVE,
         ).map((c) => c.examUserSessionId);
 
         await test.step("open the client list with a state filter", async () => {
@@ -342,7 +342,7 @@ test.describe("07 Monitoring - Client list", () => {
         mockBackend,
     }) => {
         const client = MONITORING_CONNECTIONS.find(
-            (c) => c.status === ConnectionStatusEnum.ACTIVE && c.flags === 0,
+            (c) => c.status === CLIENT_STATUS.ACTIVE && c.flags === 0,
         );
         const connection =
             client && mockBackend.connections.get(client.connectionToken);

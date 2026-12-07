@@ -1,57 +1,61 @@
 <template>
-    <BasicPage
-        v-if="isDataLoaded"
-        floating
-        :title="clientName"
-        :bread-crumb="breadCrumb"
-        data-test-id="monitoring-client-detail-page"
-    >
-        <template #PanelLeft>
-            <MonitoringDetailsContextPanel
-                :exam-id="examId"
-                :connection-token="connectionToken"
-                :indicators="indicators"
-                @update-page-info="handleUpdatePage"
-            />
-        </template>
+    <LoadingFallbackComponent :loading="pageLoading" :errors="pageErrors">
+        <BasicPage
+            v-if="connection && notifications && indicators && clientGroupsPage"
+            floating
+            :title="clientName"
+            :bread-crumb="breadCrumb"
+            data-test-id="monitoring-client-detail-page"
+        >
+            <template #PanelLeft>
+                <MonitoringDetailsContextPanel
+                    :exam-id="examId"
+                    :connection-token="connectionToken"
+                    :connection="connection"
+                    :notifications="notifications.rows"
+                    :skipped-notifications="notifications.skipped"
+                    :client-groups="clientGroups"
+                    :indicators="indicators"
+                />
+            </template>
 
-        <template #ActionButton>
-            <v-btn
-                color="black"
-                prepend-icon="mdi-arrow-left"
-                variant="outlined"
-                @click="handleBackToClientList"
-            >
-                {{ $t("monitoringDetails.info.backToClientList") }}
-            </v-btn>
-        </template>
+            <template #ActionButton>
+                <v-btn
+                    color="black"
+                    prepend-icon="mdi-arrow-left"
+                    variant="outlined"
+                    @click="handleBackToClientList"
+                >
+                    {{ $t("monitoringDetails.info.backToClientList") }}
+                </v-btn>
+            </template>
 
-        <template #PanelMain>
-            <MonitoringDetailsMain
-                :connection-token="connectionToken"
-                :exam="exam"
-            />
-        </template>
-    </BasicPage>
+            <template #PanelMain>
+                <MonitoringDetailsMain
+                    :connection-token="connectionToken"
+                    :connection-id="connection.id"
+                    :exam="exam"
+                />
+            </template>
+        </BasicPage>
+    </LoadingFallbackComponent>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, onBeforeUnmount, ref } from "vue";
+import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { VBtn } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
+import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { useExamClientGroupsQuery } from "@/composables/useExamClientGroupsQuery.ts";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
-import type { ClientGroupExisting } from "@/models/clientGroup.ts";
-import {
-    ClientNotification,
-    SingleConnection,
-} from "@/models/seb-server/monitoring.ts";
 import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
-import * as useMonitoringData from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringData.ts";
+import { usePendingNotificationsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/usePendingNotificationsQuery.ts";
+import { useSingleConnectionQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useSingleConnectionQuery.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { findClientGroups } from "@/utils/monitoringUtils.ts";
@@ -66,47 +70,69 @@ definePage({
 });
 
 // route params
-const examId = useRoute().params.examId;
-const connectionToken = useRoute().params.connectionToken;
+const route = useRoute("/(app)/monitoring/[examId]/client/[connectionToken]/");
+const examIdParam = route.params.examId;
+const examId = Number(examIdParam);
+const connectionToken = route.params.connectionToken;
 
 // stores
 const monitoringStore = useMonitoringStore();
 const router = useRouter();
 
-// data load
-const isDataLoaded = ref(false);
+const { data: exam, error: examError } = useExamQuery(computed(() => examId));
+const {
+    data: indicators,
+    isPending: indicatorsPending,
+    error: indicatorsError,
+} = useExamIndicatorsQuery(examId);
+// a lookup: a group the GUI can't read has no chip (the read reports it)
+const {
+    data: clientGroupsPage,
+    isPending: clientGroupsPending,
+    error: clientGroupsError,
+} = useExamClientGroupsQuery(examId);
+const {
+    data: connection,
+    isPending: connectionPending,
+    error: connectionError,
+} = useSingleConnectionQuery(examId, connectionToken);
+const {
+    data: notifications,
+    isPending: notificationsPending,
+    error: notificationsError,
+} = usePendingNotificationsQuery(examId, connectionToken);
 
-// interval
-let intervalRefresh: ReturnType<typeof setInterval> | null = null;
-let dataFetching = false;
-const REFRESH_INTERVAL: number = 5000;
+const pageLoading = computed(
+    () =>
+        connectionPending.value ||
+        notificationsPending.value ||
+        indicatorsPending.value ||
+        clientGroupsPending.value,
+);
+// a failed refresh keeps what the page shows
+const pageErrors = computed(() =>
+    [
+        connection.value ? undefined : connectionError.value,
+        notifications.value ? undefined : notificationsError.value,
+        indicators.value ? undefined : indicatorsError.value,
+        clientGroupsPage.value ? undefined : clientGroupsError.value,
+        exam.value ? undefined : examError.value,
+    ]
+        .map(toAppErrorOrUndefined)
+        .filter((error) => error !== undefined),
+);
 
-const { data: exam } = useExamQuery(computed(() => Number(examId)));
-const { data: indicators } = useExamIndicatorsQuery(Number(examId));
-
-onBeforeMount(async () => {
-    await getSingleConnection();
-    const clientGroups = await useMonitoringData.getClientGroups(examId);
-    await getPendingNotifications();
-    storeClientGroups(clientGroups);
-
-    startIntervalRefresh();
-
-    isDataLoaded.value = true;
-});
-
-onBeforeUnmount(() => {
-    stopIntervalRefresh();
-});
+const clientGroups = computed(() =>
+    findClientGroups(
+        connection.value?.clientGroupIds ?? [],
+        clientGroupsPage.value?.content ?? [],
+    ),
+);
 
 //= ==============breadcrumb, title and navigation====================
-const nameParts = computed(() => {
-    const rawName =
-        monitoringStore.selectedSingleConn?.cdat.examUserSessionId ?? "";
-    return rawName.split("|").filter((part) => part.trim() !== "");
-});
-
-const clientName = computed(() => nameParts.value.join(" ").trim());
+const clientName = computed(() =>
+    (connection.value?.sessionNameParts ?? []).join(" ").trim(),
+);
 
 const breadCrumb = computed<BreadCrumbItem[]>(() => {
     const items: BreadCrumbItem[] = [
@@ -130,7 +156,7 @@ const breadCrumb = computed<BreadCrumbItem[]>(() => {
         label: translate("titles.clientList"),
         link: typedTo({
             name: "/(app)/monitoring/[examId]/client/",
-            params: { examId },
+            params: { examId: examIdParam },
         }),
     });
 
@@ -140,79 +166,8 @@ const breadCrumb = computed<BreadCrumbItem[]>(() => {
 function handleBackToClientList() {
     void router.push({
         name: "/(app)/monitoring/[examId]/client/",
-        params: { examId },
+        params: { examId: examIdParam },
         query: monitoringStore.currentMonitoringQuery,
     });
-}
-
-//= =============data fetching================
-// NOTE: This is the backend data fetch that gets called in an update interval.
-//       To prevent subsequent calls when the backend is not responding, what would lead to
-//       sending more calls and allocate unnecessary resources on the backend, we use the
-//       dataFetching here to track the fetching and only fetch data if there was a response
-//       from the former call.
-async function fetchData() {
-    if (dataFetching) {
-        return;
-    }
-
-    dataFetching = true;
-
-    getSingleConnection();
-    getPendingNotifications();
-    dataFetching = false;
-}
-
-async function getSingleConnection() {
-    const singleConnectionResponse: SingleConnection | null =
-        await monitoringService.getSingleConnection(examId, connectionToken);
-    if (singleConnectionResponse == null) {
-        return;
-    }
-
-    monitoringStore.selectedSingleConn = singleConnectionResponse;
-}
-
-async function getPendingNotifications() {
-    const notificationsResponse: ClientNotification[] | null =
-        await monitoringService.getPendingNotifications(
-            examId,
-            connectionToken,
-        );
-    if (notificationsResponse == null) {
-        return;
-    }
-
-    monitoringStore.pendingNotifications = notificationsResponse;
-}
-
-//= ================data preparing===================
-async function storeClientGroups(clientGroups: ClientGroupExisting[]) {
-    if (monitoringStore.selectedSingleConn == null) {
-        return;
-    }
-
-    monitoringStore.clientGroupsSingle = findClientGroups(
-        monitoringStore.selectedSingleConn.cg,
-        clientGroups,
-    );
-}
-
-//= ================interval===================
-async function startIntervalRefresh() {
-    intervalRefresh = setInterval(async () => {
-        fetchData();
-    }, REFRESH_INTERVAL);
-}
-
-function stopIntervalRefresh() {
-    if (intervalRefresh) {
-        clearInterval(intervalRefresh);
-    }
-}
-
-async function handleUpdatePage() {
-    getSingleConnection();
-    getPendingNotifications();
 }
 </script>

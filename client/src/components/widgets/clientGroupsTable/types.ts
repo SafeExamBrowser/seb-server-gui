@@ -8,7 +8,7 @@ import {
     clientGroupSchema,
     ClientOS,
 } from "@/models/clientGroup.ts";
-import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
+import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
 import type { SkippedRow } from "@/models/types.ts";
 import {
     ClientGroupFallback,

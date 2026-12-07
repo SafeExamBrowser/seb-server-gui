@@ -16,7 +16,7 @@ import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGrou
 import { ClientGroupsTableDeps } from "@/components/widgets/clientGroupsTable/types.ts";
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
 import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
-import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
+import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
 import { useScreenProctoringStore } from "@/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts";
 
 import { useStepClientGroupStore } from "./composables/store/useStepClientGroupStore.ts";

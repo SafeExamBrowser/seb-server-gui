@@ -11742,7 +11742,7 @@ export type GetClientEventDependenciesResponse = GetClientEventDependenciesRespo
 export type GetExtendedPageData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
         /**
          * The number of the page to get from the whole list. If the page does not exists, the API retruns with the first page.
          */
@@ -11761,10 +11761,17 @@ export type GetExtendedPageData = {
          */
         institutionId?: number;
         /**
-         * Additional filter criterias
-         * For OpenAPI 3 input please use the form: {"columnName":"filterValue"}
+         * Filters the events by the SEB client connection that sent them.
          */
-        filterCriteria: MultiValueMapStringStringWritable;
+        clientConnectionId?: number;
+        /**
+         * Filters the events by type.
+         */
+        type?: 'UNKNOWN' | 'DEBUG_LOG' | 'INFO_LOG' | 'WARN_LOG' | 'ERROR_LOG' | 'NOTIFICATION' | 'NOTIFICATION_CONFIRMED';
+        /**
+         * Filters the events by text (contains).
+         */
+        text?: string;
     };
     url: '/admin-api/v1/seb-client-event/search';
 };

@@ -10606,14 +10606,33 @@
                         "schema": { "type": "integer" }
                     },
                     {
-                        "name": "filterCriteria",
+                        "name": "clientConnectionId",
                         "in": "query",
-                        "description": "Additional filter criterias \nFor OpenAPI 3 input please use the form: {\"columnName\":\"filterValue\"}",
-                        "required": true,
+                        "description": "Filters the events by the SEB client connection that sent them.",
+                        "schema": { "type": "integer" }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Filters the events by type.",
                         "schema": {
-                            "$ref": "#/components/schemas/MultiValueMapStringString"
-                        },
-                        "example": {}
+                            "type": "string",
+                            "enum": [
+                                "UNKNOWN",
+                                "DEBUG_LOG",
+                                "INFO_LOG",
+                                "WARN_LOG",
+                                "ERROR_LOG",
+                                "NOTIFICATION",
+                                "NOTIFICATION_CONFIRMED"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "text",
+                        "in": "query",
+                        "description": "Filters the events by text (contains).",
+                        "schema": { "type": "string" }
                     }
                 ],
                 "responses": {

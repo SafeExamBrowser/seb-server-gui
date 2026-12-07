@@ -8,6 +8,8 @@ import {
 import { colorCodec, requiredInt, tolerantEnum } from "@/models/codecs.ts";
 
 export const INDICATOR_TYPE = zIndicator.shape.type.enum;
+export const INDICATOR_TYPE_VALUES = zIndicator.shape.type.options;
+export type IndicatorType = (typeof INDICATOR_TYPE_VALUES)[number];
 
 const examIndicatorThresholdSchema = zThreshold.pick({ value: true }).extend({
     color: colorCodec.optional(),

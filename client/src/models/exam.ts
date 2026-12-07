@@ -9,45 +9,22 @@ import {
     zQuizData,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import {
-    isKnownEnumValue,
     isoDateTimeCodec,
     requiredInt,
+    requiredTolerantEnum,
     tolerantEnum,
 } from "@/models/codecs.ts";
 import type { DecodedPage } from "@/models/types.ts";
 
 const examTypeSchema = tolerantEnum(zExam.shape.type);
-const examStatusSchema = tolerantEnum(zExam.shape.status.unwrap());
+const examStatusWire = zExam.shape.status.unwrap();
+const examStatusSchema = tolerantEnum(examStatusWire);
 
 // The backend reads and writes exams with the same Exam class, so the wire marks the status optional
 // (a create derives it from the times), but every response carries one.
-const requiredStatus = z.codec(
-    examStatusSchema.optional(),
-    examStatusSchema.out,
-    {
-        decode: (status, ctx) => {
-            if (status === undefined) {
-                ctx.issues.push({
-                    code: "custom",
-                    message: "Exam response is missing its status",
-                    input: status,
-                });
-                return z.NEVER;
-            }
-            return status;
-        },
-        encode: (status, ctx) => {
-            if (isKnownEnumValue(EXAM_STATUS_VALUES, status)) {
-                return status;
-            }
-            ctx.issues.push({
-                code: "custom",
-                message: `Can't write the exam status "${status}", which this version of the GUI doesn't know`,
-                input: status,
-            });
-            return z.NEVER;
-        },
-    },
+const requiredStatus = requiredTolerantEnum(
+    examStatusWire,
+    "Exam response is missing its status",
 );
 
 // The whole exam: the edit sends it back as it was read, with the changes applied.
@@ -60,8 +37,9 @@ export const examSchema = zExam.extend({
 });
 export type Exam = z.infer<typeof examSchema>;
 
-export const EXAM_STATUS = zExam.shape.status.unwrap().enum;
-export const EXAM_STATUS_VALUES = zExam.shape.status.unwrap().options;
+export const EXAM_STATUS = examStatusWire.enum;
+export const EXAM_STATUS_VALUES = examStatusWire.options;
+export type ExamStatus = (typeof EXAM_STATUS_VALUES)[number];
 export const EXAM_TYPE = zExam.shape.type.enum;
 export const EXAM_TYPE_VALUES = zExam.shape.type.options;
 

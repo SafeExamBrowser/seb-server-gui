@@ -302,6 +302,12 @@ export type ExamTemplateName = z.infer<typeof examTemplateNameSchema>;
 export const examTemplateScreenProctoringSchema =
     zScreenProctoringSettings.pick({ spsSEBGroupsSelection: true });
 
+// how screen proctoring groups the clients: all in one collecting group, or by their client groups
+export const SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES =
+    zScreenProctoringSettings.shape.spsCollectingStrategy.unwrap().options;
+export type ScreenProctoringCollectionStrategy =
+    (typeof SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES)[number];
+
 export type ExamTemplateScreenProctoring = z.infer<
     typeof examTemplateScreenProctoringSchema
 >;

@@ -15,11 +15,6 @@ export enum IndicatorEnum {
     WLAN_STATUS = "WLAN_STATUS",
 }
 
-export enum NotificationEnum {
-    LOCK_SCREEN = "LOCK_SCREEN",
-    RAISE_HAND = "RAISE_HAND",
-}
-
 export enum MonitoringBulkActionEnum {
     LOCK = "LOCK",
     UNLOCK = "UNLOCK",

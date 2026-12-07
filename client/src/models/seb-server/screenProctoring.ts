@@ -1,13 +1,6 @@
 import i18n from "@/i18n";
+import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
 import { ExamAttribute } from "@/models/seb-server/examTemplate.ts";
-
-export const SCREEN_PROCTORING_COLLECTION_STRATEGY = [
-    "EXAM",
-    "APPLY_SEB_GROUPS",
-] as const;
-
-export type ScreenProctoringCollectionStrategy =
-    (typeof SCREEN_PROCTORING_COLLECTION_STRATEGY)[number];
 
 export const isScreenProctoringAllowedForGroups = (
     enabled: boolean,

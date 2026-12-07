@@ -152,7 +152,7 @@ const examId = useRoute().params.examId;
 const monitoringStore = useMonitoringStore();
 
 onBeforeMount(() => {
-    monitoringStore.clearData();
+    monitoringStore.clearClientValues();
 });
 
 const {

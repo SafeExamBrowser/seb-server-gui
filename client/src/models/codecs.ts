@@ -5,6 +5,12 @@ export const isoDateTimeCodec = z.codec(z.iso.datetime(), z.date(), {
     encode: (date) => date.toISOString(),
 });
 
+// a point in time the backend sends as milliseconds since the epoch
+export const epochMillisCodec = z.codec(z.int(), z.date(), {
+    decode: (millis) => new Date(millis),
+    encode: (date) => date.getTime(),
+});
+
 // The backend stores colours without their leading "#", the GUI renders them with it.
 export const colorCodec = z.codec(z.string(), z.string(), {
     decode: (color) => (color.startsWith("#") ? color : `#${color}`),
@@ -100,6 +106,27 @@ export const tolerantEnum = <
     );
     tolerantEnumWires.set(schema, wire);
     return schema;
+};
+
+// A tolerantEnum the wire marks optional but every response carries: a response without it fails
+// the decode with `message`. Like a tolerantEnum, it can't write a value this GUI doesn't know.
+export const requiredTolerantEnum = <
+    E extends z.ZodEnum<{ readonly [key: string]: string }>,
+>(
+    wire: E,
+    message: string,
+) => {
+    const schema = tolerantEnum(wire);
+    return z.codec(schema.in.optional(), schema, {
+        decode: (value, ctx) => {
+            if (value === undefined) {
+                ctx.issues.push({ code: "custom", message, input: value });
+                return z.NEVER;
+            }
+            return value;
+        },
+        encode: (value) => value,
+    });
 };
 
 // the strict enum behind a tolerantEnum, so a decode can tell when it had to tolerate a value

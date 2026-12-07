@@ -4194,7 +4194,7 @@ export const getClientEventDependenciesGetQueryData = (queryClient: QueryClient,
  */
 export const getClientEventDependenciesSetQueryData = (queryClient: QueryClient, options: Options<GetClientEventDependenciesData>, updater: GetClientEventDependenciesResponse | undefined | ((old: GetClientEventDependenciesResponse | undefined) => GetClientEventDependenciesResponse | undefined)) => queryClient.setQueryData(getClientEventDependenciesOptions(options).queryKey, updater);
 
-export const getExtendedPageQueryKey = (options: Options<GetExtendedPageData>) => createQueryKey('getExtendedPage', options, false, ['ClientEvent']);
+export const getExtendedPageQueryKey = (options?: Options<GetExtendedPageData>) => createQueryKey('getExtendedPage', options, false, ['ClientEvent']);
 
 /**
  * Get a page of ExtendedClientEvent. Sorting and filtering is applied before paging
@@ -4209,7 +4209,7 @@ export const getExtendedPageQueryKey = (options: Options<GetExtendedPageData>) =
  * filter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing
  * a given text-snippet.
  */
-export const getExtendedPageOptions = (options: Options<GetExtendedPageData>) => queryOptions<GetExtendedPageResponse, AxiosError<GetExtendedPageError>, GetExtendedPageResponse, ReturnType<typeof getExtendedPageQueryKey>>({
+export const getExtendedPageOptions = (options?: Options<GetExtendedPageData>) => queryOptions<GetExtendedPageResponse, AxiosError<GetExtendedPageError>, GetExtendedPageResponse, ReturnType<typeof getExtendedPageQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await getExtendedPage({
             ...options,
@@ -4235,7 +4235,7 @@ export const getExtendedPageOptions = (options: Options<GetExtendedPageData>) =>
  * filter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing
  * a given text-snippet.
  */
-export const getExtendedPageGetQueryData = (queryClient: QueryClient, options: Options<GetExtendedPageData>) => queryClient.getQueryData<GetExtendedPageResponse>(getExtendedPageOptions(options).queryKey);
+export const getExtendedPageGetQueryData = (queryClient: QueryClient, options: Options<GetExtendedPageData> | undefined) => queryClient.getQueryData<GetExtendedPageResponse>(getExtendedPageOptions(options).queryKey);
 
 /**
  * Get a page of ExtendedClientEvent. Sorting and filtering is applied before paging
@@ -4250,7 +4250,7 @@ export const getExtendedPageGetQueryData = (queryClient: QueryClient, options: O
  * filter attributes of text type are treated as SQL wildcard with %[text]% to filter all text containing
  * a given text-snippet.
  */
-export const getExtendedPageSetQueryData = (queryClient: QueryClient, options: Options<GetExtendedPageData>, updater: GetExtendedPageResponse | undefined | ((old: GetExtendedPageResponse | undefined) => GetExtendedPageResponse | undefined)) => queryClient.setQueryData(getExtendedPageOptions(options).queryKey, updater);
+export const getExtendedPageSetQueryData = (queryClient: QueryClient, options: Options<GetExtendedPageData> | undefined, updater: GetExtendedPageResponse | undefined | ((old: GetExtendedPageResponse | undefined) => GetExtendedPageResponse | undefined)) => queryClient.setQueryData(getExtendedPageOptions(options).queryKey, updater);
 
 export const getClientEventNamesQueryKey = (options?: Options<GetClientEventNamesData>) => createQueryKey('getClientEventNames', options, false, ['ClientEvent']);
 

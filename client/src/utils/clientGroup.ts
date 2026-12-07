@@ -1,10 +1,10 @@
 import i18n from "@/i18n";
 import { ClientGroup, ClientOS } from "@/models/clientGroup.ts";
-import { ExamAttribute } from "@/models/examTemplate.ts";
 import {
-    SCREEN_PROCTORING_COLLECTION_STRATEGY,
-    ScreenProctoringCollectionStrategy,
-} from "@/models/seb-server/screenProctoring.ts";
+    type ExamAttribute,
+    SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES,
+    type ScreenProctoringCollectionStrategy,
+} from "@/models/examTemplate.ts";
 
 export const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOS, string> = {
     WINDOWS: "clientGroups.fields.clientOS.types.WINDOWS",
@@ -97,7 +97,7 @@ export const getScreenProctoringFallbackGroupForTemplate = (
 
     return getScreenProctoringFallbackGroup({
         enabled: attributes.enableScreenProctoring === "true",
-        collectingStrategy: SCREEN_PROCTORING_COLLECTION_STRATEGY.find(
+        collectingStrategy: SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES.find(
             (strategy) => strategy === attributes.spsCollectingStrategy,
         ),
         collectingGroupName: attributes.spsCollectingGroupName,

@@ -1,17 +1,13 @@
 import { type Page, type Request, type Route } from "@playwright/test";
 
 import type {
+    ClientConnectionData,
     ClientInstruction,
     ClientMonitoringDataView,
     ClientStaticData,
+    PageExtendedClientEvent,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import type {
-    ClientEventResponse,
-    ClientNotification,
-    SingleConnection,
-} from "@/models/seb-server/monitoring.ts";
+import { CLIENT_INSTRUCTION_TYPE } from "@/models/monitoringConnection.ts";
 
 import { getOnly, json } from "./mock-backend.ts";
 import {
@@ -19,7 +15,9 @@ import {
     ASK_KEYS,
     buildMonitoringOverview,
     CLIENT_EVENTS,
+    CLIENT_STATUS,
     type MockAskGrant,
+    type MockClientNotification,
     type MockMonitoringConnection,
     MONITORED_EXAM,
     MONITORED_EXAM_ID,
@@ -67,7 +65,7 @@ export function requestParam(request: Request, name: string) {
 // returns the new state
 export type MonitoringMockState = {
     connections: Map<string, MockMonitoringConnection>;
-    notifications: Map<string, ClientNotification[]>;
+    notifications: Map<string, MockClientNotification[]>;
     askGrants: MockAskGrant[];
 };
 
@@ -90,14 +88,14 @@ export type MonitoringFilterHeaders = {
 // GET  /admin-api/v1/monitoring/overview/:examId     buildMonitoringOverview(state)
 // GET  /admin-api/v1/monitoring/connections/:examId  compact rows, filtered by the show-* headers
 // POST /admin-api/v1/monitoring/:examId/static-client-data static rows of the posted modelIds
-// GET  /monitoring/:examId/:token                    single connection
-// GET  /monitoring/:examId/notification/:token       pending notifications
-// POST /monitoring/:examId/notification/:id/:token   confirm a notification
+// GET  /admin-api/v1/monitoring/:examId/:token      single connection
+// GET  /admin-api/v1/monitoring/:examId/notification/:token pending notifications
+// POST /admin-api/v1/monitoring/:examId/notification/:id/:token confirm a notification
 // POST /admin-api/v1/monitoring/:examId/notification/unlock-screens
 // POST /admin-api/v1/monitoring/:examId/instruction  SEB_QUIT / SEB_FORCE_LOCK_SCREEN
 // POST /admin-api/v1/monitoring/:examId/disable-connection
 // POST /admin-api/v1/monitoring/:examId/quitAll
-// GET  /seb-client-event/search                      CLIENT_EVENTS, paged and filtered
+// GET  /admin-api/v1/seb-client-event/search         CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
 // Resolves with the state the routes serve.
 export async function installMonitoringMocks(
@@ -107,7 +105,7 @@ export async function installMonitoringMocks(
 
     // registered first, so the more specific /monitoring/:examId/... routes below win
     await page.route(
-        /\/api\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/([^/?]+)(?:$|\?)/,
         getOnly((route, url) => {
             const connection = state.connections.get(
                 decodeURIComponent(url.pathname.split("/").pop() ?? ""),
@@ -120,7 +118,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/notification\/([^/?]+)(?:$|\?)/,
         getOnly((route, url) =>
             json(
                 route,
@@ -333,7 +331,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
+        /\/api\/admin-api\/v1\/monitoring\/\d+\/notification\/(\d+)\/([^/?]+)(?:$|\?)/,
         postOnly((route) => {
             const [token, id] = new URL(route.request().url()).pathname
                 .split("/")
@@ -344,7 +342,7 @@ export async function installMonitoringMocks(
     );
 
     await page.route(
-        /\/api\/seb-client-event\/search(?:$|\?)/,
+        /\/api\/admin-api\/v1\/seb-client-event\/search(?:$|\?)/,
         getOnly((route, url) =>
             json(route, searchClientEvents(url.searchParams)),
         ),
@@ -443,8 +441,8 @@ export function toClientConnection(connection: MockMonitoringConnection) {
         institutionId: MONITORED_EXAM.institutionId,
         examId: MONITORED_EXAM_ID,
         status:
-            connection.status === ConnectionStatusEnum.MISSING
-                ? ConnectionStatusEnum.ACTIVE
+            connection.status === CLIENT_STATUS.MISSING
+                ? CLIENT_STATUS.ACTIVE
                 : connection.status,
         connectionToken: connection.connectionToken,
         examUserSessionId: connection.examUserSessionId,
@@ -457,7 +455,7 @@ export function toClientConnection(connection: MockMonitoringConnection) {
 function removeNotifications(
     state: MonitoringMockState,
     connectionToken: string,
-    keep: (n: ClientNotification) => boolean,
+    keep: (n: MockClientNotification) => boolean,
 ) {
     state.notifications.set(
         connectionToken,
@@ -514,8 +512,8 @@ export function toCompactConnection(
         id: connection.id,
         nf: connection.flags,
         st:
-            connection.status === ConnectionStatusEnum.MISSING
-                ? ConnectionStatusEnum.ACTIVE
+            connection.status === CLIENT_STATUS.MISSING
+                ? CLIENT_STATUS.ACTIVE
                 : connection.status,
         iv: Object.fromEntries(
             Object.entries(connection.indicatorValues).map(([id, value]) => [
@@ -539,16 +537,14 @@ export function toStaticClientData(
     };
 }
 
+// a missing ping is a flag (miss) next to the stored status, as in the monitoring rows
 export function toSingleConnection(
     connection: MockMonitoringConnection,
-): SingleConnection {
+): ClientConnectionData {
     return {
         miss: (connection.flags & NOTIFICATION_FLAGS.MISSING) > 0,
-        pnot:
-            (connection.flags &
-                (NOTIFICATION_FLAGS.LOCK_PENDING |
-                    NOTIFICATION_FLAGS.RAISE_HAND)) >
-            0,
+        "p-ls": (connection.flags & NOTIFICATION_FLAGS.LOCK_PENDING) > 0,
+        "p-rh": (connection.flags & NOTIFICATION_FLAGS.RAISE_HAND) > 0,
         iVal: Object.entries(connection.indicatorValues).map(([id, val]) => ({
             id: Number(id),
             val,
@@ -562,7 +558,10 @@ export function toSingleConnection(
             id: connection.id,
             institutionId: MONITORED_EXAM.institutionId,
             seb_info: connection.sebInfo,
-            status: connection.status,
+            status:
+                connection.status === CLIENT_STATUS.MISSING
+                    ? CLIENT_STATUS.ACTIVE
+                    : connection.status,
         },
     };
 }
@@ -577,7 +576,9 @@ export function applyInstruction(
         if (!connection) {
             continue;
         }
-        if (instruction.type === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
+        if (
+            instruction.type === CLIENT_INSTRUCTION_TYPE.SEB_FORCE_LOCK_SCREEN
+        ) {
             connection.flags |= NOTIFICATION_FLAGS.LOCK_PENDING;
             state.notifications.set(token, [
                 ...(state.notifications.get(token) ?? []),
@@ -589,8 +590,8 @@ export function applyInstruction(
             ]);
         }
         // the real backend closes the connection only once SEB has quit
-        if (instruction.type === InstructionEnum.SEB_QUIT) {
-            connection.status = ConnectionStatusEnum.CLOSED;
+        if (instruction.type === CLIENT_INSTRUCTION_TYPE.SEB_QUIT) {
+            connection.status = CLIENT_STATUS.CLOSED;
         }
     }
 }
@@ -619,7 +620,7 @@ export function disableConnections(
     for (const token of connectionTokens) {
         const connection = state.connections.get(token);
         if (connection) {
-            connection.status = ConnectionStatusEnum.DISABLED;
+            connection.status = CLIENT_STATUS.DISABLED;
             // otherwise the row keeps showing "Missing"
             connection.flags &= ~NOTIFICATION_FLAGS.MISSING;
         }
@@ -628,8 +629,8 @@ export function disableConnections(
 
 export function quitAll(state: MonitoringMockState): void {
     for (const connection of state.connections.values()) {
-        if (connection.status === ConnectionStatusEnum.ACTIVE) {
-            connection.status = ConnectionStatusEnum.CLOSED;
+        if (connection.status === CLIENT_STATUS.ACTIVE) {
+            connection.status = CLIENT_STATUS.CLOSED;
         }
     }
 }
@@ -654,7 +655,7 @@ export function confirmNotification(
 
 export function searchClientEvents(
     params: URLSearchParams,
-): ClientEventResponse {
+): PageExtendedClientEvent {
     const connectionId = Number(params.get("clientConnectionId"));
     const type = params.get("type");
     const text = params.get("text")?.toLowerCase();

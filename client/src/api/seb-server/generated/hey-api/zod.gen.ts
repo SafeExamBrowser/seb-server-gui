@@ -3843,7 +3843,17 @@ export const zGetExtendedPageQuery = z.object({
     page_size: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     sort: z.string().optional(),
     institutionId: z.int().optional(),
-    filterCriteria: zMultiValueMapStringStringWritable
+    clientConnectionId: z.int().optional(),
+    type: z.enum([
+        'UNKNOWN',
+        'DEBUG_LOG',
+        'INFO_LOG',
+        'WARN_LOG',
+        'ERROR_LOG',
+        'NOTIFICATION',
+        'NOTIFICATION_CONFIRMED'
+    ]).optional(),
+    text: z.string().optional()
 });
 
 /**

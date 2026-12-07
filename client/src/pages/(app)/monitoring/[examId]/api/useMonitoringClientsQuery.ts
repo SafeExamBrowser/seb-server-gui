@@ -8,9 +8,11 @@ import { computed, type Ref } from "vue";
 import { getMonitoringExamListDataQueryKey } from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
 import type {
+    ClientActionTarget,
     MonitoringClients,
     MonitoringClientsFilter,
 } from "@/models/monitoringConnection.ts";
+import { invalidateClientDetailPages } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useSingleConnectionQuery.ts";
 import { getMonitoringClients } from "@/services/seb-server/monitoringService.ts";
 
 import { monitoringOverviewQueryKey } from "./useMonitoringOverviewQuery.ts";
@@ -50,8 +52,8 @@ export const useMonitoringClientsQuery = (
         refetchIntervalInBackground: true,
     });
 
-// An action on clients (an instruction, unlocking their screens, disabling their connections)
-// changes what the clients table and the overview's counts show.
+// An action on clients (an instruction, unlocking their screens, disabling their connections,
+// confirming a notification) changes what the clients table and the overview's counts show.
 export const invalidateMonitoringClientsAndOverview = (
     queryClient: QueryClient,
     examId: number,
@@ -63,4 +65,13 @@ export const invalidateMonitoringClientsAndOverview = (
         queryClient.invalidateQueries({
             queryKey: monitoringOverviewQueryKey(examId),
         }),
+    ]);
+
+export const invalidateClientActionTargets = (
+    queryClient: QueryClient,
+    target: ClientActionTarget,
+) =>
+    Promise.all([
+        invalidateMonitoringClientsAndOverview(queryClient, target.examId),
+        invalidateClientDetailPages(queryClient, target),
     ]);
