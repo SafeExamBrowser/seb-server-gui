@@ -18,6 +18,7 @@
                                 <v-btn
                                     v-if="urlFilterRuleTable"
                                     color="primary"
+                                    data-testid="seb-settings-url-filter-rule-add"
                                     density="compact"
                                     :disabled="context.readonly"
                                     icon="mdi-plus-circle-outline"
@@ -72,6 +73,7 @@
                         <v-data-table
                             v-if="urlFilterRuleTable"
                             class="rounded-lg elevation-2"
+                            data-testid="seb-settings-url-filter-rules"
                             density="compact"
                             :headers="tableHeaders"
                             item-value="id"
@@ -135,6 +137,7 @@
                             <!-------delete button------->
                             <template #item.delete="{ item }">
                                 <v-btn
+                                    data-testid="seb-settings-url-filter-rule-delete"
                                     :disabled="context.readonly"
                                     icon="mdi-delete-outline"
                                     variant="text"
