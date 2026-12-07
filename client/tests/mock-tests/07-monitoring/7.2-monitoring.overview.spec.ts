@@ -1,5 +1,4 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 
 import { expect, test } from "../fixtures/table-list-fixtures";
 import { requestParam } from "../mocks/monitoring-mock-backend.ts";
@@ -7,6 +6,7 @@ import {
     ASK_KEY_GRANTED,
     ASK_KEY_NOT_GRANTED,
     buildMonitoringOverview,
+    CLIENT_STATUS,
     connectionsInState,
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
@@ -37,12 +37,12 @@ test.describe("07 Monitoring - Overview", () => {
 
         await test.step("every state row shows its count", async () => {
             const states = [
-                ConnectionStatusEnum.CONNECTION_REQUESTED,
-                ConnectionStatusEnum.READY,
-                ConnectionStatusEnum.ACTIVE,
-                ConnectionStatusEnum.CLOSED,
-                ConnectionStatusEnum.DISABLED,
-                ConnectionStatusEnum.MISSING,
+                CLIENT_STATUS.CONNECTION_REQUESTED,
+                CLIENT_STATUS.READY,
+                CLIENT_STATUS.ACTIVE,
+                CLIENT_STATUS.CLOSED,
+                CLIENT_STATUS.DISABLED,
+                CLIENT_STATUS.MISSING,
             ] as const;
             for (const state of states) {
                 await monitoringOverview.expectStateCount(
@@ -73,7 +73,7 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringClients.expectRowNames(
                 connectionsInState(
                     MONITORING_CONNECTIONS,
-                    ConnectionStatusEnum.ACTIVE,
+                    CLIENT_STATUS.ACTIVE,
                 ).map((c) => c.examUserSessionId),
             );
         });

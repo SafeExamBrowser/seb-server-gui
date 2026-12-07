@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { CONNECTION_CONFIG_FIELD } from "@/pages/(app)/connection-configuration/connectionConfigurationFormConfig.ts";
 import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormConfig.ts";
@@ -28,6 +27,7 @@ import {
 } from "../mocks/mock-data";
 import { toCompactConnection } from "../mocks/monitoring-mock-backend.ts";
 import {
+    CLIENT_STATUS,
     MONITORED_EXAM_ID,
     MONITORING_CONNECTIONS,
     NOTIFICATION_FLAGS,
@@ -543,10 +543,10 @@ test.describe("12 Tolerant reads", () => {
         // an active client without notifications, for which lock and quit would be offered, and a
         // ready one, for which cancel would be offered once its ping is missing
         const client = MONITORING_CONNECTIONS.find(
-            (c) => c.status === ConnectionStatusEnum.ACTIVE && c.flags === 0,
+            (c) => c.status === CLIENT_STATUS.ACTIVE && c.flags === 0,
         );
         const missingClient = MONITORING_CONNECTIONS.find(
-            (c) => c.status === ConnectionStatusEnum.READY && c.flags === 0,
+            (c) => c.status === CLIENT_STATUS.READY && c.flags === 0,
         );
         if (!client || !missingClient) {
             throw new Error(
@@ -563,7 +563,7 @@ test.describe("12 Tolerant reads", () => {
                         st: "SUSPENDED",
                         nf: NOTIFICATION_FLAGS.MISSING,
                     },
-                    { st: ConnectionStatusEnum.ACTIVE, nf: 0 },
+                    { st: CLIENT_STATUS.ACTIVE, nf: 0 },
                 ],
             },
         });

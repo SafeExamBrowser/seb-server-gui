@@ -215,6 +215,37 @@ export const MONITORING_CLIENTS_EXAM = {
     },
 } as const;
 
+// The client connections of V314_1 (by user session id), their tokens and the texts of their raised
+// hand and pending lock screen, which each of them has. Their exam has a ping indicator without
+// thresholds, so they stay active.
+const singleConnection = (name: string) => ({
+    name: `e2e-monitoring-connection-${name}`,
+    token: `e2e-monitoring-connection-token-${name}`,
+    raiseHand: `e2e-monitoring-connection-${name}-raise-hand`,
+    lockScreen: `e2e-monitoring-connection-${name}-lock-screen`,
+});
+
+export const MONITORING_CONNECTION_EXAM = {
+    id: 9261,
+    name: "e2e-monitoring-connection",
+    // read-only: in the client group, with twelve client events
+    detail: {
+        ...singleConnection("detail"),
+        group: "e2e-monitoring-connection-room",
+        sebInfo: ["SEB:3.9.0", "OS:Windows 11", "IP:10.17.0.1"],
+        // oldest first, one a minute; every third one (03, 06, 09, 12) is an error
+        logs: Array.from(
+            { length: 12 },
+            (_, index) =>
+                `e2e-monitoring-connection-log-${String(index + 1).padStart(2, "0")}`,
+        ),
+    },
+    // the spec confirms its raised hand
+    raiseHand: singleConnection("raise-hand"),
+    // the spec confirms (unlocks) its lock screen
+    lockScreen: singleConnection("lock-screen"),
+} as const;
+
 // The start-date filter sends the picked day's local midnight, and the backend resolves it in the
 // user's time zone, UTC for testmain. A spec that picks a start date runs the browser in UTC too
 // (`test.use({ timezoneId: TESTMAIN_TIME_ZONE })`), so the picked day is the day the backend

@@ -203,11 +203,17 @@ export class MonitoringClientModel extends BasicPageModel {
         return this.logTable.root.locator("tbody tr");
     }
 
+    private logTextCells(): Locator {
+        return this.logTable.root.locator('[data-testid$="-cell-text"]');
+    }
+
     // the message column, newest first
     async expectLogRows(texts: string[]) {
-        await expect(
-            this.logTable.root.locator('[data-testid$="-cell-text"]'),
-        ).toHaveText(texts);
+        await expect(this.logTextCells()).toHaveText(texts);
+    }
+
+    async expectLogRowCount(count: number) {
+        await expect(this.logTextCells()).toHaveCount(count);
     }
 
     async selectLogTab(tab: ClientLogTab) {
