@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ComputedRef, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
@@ -59,7 +59,6 @@ import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SebSettingsDialog from "@/components/widgets/sebSettings/SebSettingsDialog.vue";
-import { SEBSettingsContext } from "@/components/widgets/sebSettings/types.ts";
 import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQuery.ts";
 import { useExportSEBSettingsMutation } from "@/pages/(app)/exam-template/api/useExportSEBSettingsMutation.ts";
 import { useSEBSettingsImportForm } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/composables/useSEBSettingsImportForm";
@@ -83,23 +82,11 @@ const {
 // ---- Init SEB Settings
 
 const sebSettingsDialog = ref<boolean>(false);
-const seb_settings_context: ComputedRef<SEBSettingsContext> = computed(() => {
-    if (!configTemplate.value) {
-        return {
-            isExam: false,
-            containerId: "",
-            readonly: false,
-            ignoreSEBService: ref<boolean>(false),
-        };
-    }
-
-    return {
-        isExam: false,
-        containerId: String(configTemplate.value.id),
-        readonly: false,
-        ignoreSEBService: ref<boolean>(false),
-    };
-});
+const seb_settings_context = computed(() => ({
+    isExam: false,
+    containerId: configTemplateId,
+    readonly: false,
+}));
 
 const info = computed<KeyValueItem[]>(() => {
     if (configTemplate.value) {

@@ -8,9 +8,9 @@ import { formParams } from "../../utils/networkAssertions.ts";
 // follow-up configuration.
 
 export const EXAM_SEB_SETTINGS_URL =
-    /\/api\/exam\/seb-settings\/(\d+)(?:\/(table\/row|publish|undo-changes))?(?:$|\?)/;
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/(\d+)(?:\/(table\/row|publish|undo-changes))?(?:$|\?)/;
 export const TEMPLATE_SEB_SETTINGS_URL =
-    /\/api\/config-template\/seb-settings\/(\d+)(?:\/(table\/row|publish|undo-changes))?(?:$|\?)/;
+    /\/api\/admin-api\/v1\/config-template\/seb-settings\/(\d+)(?:\/(table\/row|publish|undo-changes))?(?:$|\?)/;
 
 const URL_FILTER_RULES = "URLFilterRules";
 
@@ -36,6 +36,13 @@ const ATTRIBUTES = {
         defaultValue: "true",
     },
     restartExamText: { id: 71, name: "restartExamText", type: "TEXT_FIELD" },
+    defaultPageZoomLevel: {
+        id: 1565,
+        name: "defaultPageZoomLevel",
+        type: "DECIMAL",
+        resources: "0.25,4.0",
+        defaultValue: "1.0",
+    },
     URLFilterEnable: {
         id: 200,
         name: "URLFilterEnable",
@@ -105,6 +112,7 @@ function initialSettings(firstValueId: number): Settings {
             allowQuit: value("true"),
             quitURLConfirm: value("true"),
             restartExamText: value(),
+            defaultPageZoomLevel: value("1.0"),
             URLFilterEnable: value("false"),
             URLFilterMessage: value("0"),
             URLFilterRules: value(),
@@ -127,12 +135,19 @@ type ContainerState = {
     publishResponse?: unknown;
 };
 
+// `storedValues` replaces the stored value of a single setting in both containers, e.g. with one
+// the GUI can't read
 export async function installSEBSettingsMocks(
     page: Page,
     {
         exam,
         configurationTemplateId,
-    }: { exam: { id: number }; configurationTemplateId: number },
+        storedValues = {},
+    }: {
+        exam: { id: number };
+        configurationTemplateId: number;
+        storedValues?: Record<string, string>;
+    },
 ) {
     const containers = new Map<string, ContainerState>();
     const createContainer = (
@@ -141,6 +156,13 @@ export async function installSEBSettingsMocks(
         publishResponse?: unknown,
     ) => {
         const settings = initialSettings(firstValueId);
+        Object.entries(storedValues).forEach(([name, value]) => {
+            const stored = settings.singleValues[name];
+            if (!stored) {
+                throw new Error(`the SEB settings mock has no setting ${name}`);
+            }
+            stored.value = value;
+        });
         containers.set(key, {
             edited: settings,
             published: copySettings(settings),

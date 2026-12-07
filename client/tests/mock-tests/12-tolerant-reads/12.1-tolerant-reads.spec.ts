@@ -21,6 +21,7 @@ import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import { getOnly, json } from "../mocks/mock-backend";
 import {
+    EXAM_TEMPLATE_1_CONFIGURATION_NODE,
     EXAM_TEMPLATES,
     GUI_ABILITIES,
     UPCOMING_EXAM,
@@ -35,6 +36,7 @@ import {
     MONITORING_CONNECTIONS,
     NOTIFICATION_FLAGS,
 } from "../mocks/monitoring-mock-data.ts";
+import { installSEBSettingsMocks } from "../mocks/seb-settings-mock-backend.ts";
 
 // SEB Server runs at many institutions, with data we can't see: some of it is older than
 // today's validation, and a newer backend sends values this GUI doesn't know. The GUI shows
@@ -721,5 +723,27 @@ test.describe("12 Tolerant reads", () => {
                 en.errors.backend.unreadable.skippedRows.split(" | ")[1],
             );
         });
+    });
+
+    test("N the SEB settings show a number they can't read as empty", async ({
+        exam,
+    }) => {
+        await installSEBSettingsMocks(exam.page, {
+            exam: UPCOMING_EXAM,
+            configurationTemplateId: EXAM_TEMPLATE_1_CONFIGURATION_NODE.id,
+            storedValues: { defaultPageZoomLevel: "e2e-not-a-number" },
+        });
+        await exam.goto(UPCOMING_EXAM.id);
+        const settings = await exam.openSEBSettingsDialog();
+
+        const warned = exam.page.waitForEvent("console", (message) =>
+            message.text().includes("read a SEB setting its input can't show"),
+        );
+        await settings.openTab(en.sebSettings.views.userInterface);
+        await settings.expectText(
+            en.sebSettings.userView.zoom.defaultPageZoomLevel,
+            "",
+        );
+        expect((await warned).text()).toContain("defaultPageZoomLevel");
     });
 });

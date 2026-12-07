@@ -113,14 +113,6 @@ export function hasLMSFeature(
     return features.includes(feature);
 }
 
-export function stringToBoolean(booleanValue: string): boolean {
-    return (
-        booleanValue === "true" ||
-        booleanValue === "True" ||
-        booleanValue === "TRUE"
-    );
-}
-
 export function wait(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }

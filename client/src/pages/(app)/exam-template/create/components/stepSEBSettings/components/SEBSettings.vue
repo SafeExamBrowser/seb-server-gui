@@ -44,12 +44,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ComputedRef, ref } from "vue";
+import { computed, ref } from "vue";
 import { VCard, VCol, VContainer, VRow } from "vuetify/components";
 
 import FormDialog from "@/components/widgets/formDialog/FormDialog.vue";
 import SEBSettingsPanel from "@/components/widgets/sebSettings/components/SEBSettingsPanel.vue";
-import { SEBSettingsContext } from "@/components/widgets/sebSettings/types.ts";
 import SectionSubtitle from "@/components/widgets/SectionSubtitle.vue";
 import { useStepNamingStore } from "@/pages/(app)/exam-template/create/components/stepNaming/composables/store/useStepNamingStore.ts";
 import { useSEBSettingsImportForm } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/composables/useSEBSettingsImportForm";
@@ -70,11 +69,10 @@ async function onConfigImported() {
 const stepNamingStore = useStepNamingStore();
 stepNamingStore.configurationTemplate = String(configurationTemplateId);
 
-const seb_settings_context: ComputedRef<SEBSettingsContext> = computed(() => ({
+const seb_settings_context = computed(() => ({
     isExam: false,
-    containerId: String(configurationTemplateId),
+    containerId: configurationTemplateId,
     readonly: false,
-    ignoreSEBService: ref<boolean>(false),
 }));
 
 const { getEmptyItem, getFormFields, handleImportSEBSettings } =

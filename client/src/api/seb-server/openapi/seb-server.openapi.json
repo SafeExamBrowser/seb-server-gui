@@ -34,6 +34,10 @@
             "description": "SEB client connection endpoints."
         },
         {
+            "name": "TemplateSEBSettings",
+            "description": "SEB settings of a configuration template (the SEB settings of an exam template)."
+        },
+        {
             "name": "Info",
             "description": "Public server information endpoints."
         },
@@ -45,6 +49,10 @@
         {
             "name": "UserAccount",
             "description": "User account administration and current-user endpoints."
+        },
+        {
+            "name": "ExamSEBSettings",
+            "description": "SEB settings of an exam (its exam configuration)."
         },
         {
             "name": "ConfigurationNode",
@@ -7672,8 +7680,9 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}": {
             "get": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "getSEBSettings",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Gets the SEB settings of one view of an exam.",
+                "operationId": "getExamSEBSettings",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -7737,8 +7746,9 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "saveSingleValue",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Saves one SEB settings value of an exam, a single value or a table cell.",
+                "operationId": "saveExamSEBSettingsValue",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -7796,8 +7806,9 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/undo-changes": {
             "post": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "undoChanges",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Undoes the SEB settings changes of an exam since they were last published and returns the exam.",
+                "operationId": "undoExamSEBSettingsChanges",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -7841,8 +7852,9 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/table/row": {
             "post": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "addNewTableRow",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Adds a row with the default values to a SEB settings table of an exam.",
+                "operationId": "addExamSEBSettingsTableRow",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -7854,7 +7866,16 @@
                 "requestBody": {
                     "content": {
                         "application/x-www-form-urlencoded": {
-                            "schema": { "type": "string" }
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The name of the table attribute."
+                                    }
+                                },
+                                "required": ["name"]
+                            }
                         }
                     }
                 },
@@ -7891,8 +7912,9 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "deleteTableRow",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Deletes a row of a SEB settings table of an exam and returns the rows left.",
+                "operationId": "deleteExamSEBSettingsTableRow",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -7951,8 +7973,9 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/publish": {
             "post": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "publish",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Publishes the changed SEB settings of an exam and returns the exam.",
+                "operationId": "publishExamSEBSettings",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8487,8 +8510,9 @@
         },
         "/admin-api/v1/config-template/seb-settings/{modelId}": {
             "get": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "getSEBSettings_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Gets the SEB settings of one view of a configuration template.",
+                "operationId": "getTemplateSEBSettings",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8552,8 +8576,9 @@
                 "security": [{ "oauth": [] }]
             },
             "post": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "saveSingleValue_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Saves one SEB settings value of a configuration template, a single value or a table cell.",
+                "operationId": "saveTemplateSEBSettingsValue",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8611,8 +8636,9 @@
         },
         "/admin-api/v1/config-template/seb-settings/{modelId}/undo-changes": {
             "post": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "undoChanges_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Undoes the SEB settings changes of a configuration template since they were last published.",
+                "operationId": "undoTemplateSEBSettingsChanges",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8622,7 +8648,7 @@
                     }
                 ],
                 "responses": {
-                    "200": { "description": "OK" },
+                    "200": { "description": "The changes are undone." },
                     "400": {
                         "$ref": "#/components/responses/Error400BadRequest"
                     },
@@ -8647,8 +8673,9 @@
         },
         "/admin-api/v1/config-template/seb-settings/{modelId}/table/row": {
             "post": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "addNewTableRow_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Adds a row with the default values to a SEB settings table of a configuration template.",
+                "operationId": "addTemplateSEBSettingsTableRow",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8660,7 +8687,16 @@
                 "requestBody": {
                     "content": {
                         "application/x-www-form-urlencoded": {
-                            "schema": { "type": "string" }
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The name of the table attribute."
+                                    }
+                                },
+                                "required": ["name"]
+                            }
                         }
                     }
                 },
@@ -8697,8 +8733,9 @@
                 "security": [{ "oauth": [] }]
             },
             "delete": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "deleteTableRow_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Deletes a row of a SEB settings table of a configuration template and returns the rows left.",
+                "operationId": "deleteTemplateSEBSettingsTableRow",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8757,8 +8794,9 @@
         },
         "/admin-api/v1/config-template/seb-settings/{modelId}/publish": {
             "post": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "publish_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Publishes the changed SEB settings of a configuration template.",
+                "operationId": "publishTemplateSEBSettings",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -8768,7 +8806,7 @@
                     }
                 ],
                 "responses": {
-                    "200": { "description": "OK" },
+                    "200": { "description": "The changes are published." },
                     "400": {
                         "$ref": "#/components/responses/Error400BadRequest"
                     },
@@ -14574,8 +14612,9 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/table": {
             "get": {
-                "tags": ["exam-seb-settings-controller"],
-                "operationId": "getTableValues",
+                "tags": ["ExamSEBSettings"],
+                "summary": "Gets the rows of a SEB settings table of an exam.",
+                "operationId": "getExamSEBSettingsTableValues",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -14628,7 +14667,7 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/examConfigMapping": {
             "get": {
-                "tags": ["exam-seb-settings-controller"],
+                "tags": ["ExamSEBSettings"],
                 "operationId": "getExamConfigMappings",
                 "parameters": [
                     {
@@ -14673,7 +14712,7 @@
         },
         "/admin-api/v1/exam/seb-settings/{modelId}/active-seb-clients": {
             "get": {
-                "tags": ["exam-seb-settings-controller"],
+                "tags": ["ExamSEBSettings"],
                 "operationId": "getActiveSEBClients",
                 "parameters": [
                     {
@@ -17030,8 +17069,9 @@
         },
         "/admin-api/v1/config-template/seb-settings/{modelId}/table": {
             "get": {
-                "tags": ["template-seb-settings-controller"],
-                "operationId": "getTableValues_1",
+                "tags": ["TemplateSEBSettings"],
+                "summary": "Gets the rows of a SEB settings table of a configuration template.",
+                "operationId": "getTemplateSEBSettingsTableValues",
                 "parameters": [
                     {
                         "name": "modelId",
@@ -22275,11 +22315,10 @@
             "ClientMonitoringDataView": {
                 "type": "object",
                 "properties": {
-                    "grantDenied": { "type": "boolean" },
-                    "grantChecked": { "type": "boolean" },
-                    "sebversionDenied": { "type": "boolean" },
                     "missingPing": { "type": "boolean" },
-                    "nf": { "type": "integer", "format": "int32" },
+                    "grantChecked": { "type": "boolean" },
+                    "grantDenied": { "type": "boolean" },
+                    "sebversionDenied": { "type": "boolean" },
                     "st": {
                         "type": "string",
                         "enum": [
@@ -22296,6 +22335,7 @@
                         "type": "object",
                         "additionalProperties": { "type": "string" }
                     },
+                    "nf": { "type": "integer", "format": "int32" },
                     "id": { "type": "integer" }
                 }
             },

@@ -125,7 +125,7 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import { FileExtensionEntry } from "@/models/seb-server/sebSettings.ts";
+import type { FileExtensionEntry } from "@/components/widgets/sebSettings/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 // emits
@@ -135,7 +135,7 @@ const emit = defineEmits<{
 
 // props
 const props = defineProps<{
-    fileType: FileExtensionEntry | null;
+    fileType?: FileExtensionEntry;
     readOnly: boolean;
     titleId: string;
 }>();

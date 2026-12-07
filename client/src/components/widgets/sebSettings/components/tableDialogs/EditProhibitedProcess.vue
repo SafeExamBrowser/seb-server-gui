@@ -301,7 +301,7 @@ import {
     VTooltip,
 } from "vuetify/components";
 
-import { ProhibitedProcess } from "@/models/seb-server/sebSettings.ts";
+import type { ProhibitedProcess } from "@/components/widgets/sebSettings/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 // emits
@@ -311,7 +311,7 @@ const emit = defineEmits<{
 
 // props
 const props = defineProps<{
-    prohibitedProcess: ProhibitedProcess | null;
+    prohibitedProcess?: ProhibitedProcess;
     readOnly: boolean;
     titleId: string;
 }>();

@@ -258,7 +258,11 @@
                                         ><v-btn
                                             color="primary"
                                             density="compact"
-                                            :disabled="props.readOnly"
+                                            :disabled="
+                                                props.readOnly ||
+                                                !props.permittedProcess
+                                                    ?.arguments
+                                            "
                                             icon="mdi-plus-circle-outline"
                                             variant="text"
                                             @click="addArgument()"
@@ -601,10 +605,8 @@ import {
     VTooltip,
 } from "vuetify/components";
 
-import {
-    PermittedProcess,
-    PermittedProcessArgument,
-} from "@/models/seb-server/sebSettings.ts";
+import type { PermittedProcess } from "@/components/widgets/sebSettings/types.ts";
+import type { PermittedProcessArgument } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import TableHeaders from "@/utils/table/TableHeaders.vue";
 
@@ -644,7 +646,7 @@ const emit = defineEmits<{
 
 // props
 const props = defineProps<{
-    permittedProcess: PermittedProcess | null;
+    permittedProcess?: PermittedProcess;
     readOnly: boolean;
     titleId: string;
 }>();
@@ -662,35 +664,32 @@ const osItems = [
 
 // TODO, NOTE @anhefti tried this with computed value ref but it was not working.
 // addArgument and deleteArgument failed to manipulate the array for whatever reason!?
-onBeforeMount(async () => {
-    if (props.permittedProcess == null) return;
-
-    argumentsTable.value.splice(0);
-    props.permittedProcess.arguments.forEach((item) => {
-        argumentsTable.value.push(item);
-    });
+onBeforeMount(() => {
+    syncArgumentsTable();
 });
 
-function deleteArgument(index: number) {
-    if (props.permittedProcess == null) return;
+// arguments that couldn't be read are neither shown nor changed
+function syncArgumentsTable(
+    change?: (args: PermittedProcessArgument[]) => void,
+) {
+    const args = props.permittedProcess?.arguments;
+    if (!args) {
+        return;
+    }
 
-    let args = props.permittedProcess.arguments;
-    args.splice(index, 1);
+    change?.(args);
     argumentsTable.value.splice(0);
-    props.permittedProcess.arguments.forEach((item) => {
+    args.forEach((item) => {
         argumentsTable.value.push(item);
     });
 }
 
-function addArgument() {
-    if (props.permittedProcess == null) return;
+function deleteArgument(index: number) {
+    syncArgumentsTable((args) => args.splice(index, 1));
+}
 
-    let args = props.permittedProcess.arguments;
-    args.push({ active: false, argument: "" });
-    argumentsTable.value.splice(0);
-    props.permittedProcess.arguments.forEach((item) => {
-        argumentsTable.value.push(item);
-    });
+function addArgument() {
+    syncArgumentsTable((args) => args.push({ active: false, argument: "" }));
 }
 </script>
 
