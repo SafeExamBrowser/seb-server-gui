@@ -36,8 +36,8 @@ on the filesystem if they clash:
   must always use the `typedTo` helper function so type safety is ensured.
 - Server state goes through TanStack Query: one `use<X>Query` / `use<X>Mutation` hook per backend operation in the page's `api/`
   folder (in `client/src/composables` when several pages share it), calling the domain service in `client/src/services`.
-  Nothing else calls the service. The legacy
-  `client/src/composables/useFetch.ts` / `useMutation.ts` belong only to code that is not migrated yet; don't use them in new code.
+  Nothing else calls the service. Services call the generated SDK (`client/src/api/seb-server/generated`); only the
+  authentication and screen proctoring services still use `client/src/services/apiService.ts`.
 - Reads tolerate old data and a newer backend (the GUI is updated independently of the backend): services decode with
   `decodeWire` / `decodePage` / `decodeRows` (`client/src/services/errors/wireCodec.ts`), and every enum of a read model is a
   `tolerantEnum` (`client/src/models/codecs.ts`). A value the GUI doesn't know shows as "Unknown (…)" (`enumValueLabel`),

@@ -7,7 +7,7 @@ import type { AppError } from "@/services/errors/types.ts";
 type PagedResponse<T> = {
     content?: T[];
     number_of_pages?: number;
-    // rows the GUI couldn't read (decodePage); legacy lists have none
+    // rows the GUI couldn't read (decodePage)
     skipped?: SkippedRow[];
 };
 
