@@ -14792,13 +14792,6 @@
                         "schema": { "type": "string" }
                     },
                     {
-                        "name": "start_timestamp_millis",
-                        "in": "query",
-                        "description": "Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.",
-                        "required": false,
-                        "schema": { "type": "integer" }
-                    },
-                    {
                         "name": "active",
                         "in": "query",
                         "description": "Filters exams by active state.",
@@ -20383,7 +20376,11 @@
                     "lmsSetupId": { "type": "integer" },
                     "externalId": { "type": "string" },
                     "lmsAvailable": { "type": "boolean" },
-                    "quizName": { "type": "string", "maxLength": 255 },
+                    "quizName": {
+                        "type": "string",
+                        "description": "The quiz name. An exam without a quiz name reads as its external id in square brackets, which can exceed the maximum length.",
+                        "maxLength": 255
+                    },
                     "quizStartTime": {
                         "type": "string",
                         "format": "date-time"

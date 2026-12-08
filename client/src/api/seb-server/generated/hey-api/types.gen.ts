@@ -289,6 +289,9 @@ export type Exam = {
     lmsSetupId?: number;
     externalId: string;
     lmsAvailable?: boolean;
+    /**
+     * The quiz name. An exam without a quiz name reads as its external id in square brackets, which can exceed the maximum length.
+     */
     quizName?: string;
     quizStartTime?: string;
     quizEndTime?: string;
@@ -15523,10 +15526,6 @@ export type GetExamAdministrationNamesData = {
          * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
          */
         type?: string;
-        /**
-         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
-         */
-        start_timestamp_millis?: number;
         /**
          * Filters exams by active state.
          */
