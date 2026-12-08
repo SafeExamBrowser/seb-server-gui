@@ -7,11 +7,12 @@ import {
 import { useValidationRules } from "@/composables/useValidationRules.ts";
 import { useZodFormRules } from "@/composables/useZodFormRules.ts";
 import i18n from "@/i18n";
-import { type ExamName, examSchema } from "@/models/exam.ts";
 import {
-    ExamTypeEnum,
+    type ExamName,
+    examSchema,
+    type ExamType,
     SELECTABLE_EXAM_TYPES,
-} from "@/models/seb-server/examFiltersEnum.ts";
+} from "@/models/exam.ts";
 import { isURL } from "@/utils/generalUtils";
 
 export const useExamBasicSettingsFields = (
@@ -22,7 +23,7 @@ export const useExamBasicSettingsFields = (
         description: Ref<string | undefined>;
         startURL: Ref<string | undefined>;
         quizTimeRange: Ref<TimeRange | undefined>;
-        type: Ref<ExamTypeEnum | undefined>;
+        type: Ref<ExamType | undefined>;
         consecutiveExam: Ref<string | undefined>;
         quitPassword: Ref<string | undefined>;
         encryptPassword: Ref<string | undefined>;

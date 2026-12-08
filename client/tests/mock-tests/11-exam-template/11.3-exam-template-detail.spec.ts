@@ -108,7 +108,7 @@ test.describe("11 Exam Template - Detail", () => {
             await examTemplate.expectIndicatorRowVisible(
                 indicator.name,
                 en.indicators.fields.type.types[indicator.type],
-                //the api delivers colors without "#", the ui adds it (see colorCodec in src/models/seb-server/examTemplate.ts)
+                //the api delivers colors without "#", the ui adds it (see colorCodec in src/models/codecs.ts)
                 indicator.thresholds.map(
                     (threshold) => `${threshold.value}% / #${threshold.color}`,
                 ),

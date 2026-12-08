@@ -55,7 +55,7 @@
                     <template #cell-status="{ value, formattedValue }">
                         <EnumChip
                             :label="formattedValue"
-                            :color="examStatusColor[value as ExamStatusEnum]"
+                            :color="getExamStatusFilterColor(value)"
                         />
                     </template>
                 </EntityTable>
@@ -72,10 +72,7 @@ import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vu
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SearchBar from "@/components/widgets/searches/SearchBar.vue";
-import {
-    examStatusColor,
-    ExamStatusEnum,
-} from "@/models/seb-server/examFiltersEnum.ts";
+import { getExamStatusFilterColor } from "@/utils/generalUtils.ts";
 
 import { useMonitoringOverview } from "./composables/useMonitoringOverview.ts";
 

@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import { LocationQueryRaw } from "vue-router";
 
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 export const useMonitoringStore = defineStore("monitoring", () => {
     // monitoring clients

@@ -1,7 +1,7 @@
 import { computed } from "vue";
 
 import type { FilterSectionDef } from "@/components/widgets/filters/filterTypes.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_STATUS } from "@/models/exam.ts";
 import {
     EXAM_STATUS_FILTER_KEY,
     EXAM_TYPE_OPTIONS,
@@ -18,19 +18,19 @@ export function useArchiveTableFilters() {
             title: translate(`${TRANSLATION_PREFIX}.examState`),
             options: [
                 {
-                    value: ExamStatusEnum.RUNNING,
-                    label: translate(ExamStatusEnum.RUNNING),
-                    color: getExamStatusFilterColor(ExamStatusEnum.RUNNING),
+                    value: EXAM_STATUS.RUNNING,
+                    label: translate(EXAM_STATUS.RUNNING),
+                    color: getExamStatusFilterColor(EXAM_STATUS.RUNNING),
                 },
                 {
-                    value: ExamStatusEnum.FINISHED,
-                    label: translate(ExamStatusEnum.FINISHED),
-                    color: getExamStatusFilterColor(ExamStatusEnum.FINISHED),
+                    value: EXAM_STATUS.FINISHED,
+                    label: translate(EXAM_STATUS.FINISHED),
+                    color: getExamStatusFilterColor(EXAM_STATUS.FINISHED),
                 },
                 {
-                    value: ExamStatusEnum.ARCHIVED,
-                    label: translate(ExamStatusEnum.ARCHIVED),
-                    color: getExamStatusFilterColor(ExamStatusEnum.ARCHIVED),
+                    value: EXAM_STATUS.ARCHIVED,
+                    label: translate(EXAM_STATUS.ARCHIVED),
+                    color: getExamStatusFilterColor(EXAM_STATUS.ARCHIVED),
                 },
             ],
         },

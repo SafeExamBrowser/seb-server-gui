@@ -86,7 +86,7 @@ import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import NotFoundPage from "@/components/layout/pages/NotFoundPage.vue";
 import BoxSupervisors from "@/components/widgets/BoxSupervisors.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_STATUS } from "@/models/exam.ts";
 import { typedTo } from "@/router/typedTo";
 import { GUIAction } from "@/services/ability.ts";
 
@@ -169,8 +169,8 @@ function sebKeysEditDisabled(): boolean {
     }
     return (
         sebKeysActionDisabled.value ||
-        exam.value.status == ExamStatusEnum.FINISHED ||
-        exam.value.status == ExamStatusEnum.ARCHIVED ||
+        exam.value.status === EXAM_STATUS.FINISHED ||
+        exam.value.status === EXAM_STATUS.ARCHIVED ||
         exam.value.lmsSetupId == null
     );
 }

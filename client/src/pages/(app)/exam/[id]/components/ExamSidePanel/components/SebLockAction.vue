@@ -19,11 +19,11 @@
 import { computed } from "vue";
 
 import { useAssessmentToolQuery } from "@/composables/useAssessmentToolQuery.ts";
+import { LMS_TYPES } from "@/models/assessmentTool.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { Exam } from "@/models/exam.ts";
-import { LMSFeatureEnum } from "@/models/seb-server/assessmentToolEnums.ts";
 import ActionButton from "@/pages/(app)/exam/[id]/components/ExamSidePanel/components/ActionButton.vue";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
 
 const props = defineProps<{
     exam?: Exam;
@@ -33,6 +33,14 @@ const props = defineProps<{
 const emit = defineEmits<{
     toggle: [];
 }>();
+
+const SEB_RESTRICTION_LMS_TYPES = [
+    "MOCKUP",
+    "OPEN_EDX",
+    "MOODLE_PLUGIN",
+    "ANS_DELFT",
+    "OPEN_OLAT",
+] satisfies (typeof LMS_TYPES)[number][];
 
 const ability = useAbilities();
 
@@ -54,9 +62,9 @@ const sebLockVisible = computed(() => {
         return false;
     }
 
-    return generalUtils.hasLMSFeature(
+    return isKnownEnumValue(
+        SEB_RESTRICTION_LMS_TYPES,
         assessmentTool.value.lmsType,
-        LMSFeatureEnum.SEB_RESTRICTION,
     );
 });
 

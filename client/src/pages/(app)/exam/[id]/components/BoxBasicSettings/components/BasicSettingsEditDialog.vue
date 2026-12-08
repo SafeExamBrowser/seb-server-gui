@@ -57,12 +57,13 @@ import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import { TimeRange } from "@/components/widgets/formBuilder/types";
 import { unknownEnumValue } from "@/models/codecs.ts";
-import { EXAM_TYPE_VALUES, type ExamName } from "@/models/exam.ts";
 import {
-    ExamTypeEnum,
+    EXAM_TYPE_VALUES,
+    type ExamName,
+    type ExamType,
     toApiExamType,
     toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
+} from "@/models/exam.ts";
 import { useExamBasicSettingsFields } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/composables/useExamBasicSettingsFields.ts";
 import type { BasicSettings } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
 import { applyBackendFieldErrors } from "@/services/errors/formErrorMapping.ts";
@@ -101,7 +102,7 @@ const quizNameTransient = ref<string>();
 const descriptionTransient = ref<string>();
 const startURLTransient = ref<string>();
 const quizTimeRangeTransient = ref<TimeRange>();
-const typeTransient = ref<ExamTypeEnum>();
+const typeTransient = ref<ExamType>();
 const consecutiveExamTransient = ref<string>();
 const quitPasswordTransient = ref<string>();
 const encryptPasswordTransient = ref<string>();

@@ -117,6 +117,7 @@ import LoadingFallbackComponent from "@/components/widgets/loadingFallbackCompon
 import { useExamQuery } from "@/composables/useExamQuery.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import {
+    errorsOfQueriesWithoutData,
     isNotFoundError,
     toAppErrorOrUndefined,
 } from "@/services/errors/toAppError.ts";
@@ -179,11 +180,12 @@ const {
     enabled: computed(() => monitoredExam.value !== undefined),
 });
 
-// a failed refresh keeps the overview on the page
-const overviewErrors = computed(() => {
-    const error = toAppErrorOrUndefined(overviewQueryError.value);
-    return error && !overview.value ? [error] : [];
-});
+const overviewErrors = computed(() =>
+    errorsOfQueriesWithoutData({
+        data: overview.value,
+        error: overviewQueryError.value,
+    }),
+);
 
 const breadCrumb = computed<BreadCrumbItem[]>(() => [
     {

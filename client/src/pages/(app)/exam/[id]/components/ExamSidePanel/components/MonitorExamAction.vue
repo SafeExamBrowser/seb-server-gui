@@ -7,11 +7,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { Exam } from "@/models/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { GUIComponent, useAbilities } from "@/services/ability.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
 
 import ActionButton from "./ActionButton.vue";
 
@@ -21,17 +19,12 @@ const props = defineProps<{
 
 const ability = useAbilities();
 
-const monitorVisible = computed(() => {
-    const status = generalUtils.findEnumValue(
-        ExamStatusEnum,
-        props.exam?.status,
-    );
-    return (
+const monitorVisible = computed(
+    () =>
         ability.canView(GUIComponent.MONITORING) &&
-        (status === ExamStatusEnum.RUNNING ||
-            status === ExamStatusEnum.TEST_RUN)
-    );
-});
+        (props.exam?.status === EXAM_STATUS.RUNNING ||
+            props.exam?.status === EXAM_STATUS.TEST_RUN),
+);
 
 const monitoringRoute = computed(() => {
     if (!props.exam) {

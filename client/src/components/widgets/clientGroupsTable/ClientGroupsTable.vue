@@ -29,12 +29,12 @@ import {
     ClientGroupForTable,
     ClientGroupsTableDeps,
     isFallbackGroup,
+    isScreenProctoringAllowedForGroups,
     TYPE_LABEL_I18N_KEYS,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import CrudTable from "@/components/widgets/crudTable/CrudTable.vue";
 import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { HeadingLevel } from "@/components/widgets/types";
-import { isScreenProctoringAllowedForGroups } from "@/models/seb-server/screenProctoring.ts";
 
 const { deps, headingLevel = undefined } = defineProps<{
     deps: ClientGroupsTableDeps;

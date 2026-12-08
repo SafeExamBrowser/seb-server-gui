@@ -6,7 +6,7 @@ import {
     CONNECTION_STATUS_VALUES,
     type MonitoringClient,
 } from "@/models/monitoringConnection.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 

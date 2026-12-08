@@ -127,7 +127,7 @@ import {
 import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { ServerTablePaging } from "@/models/types.ts";
 import { useClientLogsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useClientLogsQuery.ts";
-import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { toServerPageQuery } from "@/utils/table/tableUtils.ts";
@@ -160,13 +160,12 @@ const {
     error: clientLogsError,
 } = useClientLogsQuery(clientLogsQuery);
 
-// a failed refresh keeps the logs the table shows
-const logsErrors = computed(() => {
-    const error = clientLogs.value
-        ? undefined
-        : toAppErrorOrUndefined(clientLogsError.value);
-    return error ? [error] : [];
-});
+const logsErrors = computed(() =>
+    errorsOfQueriesWithoutData({
+        data: clientLogs.value,
+        error: clientLogsError.value,
+    }),
+);
 
 // Severity mapping for icons and colors
 const LOG_TYPE_ICONS: Record<ClientLogType, { icon: string; color: string }> = {

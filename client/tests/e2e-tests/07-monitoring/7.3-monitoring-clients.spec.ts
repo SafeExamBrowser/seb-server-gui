@@ -1,5 +1,5 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 import { MONITORING_CLIENTS_FILTER } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
 import {

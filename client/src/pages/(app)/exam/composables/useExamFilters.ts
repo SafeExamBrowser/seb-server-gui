@@ -4,10 +4,7 @@ import type {
     FilterOption,
     FilterSectionDef,
 } from "@/components/widgets/filters/filterTypes.ts";
-import {
-    ExamStatusEnum,
-    ExamTypeEnum,
-} from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_STATUS, EXAM_TYPE } from "@/models/exam.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { getExamStatusFilterColor } from "@/utils/generalUtils.ts";
 
@@ -16,20 +13,20 @@ export const TYPE_FILTER_KEY = "type";
 export const EXAM_STATUS_FILTER_KEY = "status";
 export const EXAM_TYPE_OPTIONS: FilterOption[] = [
     {
-        value: ExamTypeEnum.BYOD,
-        label: translate(ExamTypeEnum.BYOD),
+        value: EXAM_TYPE.BYOD,
+        label: translate(EXAM_TYPE.BYOD),
     },
     {
-        value: ExamTypeEnum.MANAGED,
-        label: translate(ExamTypeEnum.MANAGED),
+        value: EXAM_TYPE.MANAGED,
+        label: translate(EXAM_TYPE.MANAGED),
     },
     {
-        value: ExamTypeEnum.VDI,
-        label: translate(ExamTypeEnum.VDI),
+        value: EXAM_TYPE.VDI,
+        label: translate(EXAM_TYPE.VDI),
     },
     {
-        value: ExamTypeEnum.UNDEFINED,
-        label: translate(ExamTypeEnum.UNDEFINED),
+        value: EXAM_TYPE.UNDEFINED,
+        label: translate(EXAM_TYPE.UNDEFINED),
     },
 ];
 
@@ -41,29 +38,29 @@ export function useExamFilters() {
             multiple: true,
             options: [
                 {
-                    value: ExamStatusEnum.UP_COMING,
-                    label: translate(ExamStatusEnum.UP_COMING),
-                    color: getExamStatusFilterColor(ExamStatusEnum.UP_COMING),
+                    value: EXAM_STATUS.UP_COMING,
+                    label: translate(EXAM_STATUS.UP_COMING),
+                    color: getExamStatusFilterColor(EXAM_STATUS.UP_COMING),
                 },
                 {
-                    value: ExamStatusEnum.TEST_RUN,
-                    label: translate(ExamStatusEnum.TEST_RUN),
-                    color: getExamStatusFilterColor(ExamStatusEnum.TEST_RUN),
+                    value: EXAM_STATUS.TEST_RUN,
+                    label: translate(EXAM_STATUS.TEST_RUN),
+                    color: getExamStatusFilterColor(EXAM_STATUS.TEST_RUN),
                 },
                 {
-                    value: ExamStatusEnum.RUNNING,
-                    label: translate(ExamStatusEnum.RUNNING),
-                    color: getExamStatusFilterColor(ExamStatusEnum.RUNNING),
+                    value: EXAM_STATUS.RUNNING,
+                    label: translate(EXAM_STATUS.RUNNING),
+                    color: getExamStatusFilterColor(EXAM_STATUS.RUNNING),
                 },
                 {
-                    value: ExamStatusEnum.FINISHED,
-                    label: translate(ExamStatusEnum.FINISHED),
-                    color: getExamStatusFilterColor(ExamStatusEnum.FINISHED),
+                    value: EXAM_STATUS.FINISHED,
+                    label: translate(EXAM_STATUS.FINISHED),
+                    color: getExamStatusFilterColor(EXAM_STATUS.FINISHED),
                 },
                 {
-                    value: ExamStatusEnum.ARCHIVED,
-                    label: translate(ExamStatusEnum.ARCHIVED),
-                    color: getExamStatusFilterColor(ExamStatusEnum.ARCHIVED),
+                    value: EXAM_STATUS.ARCHIVED,
+                    label: translate(EXAM_STATUS.ARCHIVED),
+                    color: getExamStatusFilterColor(EXAM_STATUS.ARCHIVED),
                 },
             ],
         },

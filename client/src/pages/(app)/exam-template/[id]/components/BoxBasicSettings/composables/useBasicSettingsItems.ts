@@ -2,11 +2,11 @@ import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import i18n from "@/i18n";
+import { EXAM_TYPE } from "@/models/exam.ts";
 import {
     BasicSettings,
     EXAM_TEMPLATE_EXAM_TYPES,
 } from "@/models/examTemplate.ts";
-import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { useConnectionConfigurationQuery } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
@@ -71,7 +71,7 @@ export const useBasicSettingsItems = (basicSettings: Ref<BasicSettings>) => {
                 type: "string",
                 value: enumValueLabel(
                     EXAM_TEMPLATE_EXAM_TYPES,
-                    basicSettings.value.examType ?? ExamTypeEnum.UNDEFINED,
+                    basicSettings.value.examType ?? EXAM_TYPE.UNDEFINED,
                     (type) => i18n.global.t(type),
                 ),
             },

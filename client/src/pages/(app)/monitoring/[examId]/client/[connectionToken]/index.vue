@@ -55,7 +55,7 @@ import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/us
 import { usePendingNotificationsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/usePendingNotificationsQuery.ts";
 import { useSingleConnectionQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useSingleConnectionQuery.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { findClientGroups } from "@/utils/monitoringUtils.ts";
@@ -109,17 +109,14 @@ const pageLoading = computed(
         indicatorsPending.value ||
         clientGroupsPending.value,
 );
-// a failed refresh keeps what the page shows
 const pageErrors = computed(() =>
-    [
-        connection.value ? undefined : connectionError.value,
-        notifications.value ? undefined : notificationsError.value,
-        indicators.value ? undefined : indicatorsError.value,
-        clientGroupsPage.value ? undefined : clientGroupsError.value,
-        exam.value ? undefined : examError.value,
-    ]
-        .map(toAppErrorOrUndefined)
-        .filter((error) => error !== undefined),
+    errorsOfQueriesWithoutData(
+        { data: connection.value, error: connectionError.value },
+        { data: notifications.value, error: notificationsError.value },
+        { data: indicators.value, error: indicatorsError.value },
+        { data: clientGroupsPage.value, error: clientGroupsError.value },
+        { data: exam.value, error: examError.value },
+    ),
 );
 
 const clientGroups = computed(() =>

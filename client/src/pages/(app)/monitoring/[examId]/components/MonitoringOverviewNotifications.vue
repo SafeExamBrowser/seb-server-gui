@@ -82,8 +82,8 @@ import { VAvatar, VCard, VDivider, VHover, VIcon } from "vuetify/components";
 import { NOTIFICATION_TYPE_VALUES } from "@/models/clientEvent.ts";
 import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { NOTIFICATION_META } from "@/utils/monitoringUtils.ts";
 

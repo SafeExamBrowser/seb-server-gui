@@ -1,4 +1,4 @@
-import { Threshold } from "@/models/seb-server/examTemplate";
+import { Threshold } from "@/models/examTemplate.ts";
 
 export type KeyValueItemValue =
     | {

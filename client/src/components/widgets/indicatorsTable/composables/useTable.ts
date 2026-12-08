@@ -7,7 +7,7 @@ import {
     indicatorTransientToIndicatorExisting,
 } from "@/components/widgets/indicatorsTable/types.ts";
 import i18n from "@/i18n";
-import { IndicatorExisting } from "@/models/seb-server/examTemplate.ts";
+import { IndicatorExisting } from "@/models/examTemplate.ts";
 
 export const getEmptyIndicator = (): IndicatorTransient => ({
     thresholds: [],

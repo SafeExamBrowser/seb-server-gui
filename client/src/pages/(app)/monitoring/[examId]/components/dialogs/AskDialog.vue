@@ -278,7 +278,7 @@ import { useAppSignatureKeysQuery } from "@/pages/(app)/monitoring/[examId]/api/
 import { useClientConnectionsQuery } from "@/pages/(app)/monitoring/[examId]/api/useClientConnectionsQuery.ts";
 import { useGrantAppSignatureKeyMutation } from "@/pages/(app)/monitoring/[examId]/api/useGrantAppSignatureKeyMutation.ts";
 import { useRemoveAppSignatureKeyGrantMutation } from "@/pages/(app)/monitoring/[examId]/api/useRemoveAppSignatureKeyGrantMutation.ts";
-import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
 import { notify } from "@/services/notifications/notify.ts";
 import {
     CLIENT_STATE_DISPLAY_ORDER,
@@ -336,13 +336,12 @@ const { mutateAsync: removeGrant } = useRemoveAppSignatureKeyGrantMutation();
 
 const loading = computed(() => keysLoading.value || grantsLoading.value);
 
-// a failed refresh keeps what the dialog shows
 const errors = computed(() =>
-    [
-        appSignatureKeys.value ? undefined : keysError.value,
-        grants.value ? undefined : grantsError.value,
-        connections.value ? undefined : connectionsError.value,
-    ].flatMap((error) => toAppErrorOrUndefined(error) ?? []),
+    errorsOfQueriesWithoutData(
+        { data: appSignatureKeys.value, error: keysError.value },
+        { data: grants.value, error: grantsError.value },
+        { data: connections.value, error: connectionsError.value },
+    ),
 );
 
 const selectedAskIdx = ref<number>(-1);
@@ -417,9 +416,7 @@ async function handleGrantKey() {
         await grantKey({ examId: props.examId, connectionId, tag });
     } catch (error) {
         notify.serverError(error, {
-            contextLabel: t(
-                "monitoringDetails.monitoringASKDialog.grantKeyButton",
-            ),
+            contextLabel: "monitoring.grantAppSignatureKey",
         });
     }
 }
@@ -560,9 +557,7 @@ async function handleRemoveGrant() {
         await removeGrant({ examId: props.examId, grantId });
     } catch (error) {
         notify.serverError(error, {
-            contextLabel: t(
-                "monitoringDetails.monitoringASKDialog.removeGrantButton",
-            ),
+            contextLabel: "monitoring.removeAppSignatureKeyGrant",
         });
     }
 }

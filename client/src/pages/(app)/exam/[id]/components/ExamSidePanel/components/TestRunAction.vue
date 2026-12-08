@@ -18,10 +18,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { Exam } from "@/models/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
 
 import ActionButton from "./ActionButton.vue";
 
@@ -36,9 +34,7 @@ const emit = defineEmits<{
 const ability = useAbilities();
 
 const testRunActive = computed(
-    () =>
-        generalUtils.findEnumValue(ExamStatusEnum, props.exam?.status) ===
-        ExamStatusEnum.TEST_RUN,
+    () => props.exam?.status === EXAM_STATUS.TEST_RUN,
 );
 
 const testRunVisible = computed(() =>

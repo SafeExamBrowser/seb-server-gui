@@ -132,7 +132,6 @@ import { computed, onUnmounted, ref, useId } from "vue";
 import { VAvatar, VBtn, VDialog, VDivider } from "vuetify/components";
 
 import { type Exam, EXAM_STATUS_VALUES } from "@/models/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { useQuitAllSebClientsMutation } from "@/pages/(app)/monitoring/[examId]/api/useQuitAllSebClientsMutation.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
@@ -170,9 +169,7 @@ const statusLabel = computed(() =>
 );
 
 const statusColor = computed(() =>
-    generalUtils.getExamStatusFilterColor(
-        generalUtils.findEnumValue(ExamStatusEnum, props.exam.status),
-    ),
+    generalUtils.getExamStatusFilterColor(props.exam.status),
 );
 
 const startDate = computed(() =>
@@ -217,9 +214,7 @@ async function handleCloseQuitAllDialog(apply: string) {
         await quitAllSebClients(props.exam.id);
     } catch (error) {
         notify.serverError(error, {
-            contextLabel: generalUtils.translate(
-                "monitoringOverview.quitAll.title",
-            ),
+            contextLabel: "monitoring.quitAll",
         });
     }
 }

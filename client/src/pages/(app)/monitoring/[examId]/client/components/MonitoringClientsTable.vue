@@ -203,7 +203,6 @@ import {
     clientStateOf,
     type MonitoringClient,
 } from "@/models/monitoringConnection.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import {
     SELECTION_CELL_STYLE,
     SELECTION_COLUMN_WIDTH,
@@ -212,6 +211,7 @@ import {
     useMonitoringClientsActions,
 } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
 import { goToMonitoringDetails } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { useTableStore } from "@/stores/store.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {

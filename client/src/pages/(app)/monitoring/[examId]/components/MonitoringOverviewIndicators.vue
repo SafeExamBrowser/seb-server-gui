@@ -60,12 +60,10 @@
 import { computed } from "vue";
 import { VAvatar, VCard, VDivider, VHover, VIcon } from "vuetify/components";
 
+import { INDICATOR_TYPE, type IndicatorType } from "@/models/indicator.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import {
-    IndicatorEnum,
-    MonitoringHeaderEnum,
-} from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 const props = defineProps<{
@@ -82,7 +80,7 @@ const indicators = computed(() => {
     }
 
     const result: {
-        type: IndicatorEnum;
+        type: IndicatorType;
         icon: string;
         info: string;
         count: number;
@@ -90,7 +88,7 @@ const indicators = computed(() => {
 
     if (data.BATTERY_STATUS != null) {
         result.push({
-            type: IndicatorEnum.BATTERY_STATUS,
+            type: INDICATOR_TYPE.BATTERY_STATUS,
             icon: "mdi-battery-alert-variant-outline",
             info: "monitoringOverview.indicators.batteryStatusInfo",
             count: getIndicatorNumber(
@@ -102,7 +100,7 @@ const indicators = computed(() => {
 
     if (data.WLAN_STATUS != null) {
         result.push({
-            type: IndicatorEnum.WLAN_STATUS,
+            type: INDICATOR_TYPE.WLAN_STATUS,
             icon: "mdi-wifi-alert",
             info: "monitoringOverview.indicators.wlanStatusInfo",
             count: getIndicatorNumber(

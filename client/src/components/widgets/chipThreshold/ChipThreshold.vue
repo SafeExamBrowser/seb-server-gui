@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { VChip } from "vuetify/components";
 
-import { Threshold } from "@/models/seb-server/examTemplate";
+import { Threshold } from "@/models/examTemplate.ts";
 
 defineProps<{
     threshold: Threshold;

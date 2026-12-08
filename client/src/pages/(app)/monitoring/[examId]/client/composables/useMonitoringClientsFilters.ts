@@ -8,8 +8,8 @@ import type {
 } from "@/components/widgets/filters/filterTypes.ts";
 import { parseFilterValues } from "@/components/widgets/filters/filterValues.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import * as useMonitoringNavigation from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
     CLIENT_STATE_DISPLAY_ORDER,

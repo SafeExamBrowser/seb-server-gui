@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, useId } from "vue";
 import { useDisplay } from "vuetify";
 import {
@@ -55,27 +56,27 @@ import LoadingFallbackComponent from "@/components/widgets/loadingFallbackCompon
 import i18n from "@/i18n";
 import { unknownEnumValue } from "@/models/codecs.ts";
 import {
-    BasicSettings,
-    EXAM_TEMPLATE_EXAM_TYPES,
-} from "@/models/examTemplate.ts";
-import {
-    toApiClientConfigurationId,
-    toSelectableClientConfigurationId,
-} from "@/models/seb-server/connectionConfiguration.ts";
-import {
-    ExamTypeEnum,
+    type ExamType,
     toApiExamType,
     toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
+} from "@/models/exam.ts";
+import {
+    BasicSettings,
+    EXAM_TEMPLATE_EXAM_TYPES,
+    toApiClientConfigurationId,
+    toSelectableClientConfigurationId,
+} from "@/models/examTemplate.ts";
+import { connectionConfigurationQueryOptions } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery.ts";
 import { useExamTemplateBasicSettingsFields } from "@/pages/(app)/exam-template/composables/useExamTemplateBasicSettingsFields.ts";
 import { notify } from "@/services/notifications/notify";
-import { getConnectionConfigurationById } from "@/services/seb-server/connectionConfigurationService";
 
 const { basicSettings } = defineProps<{ basicSettings: BasicSettings }>();
 
 const emit = defineEmits<{
     (e: "change", value: BasicSettings): void;
 }>();
+
+const queryClient = useQueryClient();
 
 const { thresholds: thresholdsRef } = useDisplay();
 const thresholds = computed(() => thresholdsRef.value);
@@ -86,7 +87,7 @@ const formReady = ref(false);
 
 const nameTransient = ref<string>();
 const descriptionTransient = ref<string>();
-const examTypeTransient = ref<ExamTypeEnum>();
+const examTypeTransient = ref<ExamType>();
 const clientConfigurationTransient = ref<string>();
 const lmsIntegrationTransient = ref(false);
 const institutionalDefaultTransient = ref(false);
@@ -119,8 +120,10 @@ const handleButtonEditClick = async () => {
     examTypeTransient.value = toSelectableExamType(basicSettings.examType);
 
     if (basicSettings.clientConfigurationId) {
-        const cc = await getConnectionConfigurationById(
-            String(basicSettings.clientConfigurationId),
+        const cc = await queryClient.fetchQuery(
+            connectionConfigurationQueryOptions(
+                String(basicSettings.clientConfigurationId),
+            ),
         );
         if (cc.active === true) {
             clientConfigurationTransient.value =

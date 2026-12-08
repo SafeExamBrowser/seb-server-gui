@@ -3,7 +3,7 @@ import {
     CLIENT_INSTRUCTION_TYPE,
     type DisplayedClientState,
 } from "@/models/monitoringConnection.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 import { MONITORING_CLIENTS_FILTER } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";

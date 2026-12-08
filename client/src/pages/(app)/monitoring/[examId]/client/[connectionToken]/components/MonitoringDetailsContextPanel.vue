@@ -260,10 +260,10 @@ import {
     type DisplayedClientState,
     type SingleConnection,
 } from "@/models/monitoringConnection.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import type { SkippedRow } from "@/models/types.ts";
 import { useConfirmNotificationMutation } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useConfirmNotificationMutation.ts";
 import InstructionConfirmDialog from "@/pages/(app)/monitoring/[examId]/client/components/InstructionConfirmDialog.vue";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 import { notify } from "@/services/notifications/notify.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
@@ -578,7 +578,9 @@ function handleConfirmNotification(card: NotificationCard) {
         },
         {
             onError: (error) =>
-                notify.serverError(error, { contextLabel: card.confirmLabel }),
+                notify.serverError(error, {
+                    contextLabel: "monitoring.confirmNotification",
+                }),
         },
     );
 }

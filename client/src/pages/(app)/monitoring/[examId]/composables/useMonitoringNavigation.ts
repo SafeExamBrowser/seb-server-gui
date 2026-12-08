@@ -6,7 +6,7 @@ import type {
 
 import type { Exam } from "@/models/exam.ts";
 import { CLIENT_STATE } from "@/models/monitoringConnection.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import router from "@/router/router.ts";
 import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 
