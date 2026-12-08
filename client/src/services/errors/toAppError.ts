@@ -188,7 +188,7 @@ export function toAppErrorOrUndefined(error: unknown): AppError | undefined {
 // nothing to show report their error.
 export function errorsOfQueriesWithoutData(
     ...queries: { data: unknown; error: unknown }[]
-): AppError[] {
+) {
     return queries.flatMap(({ data, error }) =>
         data === undefined ? (toAppErrorOrUndefined(error) ?? []) : [],
     );
