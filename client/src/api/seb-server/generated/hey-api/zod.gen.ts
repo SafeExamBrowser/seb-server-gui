@@ -4737,7 +4737,6 @@ export const zGetExamAdministrationNamesQuery = z.object({
     quizName: z.string().optional(),
     status: z.string().optional(),
     type: z.string().optional(),
-    start_timestamp_millis: z.int().optional(),
     active: z.boolean().optional()
 });
 
