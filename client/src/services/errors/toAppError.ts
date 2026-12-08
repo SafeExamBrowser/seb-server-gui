@@ -184,6 +184,16 @@ export function toAppErrorOrUndefined(error: unknown): AppError | undefined {
     return toAppError(error);
 }
 
+// A failed refresh keeps what its query read before on the page, so only the queries that have
+// nothing to show report their error.
+export function errorsOfQueriesWithoutData(
+    ...queries: { data: unknown; error: unknown }[]
+) {
+    return queries.flatMap(({ data, error }) =>
+        data === undefined ? (toAppErrorOrUndefined(error) ?? []) : [],
+    );
+}
+
 export function errorMessageOf(error: unknown): string {
     return appErrorToMessage(toAppError(error));
 }

@@ -15,10 +15,8 @@ import {
     isKnownEnumValue,
     requiredInt,
     tolerantEnum,
-    withUnknownValues,
 } from "@/models/codecs.ts";
-import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
-import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { INDICATOR_TYPE } from "@/models/indicator.ts";
 import type { DecodedPage } from "@/models/types.ts";
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
@@ -44,14 +42,14 @@ export type Threshold = z.infer<typeof thresholdSchema>;
 
 const supportedIndicatorTypeCodec = z.codec(
     zIndicatorTemplate.shape.type,
-    z.enum([IndicatorEnum.BATTERY_STATUS, IndicatorEnum.WLAN_STATUS]),
+    z.enum([INDICATOR_TYPE.BATTERY_STATUS, INDICATOR_TYPE.WLAN_STATUS]),
     {
         decode: (type, ctx) => {
-            if (type === "BATTERY_STATUS") {
-                return IndicatorEnum.BATTERY_STATUS;
-            }
-            if (type === "WLAN_STATUS") {
-                return IndicatorEnum.WLAN_STATUS;
+            if (
+                type === INDICATOR_TYPE.BATTERY_STATUS ||
+                type === INDICATOR_TYPE.WLAN_STATUS
+            ) {
+                return type;
             }
             ctx.issues.push({
                 code: "custom",
@@ -60,10 +58,7 @@ const supportedIndicatorTypeCodec = z.codec(
             });
             return z.NEVER;
         },
-        encode: (type) =>
-            type === IndicatorEnum.BATTERY_STATUS
-                ? "BATTERY_STATUS"
-                : "WLAN_STATUS",
+        encode: (type) => type,
     },
 );
 
@@ -120,24 +115,9 @@ const supporterCodec = z.codec(
     },
 );
 
-type WireExamType = NonNullable<z.infer<typeof zExamTemplate.shape.examType>>;
-
-const EXAM_TYPE_FROM_WIRE: Record<WireExamType, ExamTypeEnum> = {
-    UNDEFINED: ExamTypeEnum.UNDEFINED,
-    MANAGED: ExamTypeEnum.MANAGED,
-    BYOD: ExamTypeEnum.BYOD,
-    VDI: ExamTypeEnum.VDI,
-};
-
-const EXAM_TYPE_TO_WIRE: Record<ExamTypeEnum, WireExamType> = {
-    [ExamTypeEnum.UNDEFINED]: "UNDEFINED",
-    [ExamTypeEnum.MANAGED]: "MANAGED",
-    [ExamTypeEnum.BYOD]: "BYOD",
-    [ExamTypeEnum.VDI]: "VDI",
-};
-
-const WIRE_EXAM_TYPES = zExamTemplate.shape.examType.unwrap().options;
-export const EXAM_TEMPLATE_EXAM_TYPES = Object.values(ExamTypeEnum);
+const examTypeWire = zExamTemplate.shape.examType.unwrap();
+const examTypeSchema = tolerantEnum(examTypeWire).optional();
+export const EXAM_TEMPLATE_EXAM_TYPES = examTypeWire.options;
 
 // the exam type a new exam takes from its template; the exam create doesn't offer a template whose
 // type this GUI doesn't know (StepExamTemplate)
@@ -146,35 +126,6 @@ export const knownExamType = (examType: ExamTemplate["examType"]) =>
     isKnownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, examType)
         ? examType
         : undefined;
-
-const examTypeCodec = z.codec(
-    tolerantEnum(zExamTemplate.shape.examType.unwrap()).optional(),
-    withUnknownValues(z.enum(ExamTypeEnum)).optional(),
-    {
-        decode: (examType) => {
-            if (examType === undefined) {
-                return undefined;
-            }
-            return isKnownEnumValue(WIRE_EXAM_TYPES, examType)
-                ? EXAM_TYPE_FROM_WIRE[examType]
-                : examType;
-        },
-        encode: (examType, ctx) => {
-            if (examType === undefined) {
-                return undefined;
-            }
-            if (isKnownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, examType)) {
-                return EXAM_TYPE_TO_WIRE[examType];
-            }
-            ctx.issues.push({
-                code: "custom",
-                message: `Can't write the exam type "${examType}", which this version of the GUI doesn't know`,
-                input: examType,
-            });
-            return z.NEVER;
-        },
-    },
-);
 
 export const examTemplateSchema = zExamTemplate
     .pick({
@@ -194,7 +145,7 @@ export const examTemplateSchema = zExamTemplate
             zExamTemplate.shape.institutionId,
             "Exam template response is missing its institution id",
         ),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
         supporter: supporterCodec,
         indicatorTemplates: z.array(indicatorExistingSchema),
         CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
@@ -216,6 +167,16 @@ export type BasicSettings = Pick<
     screenProctoringEnabled: boolean;
 };
 
+// TODO @andrei: this can be done with a zod codec on the exam template schema
+// 0 is the API's "no connection configuration" sentinel; sending undefined omits the
+// field from the PUT and leaves the stored value unchanged, so clearing must send 0.
+export const toApiClientConfigurationId = (value?: string) =>
+    value ? Number(value) : 0;
+
+// TODO @andrei: this can be done with a zod codec on the exam template schema
+export const toSelectableClientConfigurationId = (value?: number) =>
+    value === undefined || value === 0 ? undefined : String(value);
+
 export const examTemplateCreateSchema = zExamTemplate
     .pick({
         name: true,
@@ -226,7 +187,7 @@ export const examTemplateCreateSchema = zExamTemplate
     })
     .extend({
         clientConfigurationId: z.int().positive(),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
         supporter: z.array(z.string()),
         indicatorTemplates: z.array(indicatorExistingSchema),
         CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
@@ -249,7 +210,7 @@ export const examTemplateListItemSchema = zExamTemplate
             zExamTemplate.shape.id,
             "Exam template response is missing its id",
         ),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
     });
 
 export type ExamTemplateListItem = z.infer<typeof examTemplateListItemSchema>;

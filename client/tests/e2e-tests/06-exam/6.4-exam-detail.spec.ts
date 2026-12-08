@@ -13,11 +13,13 @@ import {
     CONNECTION_EXAM,
     DETAIL_EXAM,
     SEB_RESTRICTION_EXAM,
+    SEEDED_EXAM,
     TESTMAIN_TIME_ZONE,
 } from "../fixtures/exam-seed.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// Each test changes its own exam, or its own client groups, from V306_1, V308_1, V309_1 or V310_1. Not covered here,
+// Each test changes its own exam, or its own client groups, from V306_1, V308_1, V309_1, V310_1 or V316_1, or only
+// reads a seeded one. Not covered here,
 // because a real backend can't produce them: switching screen proctoring on and applying the
 // screen-proctored client groups need the screen proctoring server, and the consecutive exam needs an
 // assessment tool with full LMS integration (the MOCKUP one has none, so the backend offers no
@@ -95,6 +97,9 @@ const DEFAULT_CONFIGURATION = {
     name: "e2e-exam-download-default-configuration",
     pingInterval: 1500,
 };
+
+// an exam supporter of institution 11 (V200) who supervises no seeded exam
+const ADDED_SUPERVISOR = { username: "createtests", fullName: "Tests Create" };
 
 // the downloaded SEB settings connect SEB to the given exam
 const examEntry = (examId: number) =>
@@ -262,7 +267,7 @@ test.describe("06 Exam - Detail", () => {
         });
     });
 
-    test("G an archived exam excluded from deletion keeps the flag and can't be deleted", async ({
+    test("G an archived exam excluded from deletion keeps the flag, can't be deleted and can be included again", async ({
         archiveExams,
         exam,
     }) => {
@@ -295,6 +300,20 @@ test.describe("06 Exam - Detail", () => {
             await expect(
                 exam.sidePanelAction(ACTIONS.deleteExam),
             ).toBeDisabled();
+        });
+
+        await test.step("switching it off is kept after a reload", async () => {
+            await archiveExams.gotoAndSearch(name);
+            await archiveExams.expectListRequestSucceeded(() =>
+                archiveExams.excludeFromDeletionSwitch(id).click(),
+            );
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(id),
+            ).not.toBeChecked();
+            await archiveExams.gotoAndSearch(name);
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(id),
+            ).not.toBeChecked();
         });
     });
 
@@ -515,5 +534,57 @@ test.describe("06 Exam - Detail", () => {
         expect(
             await readConnectionConfigurationFile(await download.path()),
         ).toMatch(examEntry(id));
+    });
+
+    test("Q monitor is only offered for a running exam and opens its monitoring", async ({
+        exam,
+        monitoringOverview,
+    }) => {
+        await test.step("the up-coming exam has no monitor action", async () => {
+            await exam.goto(DETAIL_EXAM.read.id);
+            await exam.expectSidePanelStatus(en.UP_COMING);
+            await expect(exam.monitorAction()).toHaveCount(0);
+        });
+
+        await test.step("open a running exam", async () => {
+            await exam.goto(SEEDED_EXAM.runningByod);
+            await exam.expectSidePanelStatus(en.RUNNING);
+        });
+
+        await test.step("monitor opens the monitoring of that exam", async () => {
+            await exam.monitorAction().click();
+            await expect(exam.page).toHaveURL(
+                new RegExp(`/monitoring/${SEEDED_EXAM.runningByod}$`),
+            );
+            await monitoringOverview.expectConnectionsTotal(0);
+        });
+    });
+
+    test("R an added supervisor is kept", async ({ exam }) => {
+        const { id, supervisor } = DETAIL_EXAM.supervisors;
+        await exam.goto(id);
+
+        await test.step("the box lists the seeded supervisor", async () => {
+            await exam.expectSupervisorRowVisible(
+                supervisor.username,
+                supervisor.fullName,
+            );
+        });
+
+        await test.step("add a second supervisor and save", async () => {
+            await exam.addSupervisors([ADDED_SUPERVISOR.username]);
+        });
+
+        await test.step("after a reload the box lists both supervisors", async () => {
+            await exam.goto(id);
+            await exam.expectSupervisorRowVisible(
+                supervisor.username,
+                supervisor.fullName,
+            );
+            await exam.expectSupervisorRowVisible(
+                ADDED_SUPERVISOR.username,
+                ADDED_SUPERVISOR.fullName,
+            );
+        });
     });
 });

@@ -40,7 +40,6 @@ import { VChip } from "vuetify/components";
 
 import { useExamTemplateNames } from "@/composables/useExamTemplateNames.ts";
 import { type Exam, EXAM_STATUS_VALUES } from "@/models/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 
@@ -58,10 +57,6 @@ const examTemplateName = computed(
         )?.name,
 );
 
-const statusEnum = computed(() =>
-    generalUtils.findEnumValue(ExamStatusEnum, props.exam?.status),
-);
-
 const statusLabel = computed(() =>
     props.exam
         ? enumValueLabel(
@@ -73,6 +68,6 @@ const statusLabel = computed(() =>
 );
 
 const statusColor = computed(() =>
-    generalUtils.getExamStatusFilterColor(statusEnum.value),
+    generalUtils.getExamStatusFilterColor(props.exam?.status),
 );
 </script>

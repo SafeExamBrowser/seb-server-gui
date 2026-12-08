@@ -56,7 +56,9 @@
                     name="screenProctoringImageFormat"
                     label="sebSettings.proctoring.screenProctoring.screenProctoringImageFormat"
                     :tooltip="false"
-                    :labels="true"
+                    :option-label-i18n-keys="
+                        SCREEN_PROCTORING_IMAGE_FORMAT_I18N_KEYS
+                    "
                     :disabled="context.readonly"
                 />
             </v-row>
@@ -66,7 +68,9 @@
                     name="screenProctoringImageQuantization"
                     label="sebSettings.proctoring.screenProctoring.screenProctoringImageQuantization"
                     :tooltip="true"
-                    :labels="true"
+                    :option-label-i18n-keys="
+                        SCREEN_PROCTORING_IMAGE_QUANTIZATION_I18N_KEYS
+                    "
                     :disabled="context.readonly"
                 />
             </v-row>
@@ -133,6 +137,10 @@
 import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import {
+    SCREEN_PROCTORING_IMAGE_FORMAT_I18N_KEYS,
+    SCREEN_PROCTORING_IMAGE_QUANTIZATION_I18N_KEYS,
+} from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
 import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";

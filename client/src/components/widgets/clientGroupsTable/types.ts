@@ -37,6 +37,11 @@ export const isFallbackGroup = (
     item.type === "SCREEN_PROCTORING_FALLBACK" ||
     item.type === "SCREEN_PROCTORING_SINGLE";
 
+export const isScreenProctoringAllowedForGroups = (
+    enabled: boolean,
+    strategy?: ScreenProctoringCollectionStrategy,
+) => enabled && strategy !== "EXAM";
+
 export const TYPE_LABEL_I18N_KEYS: Record<ClientGroupForTable["type"], string> =
     {
         IP_V4_RANGE: "clientGroups.fields.type.types.IP_V4_RANGE",

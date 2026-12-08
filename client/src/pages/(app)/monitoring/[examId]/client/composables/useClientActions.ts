@@ -4,10 +4,10 @@ import {
     CLIENT_INSTRUCTION_TYPE,
     type ClientActionTarget,
 } from "@/models/monitoringConnection.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useDisableConnectionsMutation } from "@/pages/(app)/monitoring/[examId]/client/api/useDisableConnectionsMutation.ts";
 import { useRegisterInstructionMutation } from "@/pages/(app)/monitoring/[examId]/client/api/useRegisterInstructionMutation.ts";
 import { useUnlockScreensMutation } from "@/pages/(app)/monitoring/[examId]/client/api/useUnlockScreensMutation.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 // The actions on SEB clients, for the bulk actions of the clients table and the actions of the client
 // detail page.

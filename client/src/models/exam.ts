@@ -42,6 +42,28 @@ export const EXAM_STATUS_VALUES = examStatusWire.options;
 export type ExamStatus = (typeof EXAM_STATUS_VALUES)[number];
 export const EXAM_TYPE = zExam.shape.type.enum;
 export const EXAM_TYPE_VALUES = zExam.shape.type.options;
+export type ExamType = (typeof EXAM_TYPE_VALUES)[number];
+
+export const examStatusColor: Record<ExamStatus, string> = {
+    [EXAM_STATUS.RUNNING]: "green",
+    [EXAM_STATUS.FINISHED]: "red",
+    [EXAM_STATUS.UP_COMING]: "orange",
+    [EXAM_STATUS.TEST_RUN]: "blue",
+    [EXAM_STATUS.ARCHIVED]: "grey-darken-2",
+};
+
+export const SELECTABLE_EXAM_TYPES = [
+    EXAM_TYPE.MANAGED,
+    EXAM_TYPE.BYOD,
+    EXAM_TYPE.VDI,
+] as const;
+
+// TODO @andrei: this can be done with a zod codec on the exam and exam template schemas
+export const toSelectableExamType = (value?: string) =>
+    SELECTABLE_EXAM_TYPES.find((examType) => examType === value);
+
+// TODO @andrei: this can be done with a zod codec on the exam and exam template schemas
+export const toApiExamType = (value?: ExamType) => value ?? EXAM_TYPE.UNDEFINED;
 
 export const examListItemSchema = examSchema.pick({
     id: true,

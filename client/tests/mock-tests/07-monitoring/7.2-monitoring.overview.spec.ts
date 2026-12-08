@@ -1,6 +1,7 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { expect, test } from "../fixtures/table-list-fixtures";
+import { getOnly, json } from "../mocks/mock-backend.ts";
 import { requestParam } from "../mocks/monitoring-mock-backend.ts";
 import {
     ASK_KEY_GRANTED,
@@ -268,6 +269,38 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringOverview.expectAskKey(ASK_KEY_GRANTED, {
                 granted: false,
                 connections: 1,
+            });
+        });
+    });
+
+    test("J the indicators count their incidents and warnings and open the client list", async ({
+        page,
+        monitoringOverview,
+        monitoringClients,
+    }) => {
+        await page.route(
+            /\/api\/admin-api\/v1\/monitoring\/overview\/\d+(?:$|\?)/,
+            getOnly((route) =>
+                json(route, {
+                    ...buildMonitoringOverview(MONITORING_CONNECTIONS),
+                    indicators: {
+                        BATTERY_STATUS: { incident: 2, warning: 1 },
+                        WLAN_STATUS: { incident: 4 },
+                    },
+                }),
+            ),
+        );
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+
+        await test.step("each indicator shows its incidents plus its warnings", async () => {
+            await monitoringOverview.expectIndicatorCount(en.BATTERY_STATUS, 3);
+            await monitoringOverview.expectIndicatorCount(en.WLAN_STATUS, 4);
+        });
+
+        await test.step("clicking an indicator opens the client list filtered by it", async () => {
+            await monitoringOverview.clickIndicator(en.BATTERY_STATUS);
+            await monitoringClients.expectQuery(MONITORED_EXAM_ID, {
+                "show-indicators": "BATTERY_STATUS",
             });
         });
     });

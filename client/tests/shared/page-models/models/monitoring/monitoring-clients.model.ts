@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 import { notImplemented } from "../../../../utils/helpers.ts";
 import { BasicPageModel } from "../../generic-models/basic-page.model.ts";

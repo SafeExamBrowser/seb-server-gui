@@ -71,10 +71,7 @@
 
                         <!------------IP_V4_RANGE fields------------->
                         <template
-                            v-if="
-                                clientGroupTypeSelect ==
-                                ClientGroupEnum.IP_V4_RANGE
-                            "
+                            v-if="clientGroupTypeSelect === 'IP_V4_RANGE'"
                         >
                             <v-row>
                                 <v-col>
@@ -119,12 +116,7 @@
                         </template>
 
                         <!------------CLIENT_OS fields------------->
-                        <template
-                            v-if="
-                                clientGroupTypeSelect ==
-                                ClientGroupEnum.CLIENT_OS
-                            "
-                        >
+                        <template v-if="clientGroupTypeSelect === 'CLIENT_OS'">
                             <v-row>
                                 <v-col>
                                     {{
@@ -151,8 +143,8 @@
                         <!------------NAME_ALPHABETICAL_RANGE fields------------->
                         <template
                             v-if="
-                                clientGroupTypeSelect ==
-                                ClientGroupEnum.NAME_ALPHABETICAL_RANGE
+                                clientGroupTypeSelect ===
+                                'NAME_ALPHABETICAL_RANGE'
                             "
                         >
                             <v-row>
@@ -221,13 +213,20 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 import {
-    ClientGroupEnum,
-    ClientOSEnum,
-} from "@/models/seb-server/clientGroupEnum.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
+    CLIENT_GROUP_TYPES,
+    CLIENT_OS_VALUES,
+    type ClientGroupExisting,
+} from "@/models/clientGroup.ts";
 import { translate } from "@/utils/generalUtils.ts";
+
+const TYPE_DESCRIPTION_I18N_KEYS: Partial<
+    Record<ClientGroupExisting["type"], string>
+> = {
+    IP_V4_RANGE: "clientGroups.description.ip[0]",
+    CLIENT_OS: "clientGroups.description.os[0]",
+    NAME_ALPHABETICAL_RANGE: "clientGroups.description.alphabetical[0]",
+};
 
 // props
 const props = defineProps<{
@@ -242,9 +241,7 @@ const i18n = useI18n();
 
 // form fields
 const groupNameField = ref(group?.name);
-const clientGroupTypeSelect = ref<ClientGroupEnum | null>(
-    generalUtils.findEnumValue(ClientGroupEnum, group?.type),
-);
+const clientGroupTypeSelect = ref(group?.type);
 
 const startIpField = ref(
     group?.type === "IP_V4_RANGE" ? group.ipRangeStart : undefined,
@@ -264,15 +261,13 @@ const endLetterField = ref(
         : undefined,
 );
 
-const clientOsField = ref<ClientOSEnum | null>(
-    generalUtils.findEnumValue(
-        ClientOSEnum,
-        group?.type === "CLIENT_OS" ? group.clientOS : undefined,
-    ),
+const clientOsField = ref(
+    group?.type === "CLIENT_OS" ? group.clientOS : undefined,
 );
 
-const clientGroupDescription = ref<string>(
-    generalUtils.getClientGroupDescription(clientGroupTypeSelect.value, i18n),
+const descriptionKey = group && TYPE_DESCRIPTION_I18N_KEYS[group.type];
+const clientGroupDescription = ref(
+    descriptionKey ? translate(descriptionKey, i18n) : "",
 );
 
 // emits
@@ -281,20 +276,16 @@ const emit = defineEmits<{
 }>();
 
 // client group select items
-const clientGroupItems = Object.values(ClientGroupEnum)
-    .filter((value) => value !== ClientGroupEnum.NONE)
-    .map((value) => ({
-        title: translate(value, i18n),
-        value,
-    }));
+const clientGroupItems = CLIENT_GROUP_TYPES.map((value) => ({
+    title: translate(value, i18n),
+    value,
+}));
 
 // client os select items
-const clientOSItems = Object.values(ClientOSEnum)
-    .filter((value) => value !== ClientOSEnum.NONE)
-    .map((value) => ({
-        title: translate(value, i18n),
-        value,
-    }));
+const clientOSItems = CLIENT_OS_VALUES.map((value) => ({
+    title: translate(value, i18n),
+    value,
+}));
 </script>
 
 <style scoped>

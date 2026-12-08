@@ -96,9 +96,9 @@ import {
     CLIENTS_PAGE_OVERVIEW_REFRESH_INTERVAL,
     useMonitoringOverviewQuery,
 } from "@/pages/(app)/monitoring/[examId]/api/useMonitoringOverviewQuery.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { typedTo } from "@/router/typedTo.ts";
-import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 import MonitoringClientsFilterPanel from "./components/MonitoringClientsFilterPanel.vue";
@@ -146,16 +146,13 @@ const {
 const pageLoading = computed(
     () => indicatorsPending.value || clientGroupsPending.value,
 );
-// a failed refresh keeps what the page shows
 const pageErrors = computed(() =>
-    [
-        indicators.value ? undefined : indicatorsError.value,
-        clientGroupsPage.value ? undefined : clientGroupsError.value,
-        exam.value ? undefined : examError.value,
-        overview.value ? undefined : overviewError.value,
-    ]
-        .map(toAppErrorOrUndefined)
-        .filter((error) => error !== undefined),
+    errorsOfQueriesWithoutData(
+        { data: indicators.value, error: indicatorsError.value },
+        { data: clientGroupsPage.value, error: clientGroupsError.value },
+        { data: exam.value, error: examError.value },
+        { data: overview.value, error: overviewError.value },
+    ),
 );
 
 onBeforeUnmount(() => {
@@ -207,9 +204,10 @@ const {
 } = useMonitoringClientsQuery(Number(examId), clientsFilter);
 
 const monitoringClientsErrors = computed(() =>
-    [monitoringClients.value ? undefined : monitoringClientsError.value]
-        .map(toAppErrorOrUndefined)
-        .filter((error) => error !== undefined),
+    errorsOfQueriesWithoutData({
+        data: monitoringClients.value,
+        error: monitoringClientsError.value,
+    }),
 );
 
 const displayedClients = computed(() => {

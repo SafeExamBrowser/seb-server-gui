@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { CONNECTION_CONFIG_FIELD } from "@/pages/(app)/connection-configuration/connectionConfigurationFormConfig.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormConfig.ts";
 
 import {

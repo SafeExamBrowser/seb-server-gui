@@ -2,7 +2,7 @@ import { computed, Ref } from "vue";
 
 import { FormFieldGroup } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
-import { Threshold } from "@/models/seb-server/examTemplate.ts";
+import { Threshold } from "@/models/examTemplate.ts";
 
 export const useFormFieldsThreshold = (
     thresholds: Ref<Threshold[]>,

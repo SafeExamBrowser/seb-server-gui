@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/vue-query";
+import { queryOptions, useQuery } from "@tanstack/vue-query";
 import { computed, type Ref } from "vue";
 
 import { getSebClientConfigByIdQueryKey } from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
@@ -10,16 +10,25 @@ const disabledConnectionConfigurationQueryKey = [
     "disabled",
 ];
 
+export const connectionConfigurationQueryKey = (id: string) =>
+    getSebClientConfigByIdQueryKey({
+        client: heySebServerClient,
+        path: { modelId: id },
+    });
+
+export const connectionConfigurationQueryOptions = (id: string) =>
+    queryOptions({
+        queryKey: connectionConfigurationQueryKey(id),
+        queryFn: () => getConnectionConfigurationById(id),
+    });
+
 export const useConnectionConfigurationQuery = (
     id: Readonly<Ref<string | undefined>>,
 ) =>
     useQuery({
         queryKey: computed(() =>
             id.value
-                ? getSebClientConfigByIdQueryKey({
-                      client: heySebServerClient,
-                      path: { modelId: id.value },
-                  })
+                ? connectionConfigurationQueryKey(id.value)
                 : disabledConnectionConfigurationQueryKey,
         ),
         queryFn: () => {

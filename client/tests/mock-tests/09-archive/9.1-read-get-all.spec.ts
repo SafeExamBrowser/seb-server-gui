@@ -266,4 +266,35 @@ test.describe("09 Archive - READ Get All", () => {
             );
         });
     });
+
+    test("J the switch of an archived exam sends the change of its exclusion from deletion", async ({
+        archiveExams,
+    }) => {
+        const isUnmark = (request: Request) =>
+            request.method() === "POST" &&
+            new RegExp(
+                `/api/admin-api/v1/scheduled-delete/${archivedId}/unmark-exclude$`,
+            ).test(new URL(request.url()).pathname);
+        await archiveExams.goto();
+        await archiveExams.expectListRequestSucceeded(() =>
+            archiveExams.search(searchName),
+        );
+
+        await test.step("only the archived exam has the switch, and it is on", async () => {
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(archivedId),
+            ).toBeChecked();
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(finishedUndefinedId),
+            ).toHaveCount(0);
+        });
+
+        await test.step("switching it off unmarks the exam and reloads the list", async () => {
+            const unmarkRequest = archiveExams.page.waitForRequest(isUnmark);
+            await archiveExams.expectListRequestSucceeded(() =>
+                archiveExams.excludeFromDeletionSwitch(archivedId).click(),
+            );
+            await unmarkRequest;
+        });
+    });
 });

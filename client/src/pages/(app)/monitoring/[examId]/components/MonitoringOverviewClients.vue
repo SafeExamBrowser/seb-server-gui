@@ -82,8 +82,8 @@ import { useI18n } from "vue-i18n";
 import { VAvatar, VCard, VDivider, VHover, VSheet } from "vuetify/components";
 
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
     CLIENT_STATE_DISPLAY_ORDER,

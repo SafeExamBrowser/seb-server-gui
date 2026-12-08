@@ -6,18 +6,15 @@ import { useClientConfigurationNames } from "@/composables/useClientConfiguratio
 import { useExamTemplateNames } from "@/composables/useExamTemplateNames.ts";
 import { useZodFormRules } from "@/composables/useZodFormRules.ts";
 import i18n from "@/i18n";
+import { type ExamType, SELECTABLE_EXAM_TYPES } from "@/models/exam.ts";
 import { examTemplateCreateSchema } from "@/models/examTemplate.ts";
-import {
-    ExamTypeEnum,
-    SELECTABLE_EXAM_TYPES,
-} from "@/models/seb-server/examFiltersEnum.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export const useExamTemplateBasicSettingsFields = (
     models: {
         name: Ref<string | undefined>;
         description: Ref<string | undefined>;
-        examType: Ref<ExamTypeEnum | undefined>;
+        examType: Ref<ExamType | undefined>;
         clientConfiguration: Ref<string | undefined>;
         lmsIntegration: Ref<boolean>;
         institutionalDefault: Ref<boolean>;

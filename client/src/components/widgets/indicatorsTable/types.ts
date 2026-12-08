@@ -6,13 +6,12 @@ import {
     indicatorExistingSchema,
     indicatorSchema,
     Threshold,
-} from "@/models/seb-server/examTemplate.ts";
-import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
+} from "@/models/examTemplate.ts";
 
 export type IndicatorTransient = {
     id?: number;
     name?: string;
-    type?: IndicatorEnum.BATTERY_STATUS | IndicatorEnum.WLAN_STATUS;
+    type?: Indicator["type"];
     thresholds: Threshold[];
 };
 

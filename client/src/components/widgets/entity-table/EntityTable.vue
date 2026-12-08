@@ -162,7 +162,7 @@ const props = withDefaults(
         itemsPerPage?: number;
         pageCount?: number;
         itemsLength?: number;
-        // TODO @andrei: prefer undefined over null here (legacy overviews still return null)
+        // TODO @andrei: prefer undefined over null here (the scheduled deletion overview still returns null)
         detailRoute?: (
             item: TableItem,
         ) => RouteLocationAsRelative | null | undefined;

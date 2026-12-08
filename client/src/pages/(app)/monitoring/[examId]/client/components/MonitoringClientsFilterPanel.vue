@@ -92,13 +92,12 @@ import SearchBar from "@/components/widgets/searches/SearchBar.vue";
 import type { SearchBarAction } from "@/components/widgets/searches/types.ts";
 import type { MonitoringClient } from "@/models/monitoringConnection.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useClientActions.ts";
 import { useMonitoringClientsActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
 import { useMonitoringClientsFilters } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsFilters.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { notify } from "@/services/notifications/notify.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
-import { translate } from "@/utils/generalUtils.ts";
 
 const BULK_ACTION_LABEL_I18N_KEYS: Record<MonitoringBulkActionEnum, string> = {
     [MonitoringBulkActionEnum.LOCK]: "monitoringClients.info.lockClients",
@@ -251,7 +250,7 @@ async function handleConfirmArmedAction() {
         });
     } catch (error) {
         notify.serverError(error, {
-            contextLabel: translate(BULK_ACTION_TITLE_I18N_KEYS[action]),
+            contextLabel: "monitoring.clientAction",
         });
         return;
     }

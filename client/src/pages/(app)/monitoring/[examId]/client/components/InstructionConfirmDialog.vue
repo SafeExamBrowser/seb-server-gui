@@ -81,9 +81,8 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import i18n from "@/i18n";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
 import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useClientActions.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 import { notify } from "@/services/notifications/notify.ts";
 
 // emits
@@ -152,9 +151,7 @@ async function handleConfirm() {
         });
     } catch (error) {
         notify.serverError(error, {
-            contextLabel: i18n.global.t(
-                INSTRUCTION_TITLE_I18N_KEYS[props.action],
-            ),
+            contextLabel: "monitoring.clientAction",
         });
         return;
     }

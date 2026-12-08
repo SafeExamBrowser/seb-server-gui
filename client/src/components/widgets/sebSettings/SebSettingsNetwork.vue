@@ -60,7 +60,9 @@
                                 v-model="singleValues"
                                 name="URLFilterMessage"
                                 label="sebSettings.networkView.URLFilterMessage"
-                                :labels="true"
+                                :option-label-i18n-keys="
+                                    URL_FILTER_MESSAGE_I18N_KEYS
+                                "
                                 :tooltip="true"
                                 :disabled="
                                     context.readonly ||
@@ -628,6 +630,7 @@ import {
 } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { URL_FILTER_MESSAGE_I18N_KEYS } from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
 import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import TableHeaders from "@/utils/table/TableHeaders.vue";

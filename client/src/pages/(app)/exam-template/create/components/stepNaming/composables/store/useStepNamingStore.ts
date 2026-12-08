@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import type { ExamType } from "@/models/exam.ts";
 
 const getInitialState = () => ({
     isReady: false,
@@ -18,7 +18,7 @@ export const useStepNamingStore = defineStore("stepNaming", () => {
     const isReady = ref(getInitialState().isReady);
     const name = ref(getInitialState().name);
     const description = ref(getInitialState().description);
-    const examType = ref<ExamTypeEnum | undefined>(getInitialState().examType);
+    const examType = ref<ExamType | undefined>(getInitialState().examType);
     const configurationTemplate = ref<string | undefined>(
         getInitialState().configurationTemplate,
     );

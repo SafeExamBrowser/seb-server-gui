@@ -49,7 +49,9 @@
                         v-model="singleValues"
                         name="newBrowserWindowByLinkPositioning"
                         label="sebSettings.browser.window.pos"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            NEW_BROWSER_WINDOW_BY_LINK_POSITIONING_I18N_KEYS
+                        "
                         :tooltip="false"
                         :disabled="context.readonly"
                     />
@@ -171,7 +173,9 @@
                         v-model="singleValues"
                         name="browserWindowShowURL"
                         label="sebSettings.browser.restrictions.showURL"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            BROWSER_WINDOW_SHOW_URL_I18N_KEYS
+                        "
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -212,7 +216,9 @@
                         v-model="singleValues"
                         name="newBrowserWindowShowURL"
                         label="sebSettings.browser.restrictionsAdd.showURL"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            NEW_BROWSER_WINDOW_SHOW_URL_I18N_KEYS
+                        "
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -242,7 +248,9 @@
                         v-model="singleValues"
                         name="browserWindowWebView"
                         label="sebSettings.browser.policy"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            BROWSER_WINDOW_WEB_VIEW_I18N_KEYS
+                        "
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -441,6 +449,12 @@ import { useTemplateRef } from "vue";
 import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import {
+    BROWSER_WINDOW_SHOW_URL_I18N_KEYS,
+    BROWSER_WINDOW_WEB_VIEW_I18N_KEYS,
+    NEW_BROWSER_WINDOW_BY_LINK_POSITIONING_I18N_KEYS,
+    NEW_BROWSER_WINDOW_SHOW_URL_I18N_KEYS,
+} from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
 import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";
