@@ -8,7 +8,6 @@ import { EXAM_STATUS, EXAM_TYPE } from "@/models/exam.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { getExamStatusFilterColor } from "@/utils/generalUtils.ts";
 
-export const TRANSLATION_PREFIX = "examList.info";
 export const TYPE_FILTER_KEY = "type";
 export const EXAM_STATUS_FILTER_KEY = "status";
 export const EXAM_TYPE_OPTIONS: FilterOption[] = [
@@ -34,7 +33,7 @@ export function useExamFilters() {
     return computed<FilterSectionDef[]>(() => [
         {
             key: EXAM_STATUS_FILTER_KEY,
-            title: translate(`${TRANSLATION_PREFIX}.examState`),
+            title: translate("examList.info.examState"),
             multiple: true,
             options: [
                 {
@@ -66,7 +65,7 @@ export function useExamFilters() {
         },
         {
             key: TYPE_FILTER_KEY,
-            title: translate(`${TRANSLATION_PREFIX}.examType`),
+            title: translate("examList.info.examType"),
             options: EXAM_TYPE_OPTIONS,
             multiple: true,
         },

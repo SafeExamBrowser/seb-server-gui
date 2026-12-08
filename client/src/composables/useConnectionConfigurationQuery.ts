@@ -10,12 +10,15 @@ const disabledConnectionConfigurationQueryKey = [
     "disabled",
 ];
 
+export const connectionConfigurationQueryKey = (id: string) =>
+    getSebClientConfigByIdQueryKey({
+        client: heySebServerClient,
+        path: { modelId: id },
+    });
+
 export const connectionConfigurationQueryOptions = (id: string) =>
     queryOptions({
-        queryKey: getSebClientConfigByIdQueryKey({
-            client: heySebServerClient,
-            path: { modelId: id },
-        }),
+        queryKey: connectionConfigurationQueryKey(id),
         queryFn: () => getConnectionConfigurationById(id),
     });
 
@@ -25,10 +28,7 @@ export const useConnectionConfigurationQuery = (
     useQuery({
         queryKey: computed(() =>
             id.value
-                ? getSebClientConfigByIdQueryKey({
-                      client: heySebServerClient,
-                      path: { modelId: id.value },
-                  })
+                ? connectionConfigurationQueryKey(id.value)
                 : disabledConnectionConfigurationQueryKey,
         ),
         queryFn: () => {

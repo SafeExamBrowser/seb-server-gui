@@ -4,7 +4,6 @@ import { computed, ref } from "vue";
 import { StepItem } from "@/components/widgets/stepperVertical/types.ts";
 import i18n from "@/i18n";
 import {
-    ExamAttribute,
     ExamTemplateCreate,
     toApiClientConfigurationId,
 } from "@/models/examTemplate.ts";
@@ -15,9 +14,7 @@ import { useStepSupervisorsStore } from "@/pages/(app)/exam-template/create/comp
 import { useScreenProctoringStore } from "@/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts";
 import { StepItemCreateTemplateExam } from "@/pages/(app)/exam-template/create/types/types.ts";
 
-const buildScreenProctoringExamAttributes = (
-    enabled: boolean,
-): Pick<ExamAttribute, "enableScreenProctoring" | "spsCollectingGroupName"> => {
+const buildScreenProctoringExamAttributes = (enabled: boolean) => {
     if (!enabled) {
         return {
             enableScreenProctoring: "false",

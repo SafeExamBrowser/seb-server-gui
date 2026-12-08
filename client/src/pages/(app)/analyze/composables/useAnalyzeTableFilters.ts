@@ -5,7 +5,6 @@ import { EXAM_STATUS } from "@/models/exam.ts";
 import {
     EXAM_STATUS_FILTER_KEY,
     EXAM_TYPE_OPTIONS,
-    TRANSLATION_PREFIX,
     TYPE_FILTER_KEY,
 } from "@/pages/(app)/exam/composables/useExamFilters";
 import { translate } from "@/utils/generalUtils.ts";
@@ -15,7 +14,7 @@ export function useAnalyzeTableFilters() {
     return computed<FilterSectionDef[]>(() => [
         {
             key: EXAM_STATUS_FILTER_KEY,
-            title: translate(`${TRANSLATION_PREFIX}.examState`),
+            title: translate("examList.info.examState"),
             options: [
                 {
                     value: EXAM_STATUS.FINISHED,
@@ -31,7 +30,7 @@ export function useAnalyzeTableFilters() {
         },
         {
             key: TYPE_FILTER_KEY,
-            title: translate(`${TRANSLATION_PREFIX}.examType`),
+            title: translate("examList.info.examType"),
             options: EXAM_TYPE_OPTIONS,
             multiple: true,
         },
