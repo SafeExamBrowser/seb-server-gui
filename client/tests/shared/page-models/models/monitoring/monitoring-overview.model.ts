@@ -69,11 +69,20 @@ export class MonitoringOverviewModel extends BasicPageModel {
     }
 
     // an indicator row is "<icon> <label> <info> <count>" inside the "Indicators" box
-    async expectIndicatorCount(label: string, count: number) {
-        const row = this.indicatorsBox()
+    private indicatorRow(label: string): Locator {
+        return this.indicatorsBox()
             .getByText(label, { exact: true })
             .locator("../..");
-        await expect(row.locator(".v-avatar").last()).toHaveText(String(count));
+    }
+
+    async expectIndicatorCount(label: string, count: number) {
+        await expect(
+            this.indicatorRow(label).locator(".v-avatar").last(),
+        ).toHaveText(String(count));
+    }
+
+    async clickIndicator(label: string) {
+        await this.indicatorRow(label).click();
     }
 
     async clickNotification(label: string) {
