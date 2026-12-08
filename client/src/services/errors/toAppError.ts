@@ -9,6 +9,7 @@ import type {
     AppError,
     BackendFieldError,
 } from "@/services/errors/types.ts";
+import { UnreadableResponseError } from "@/services/errors/wireCodec.ts";
 
 const zApiMessageArray = z.array(zApiMessage);
 
@@ -24,6 +25,7 @@ export function isAppError(error: unknown): error is AppError {
         kind === "backend" ||
         kind === "rate-limit" ||
         kind === "network" ||
+        kind === "unreadable" ||
         kind === "unknown"
     );
 }
@@ -84,7 +86,7 @@ function buildBackendAppError(
 }
 
 export function entityProcessingReportToAppError(
-    report: EntityProcessingReport,
+    report: Pick<EntityProcessingReport, "errors">,
 ): AppError | undefined {
     const messages = normalizeAPIMessages(
         report.errors.map((entry) => entry.error_message),
@@ -98,6 +100,17 @@ export function entityProcessingReportToAppError(
 export function toAppError(error: unknown): AppError {
     if (isAppError(error)) {
         return error;
+    }
+
+    if (error instanceof UnreadableResponseError) {
+        return {
+            kind: "unreadable",
+            issues: error.issues,
+            entityId: error.entityId,
+            method: error.request?.method?.toUpperCase(),
+            url: error.request?.url,
+            raw: error,
+        };
     }
 
     if (isAxiosError(error)) {
@@ -171,6 +184,16 @@ export function toAppErrorOrUndefined(error: unknown): AppError | undefined {
     return toAppError(error);
 }
 
+// A failed refresh keeps what its query read before on the page, so only the queries that have
+// nothing to show report their error.
+export function errorsOfQueriesWithoutData(
+    ...queries: { data: unknown; error: unknown }[]
+) {
+    return queries.flatMap(({ data, error }) =>
+        data === undefined ? (toAppErrorOrUndefined(error) ?? []) : [],
+    );
+}
+
 export function errorMessageOf(error: unknown): string {
     return appErrorToMessage(toAppError(error));
 }
@@ -190,6 +213,14 @@ export function appErrorToMessage(error: AppError): string {
         }
         case "rate-limit":
             return "Too many requests. Please try again later.";
+        case "unreadable":
+            return error.issues
+                .map((issue) =>
+                    issue.path
+                        ? `${issue.path}: ${issue.message}`
+                        : issue.message,
+                )
+                .join("; ");
         case "network":
         case "unknown":
             return error.message;

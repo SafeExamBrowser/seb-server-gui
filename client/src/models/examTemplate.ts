@@ -9,29 +9,29 @@ import {
     zScreenProctoringSettings,
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { ExamTypeEnum } from "@/models/seb-server/examFiltersEnum.ts";
-import { clientGroupExistingSchema } from "@/models/seb-server/examTemplate.ts";
-import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
-
-const requiredInt = (schema: typeof zExamTemplate.shape.id, message: string) =>
-    z.codec(schema, z.int(), {
-        decode: (value) => {
-            if (value === undefined) {
-                throw new Error(message);
-            }
-            return value;
-        },
-        encode: (value) => value,
-    });
+import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
+import {
+    colorCodec,
+    isKnownEnumValue,
+    requiredInt,
+    tolerantEnum,
+} from "@/models/codecs.ts";
+import { INDICATOR_TYPE } from "@/models/indicator.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
-    decode: (color) => {
+    decode: (color, ctx) => {
         if (color === undefined) {
-            throw new Error("Indicator threshold is missing its color");
+            ctx.issues.push({
+                code: "custom",
+                message: "Indicator threshold is missing its color",
+                input: color,
+            });
+            return z.NEVER;
         }
-        return color.startsWith("#") ? color : `#${color}`;
+        return z.decode(colorCodec, color);
     },
-    encode: (color) => (color.startsWith("#") ? color.slice(1) : color),
+    encode: (color) => z.encode(colorCodec, color),
 });
 
 export const thresholdSchema = zThreshold.pick({ value: true }).extend({
@@ -42,21 +42,23 @@ export type Threshold = z.infer<typeof thresholdSchema>;
 
 const supportedIndicatorTypeCodec = z.codec(
     zIndicatorTemplate.shape.type,
-    z.enum([IndicatorEnum.BATTERY_STATUS, IndicatorEnum.WLAN_STATUS]),
+    z.enum([INDICATOR_TYPE.BATTERY_STATUS, INDICATOR_TYPE.WLAN_STATUS]),
     {
-        decode: (type) => {
-            if (type === "BATTERY_STATUS") {
-                return IndicatorEnum.BATTERY_STATUS;
+        decode: (type, ctx) => {
+            if (
+                type === INDICATOR_TYPE.BATTERY_STATUS ||
+                type === INDICATOR_TYPE.WLAN_STATUS
+            ) {
+                return type;
             }
-            if (type === "WLAN_STATUS") {
-                return IndicatorEnum.WLAN_STATUS;
-            }
-            throw new Error(`Unsupported indicator template type: ${type}`);
+            ctx.issues.push({
+                code: "custom",
+                message: `Unsupported indicator template type: ${type}`,
+                input: type,
+            });
+            return z.NEVER;
         },
-        encode: (type) =>
-            type === IndicatorEnum.BATTERY_STATUS
-                ? "BATTERY_STATUS"
-                : "WLAN_STATUS",
+        encode: (type) => type,
     },
 );
 
@@ -76,15 +78,7 @@ export const indicatorExistingSchema = indicatorSchema.extend({
 
 export type IndicatorExisting = z.infer<typeof indicatorExistingSchema>;
 
-const clientGroupTemplatesCodec = z.codec(
-    zExamTemplate.shape.CLIENT_GROUP_TEMPLATES,
-    z.array(clientGroupExistingSchema),
-    {
-        decode: (groups) =>
-            groups.map((group) => clientGroupExistingSchema.parse(group)),
-        encode: (groups) => groups,
-    },
-);
+const examTemplateClientGroupsSchema = z.array(examTemplateClientGroupSchema);
 
 const examAttributesAppSchema = z.object({
     enableScreenProctoring: z.string().optional(),
@@ -121,32 +115,17 @@ const supporterCodec = z.codec(
     },
 );
 
-type WireExamType = NonNullable<z.infer<typeof zExamTemplate.shape.examType>>;
+const examTypeWire = zExamTemplate.shape.examType.unwrap();
+const examTypeSchema = tolerantEnum(examTypeWire).optional();
+export const EXAM_TEMPLATE_EXAM_TYPES = examTypeWire.options;
 
-const EXAM_TYPE_FROM_WIRE: Record<WireExamType, ExamTypeEnum> = {
-    UNDEFINED: ExamTypeEnum.UNDEFINED,
-    MANAGED: ExamTypeEnum.MANAGED,
-    BYOD: ExamTypeEnum.BYOD,
-    VDI: ExamTypeEnum.VDI,
-};
-
-const EXAM_TYPE_TO_WIRE: Record<ExamTypeEnum, WireExamType> = {
-    [ExamTypeEnum.UNDEFINED]: "UNDEFINED",
-    [ExamTypeEnum.MANAGED]: "MANAGED",
-    [ExamTypeEnum.BYOD]: "BYOD",
-    [ExamTypeEnum.VDI]: "VDI",
-};
-
-const examTypeCodec = z.codec(
-    zExamTemplate.shape.examType,
-    z.enum(ExamTypeEnum).optional(),
-    {
-        decode: (examType) =>
-            examType === undefined ? undefined : EXAM_TYPE_FROM_WIRE[examType],
-        encode: (examType) =>
-            examType === undefined ? undefined : EXAM_TYPE_TO_WIRE[examType],
-    },
-);
+// the exam type a new exam takes from its template; the exam create doesn't offer a template whose
+// type this GUI doesn't know (StepExamTemplate)
+export const knownExamType = (examType: ExamTemplate["examType"]) =>
+    examType !== undefined &&
+    isKnownEnumValue(EXAM_TEMPLATE_EXAM_TYPES, examType)
+        ? examType
+        : undefined;
 
 export const examTemplateSchema = zExamTemplate
     .pick({
@@ -166,10 +145,10 @@ export const examTemplateSchema = zExamTemplate
             zExamTemplate.shape.institutionId,
             "Exam template response is missing its institution id",
         ),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
         supporter: supporterCodec,
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -188,6 +167,16 @@ export type BasicSettings = Pick<
     screenProctoringEnabled: boolean;
 };
 
+// TODO @andrei: this can be done with a zod codec on the exam template schema
+// 0 is the API's "no connection configuration" sentinel; sending undefined omits the
+// field from the PUT and leaves the stored value unchanged, so clearing must send 0.
+export const toApiClientConfigurationId = (value?: string) =>
+    value ? Number(value) : 0;
+
+// TODO @andrei: this can be done with a zod codec on the exam template schema
+export const toSelectableClientConfigurationId = (value?: number) =>
+    value === undefined || value === 0 ? undefined : String(value);
+
 export const examTemplateCreateSchema = zExamTemplate
     .pick({
         name: true,
@@ -198,10 +187,10 @@ export const examTemplateCreateSchema = zExamTemplate
     })
     .extend({
         clientConfigurationId: z.int().positive(),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
         supporter: z.array(z.string()),
         indicatorTemplates: z.array(indicatorExistingSchema),
-        CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+        CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
 
@@ -221,7 +210,7 @@ export const examTemplateListItemSchema = zExamTemplate
             zExamTemplate.shape.id,
             "Exam template response is missing its id",
         ),
-        examType: examTypeCodec,
+        examType: examTypeSchema,
     });
 
 export type ExamTemplateListItem = z.infer<typeof examTemplateListItemSchema>;
@@ -237,11 +226,13 @@ export const examTemplatePageSchema = zPageExamTemplate
         content: z.array(examTemplateListItemSchema).optional(),
     });
 
-export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
+export type ExamTemplatePage = DecodedPage<
+    z.infer<typeof examTemplatePageSchema>
+>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
-    CLIENT_GROUP_TEMPLATES: clientGroupTemplatesCodec,
+    CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
     EXAM_ATTRIBUTES: examAttributesCodec,
 });
 
@@ -258,8 +249,8 @@ export const examTemplateSelectionPageSchema = zPageExamTemplate
         content: z.array(examTemplateSelectionSchema).optional(),
     });
 
-export type ExamTemplateSelectionPage = z.infer<
-    typeof examTemplateSelectionPageSchema
+export type ExamTemplateSelectionPage = DecodedPage<
+    z.infer<typeof examTemplateSelectionPageSchema>
 >;
 
 export const examTemplateNameSchema = zEntityName.pick({
@@ -271,6 +262,12 @@ export type ExamTemplateName = z.infer<typeof examTemplateNameSchema>;
 
 export const examTemplateScreenProctoringSchema =
     zScreenProctoringSettings.pick({ spsSEBGroupsSelection: true });
+
+// how screen proctoring groups the clients: all in one collecting group, or by their client groups
+export const SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES =
+    zScreenProctoringSettings.shape.spsCollectingStrategy.unwrap().options;
+export type ScreenProctoringCollectionStrategy =
+    (typeof SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES)[number];
 
 export type ExamTemplateScreenProctoring = z.infer<
     typeof examTemplateScreenProctoringSchema

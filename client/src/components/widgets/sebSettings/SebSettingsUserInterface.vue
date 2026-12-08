@@ -48,7 +48,9 @@
                         v-model="singleValues"
                         name="mainBrowserWindowPositioning"
                         label="sebSettings.userView.main_browser.pos"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            MAIN_BROWSER_WINDOW_POSITIONING_I18N_KEYS
+                        "
                         :disabled="
                             context.readonly ||
                             browserViewModeRef?.radioValue !== '0'
@@ -178,7 +180,9 @@
                         v-model="singleValues"
                         name="mobileStatusBarAppearance"
                         label="sebSettings.userView.status_bar.mobileStatusBarAppearance"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            MOBILE_STATUS_BAR_APPEARANCE_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                     />
                 </v-row>
@@ -187,7 +191,9 @@
                         v-model="singleValues"
                         name="mobileStatusBarAppearanceExtended"
                         label="sebSettings.userView.status_bar.mobileStatusBarAppearanceExtended"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            MOBILE_STATUS_BAR_APPEARANCE_EXTENDED_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                     />
                 </v-row>
@@ -274,7 +280,6 @@
                         v-model="singleValues"
                         name="taskBarHeight"
                         label="sebSettings.userView.task_bar.height"
-                        :labels="false"
                         :disabled="context.readonly"
                         :tooltip="true"
                     />
@@ -433,7 +438,9 @@
                         v-model="singleValues"
                         name="accessibilityFeatureVoiceOver"
                         label="sebSettings.userView.accessibility.accessibilityFeatureVoiceOver"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            ACCESSIBILITY_FEATURE_VOICE_OVER_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                         :tooltip="false"
                     />
@@ -443,7 +450,9 @@
                         v-model="singleValues"
                         name="accessibilityFeatureAssistiveTouch"
                         label="sebSettings.userView.accessibility.accessibilityFeatureAssistiveTouch"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            ACCESSIBILITY_FEATURE_ASSISTIVE_TOUCH_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                         :tooltip="false"
                     />
@@ -453,7 +462,9 @@
                         v-model="singleValues"
                         name="accessibilityFeatureGrayscaleDisplay"
                         label="sebSettings.userView.accessibility.accessibilityFeatureGrayscaleDisplay"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            ACCESSIBILITY_FEATURE_GRAYSCALE_DISPLAY_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                         :tooltip="false"
                     />
@@ -463,7 +474,9 @@
                         v-model="singleValues"
                         name="accessibilityFeatureInvertColors"
                         label="sebSettings.userView.accessibility.accessibilityFeatureInvertColors"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            ACCESSIBILITY_FEATURE_INVERT_COLORS_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                         :tooltip="false"
                     />
@@ -473,7 +486,9 @@
                         v-model="singleValues"
                         name="accessibilityFeatureZoom"
                         label="sebSettings.userView.accessibility.accessibilityFeatureZoom"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            ACCESSIBILITY_FEATURE_ZOOM_I18N_KEYS
+                        "
                         :disabled="context.readonly"
                         :tooltip="false"
                     />
@@ -489,7 +504,17 @@ import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import NumberSetting from "@/components/widgets/sebSettings/components/inputFields/NumberSetting.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import {
+    ACCESSIBILITY_FEATURE_ASSISTIVE_TOUCH_I18N_KEYS,
+    ACCESSIBILITY_FEATURE_GRAYSCALE_DISPLAY_I18N_KEYS,
+    ACCESSIBILITY_FEATURE_INVERT_COLORS_I18N_KEYS,
+    ACCESSIBILITY_FEATURE_VOICE_OVER_I18N_KEYS,
+    ACCESSIBILITY_FEATURE_ZOOM_I18N_KEYS,
+    MAIN_BROWSER_WINDOW_POSITIONING_I18N_KEYS,
+    MOBILE_STATUS_BAR_APPEARANCE_EXTENDED_I18N_KEYS,
+    MOBILE_STATUS_BAR_APPEARANCE_I18N_KEYS,
+} from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";
 import ColorSetting from "./components/inputFields/ColorSetting.vue";
@@ -505,11 +530,7 @@ const props = defineProps<{
 }>();
 
 const { singleValues, loadingSebSettingsView, errorSebSettingsView } =
-    useSEBSettingValues(
-        props.context.isExam,
-        props.context.containerId,
-        ViewType.USER_INTERFACE,
-    );
+    useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.USER_INTERFACE);
 
 const browserViewModeRef = useTemplateRef("browserViewMode");
 const enableBrowserWindowToolbarRef = useTemplateRef(
@@ -520,9 +541,9 @@ const audioSetVolumeLevelRef = useTemplateRef("audioSetVolumeLevel");
 async function notifyBrowserViewMode() {
     if (!singleValues.value) return;
 
-    singleValues.value.saveSingleValue(
+    singleValues.value.saveBooleanValue(
         "touchOptimized",
-        browserViewModeRef.value?.radioValue === "2" ? "true" : "false",
+        browserViewModeRef.value?.radioValue === "2",
     );
 }
 </script>

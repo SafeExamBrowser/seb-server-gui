@@ -80,9 +80,11 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import * as sebSettingsService from "@/services/seb-server/sebSettingsService.ts";
+import { notify } from "@/services/notifications/notify.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
+import { usePublishSEBSettingsMutation } from "./api/usePublishSEBSettingsMutation.ts";
+import { useUndoSEBSettingsChangesMutation } from "./api/useUndoSEBSettingsChangesMutation.ts";
 import SEBSettingsPanel from "./components/SEBSettingsPanel.vue";
 import { SEBSettingsContext } from "./types.ts";
 
@@ -96,27 +98,37 @@ const props = defineProps<{
 const open = defineModel<boolean>({ required: true });
 const titleId = useId();
 
+const { mutateAsync: publish } = usePublishSEBSettingsMutation();
+const { mutateAsync: undoChanges } = useUndoSEBSettingsChangesMutation();
+
 let closedByButton = false;
+
+const undo = async () => {
+    try {
+        await undoChanges(props.context);
+    } catch (error) {
+        notify.serverError(error);
+    }
+};
 
 const closeDialog = async (apply: boolean) => {
     closedByButton = true;
     open.value = false;
 
-    if (apply) {
-        await sebSettingsService.publish(
-            props.context.containerId,
-            props.context.isExam,
-        );
-        if (props.notifyPublished) {
-            props.notifyPublished();
-        }
+    if (!apply) {
+        await undo();
         return;
     }
 
-    await sebSettingsService.undoChanges(
-        props.context.containerId,
-        props.context.isExam,
-    );
+    try {
+        await publish(props.context);
+    } catch (error) {
+        notify.serverError(error);
+        return;
+    }
+    if (props.notifyPublished) {
+        props.notifyPublished();
+    }
 };
 
 const handleCancelClick = () => {
@@ -138,9 +150,6 @@ watch(open, (isOpen) => {
         return;
     }
 
-    sebSettingsService.undoChanges(
-        props.context.containerId,
-        props.context.isExam,
-    );
+    undo();
 });
 </script>

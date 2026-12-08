@@ -1,7 +1,9 @@
 import type { Request } from "@playwright/test";
 
+import { ErrorCode } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
+import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
 import {
     EXAM_TYPE_LABELS,
     formatDateTimeUTC,
@@ -10,6 +12,7 @@ import {
 import { expect, test } from "../fixtures/table-list-fixtures";
 import {
     CLIENT_CONFIGURATIONS,
+    DEFAULT_EXAM_CONFIGURATION_NODE,
     EXAM_TEMPLATE_NAMES,
     EXAMS,
     SUPERVISORS,
@@ -22,6 +25,29 @@ import {
 } from "../mocks/monitoring-mock-data.ts";
 
 const ACTIONS = en.examDetail.sidePanel.actions;
+const SEB_SETTINGS = en.examDetail.boxes.sebSettings;
+
+const EXAM_CONFIG_MAPPING_URL =
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/examConfigMapping(?:$|\?)/;
+const CONFIGURATION_NODE_URL =
+    /\/api\/admin-api\/v1\/configuration-node\/\d+(?:$|\?)/;
+const FOLLOWUP_URL = /\/api\/admin-api\/v1\/exam\/\d+\/followup(?:$|\?)/;
+const ACTIVE_SEB_CLIENTS_URL =
+    /\/api\/admin-api\/v1\/exam\/seb-settings\/\d+\/active-seb-clients(?:$|\?)/;
+const ACTIVE_CONFIGURATIONS_URL =
+    /\/api\/admin-api\/v1\/client_configuration\/active(?:$|\?)/;
+const CONNECTION_DOWNLOAD_URL =
+    /\/api\/admin-api\/v1\/client_configuration\/download\/\d+(?:$|\?)/;
+
+// the exam configuration of MONITORED_EXAM, mapped to it by its exam configuration mapping
+const EXAM_CONFIGURATION_NODE = {
+    id: 9501,
+    institutionId: MONITORED_EXAM.institutionId,
+    name: "e2e-monitoring-exam-configuration",
+    type: "EXAM_CONFIG",
+    lastUpdateTime: "2026-11-20T14:05:00.000Z",
+    lastUpdateUserName: "msmith (Smith Maria)",
+};
 
 const activeConfigurations = CLIENT_CONFIGURATIONS.filter((c) => c.active);
 
@@ -221,7 +247,9 @@ test.describe("06 Exam - Detail", () => {
         await test.step("with a default configuration, the file downloads without the dialog", async () => {
             const defaultConfiguration = activeConfigurations[2];
             await page.route(
-                new RegExp(`/api/exam/${UPCOMING_EXAM.id}(?:$|\\?)`),
+                new RegExp(
+                    `/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`,
+                ),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({
@@ -285,11 +313,14 @@ test.describe("06 Exam - Detail", () => {
         await exam.goto(MONITORED_EXAM.id);
 
         await test.step("the client groups table lists the groups of the exam", async () => {
-            for (const group of MONITORING_CLIENT_GROUPS) {
-                await exam.expectClientGroupRowVisible(
-                    group.name,
-                    en.clientGroups.fields.type.types.IP_V4_RANGE,
-                );
+            for (const { name, typeValue } of MONITORING_CLIENT_GROUPS) {
+                const [ipRangeStart, ipRangeEnd] = typeValue.split(" - ");
+                await exam.clientGroups.expectRow({
+                    type: "IP_V4_RANGE",
+                    name,
+                    ipRangeStart,
+                    ipRangeEnd,
+                });
             }
         });
 
@@ -304,7 +335,7 @@ test.describe("06 Exam - Detail", () => {
             );
         });
 
-        await test.step("editing the SEB keys saves them and the box shows the new values", async () => {
+        await test.step("editing the SEB keys saves them with the other properties, and the box shows the new values", async () => {
             const request = exam.page.waitForRequest(
                 isRequest(
                     "POST",
@@ -314,6 +345,7 @@ test.describe("06 Exam - Detail", () => {
             await exam.setBrowserExamKeys("new-browser-exam-key");
             expect((await request).postDataJSON()).toMatchObject({
                 browserExamKeys: ["new-browser-exam-key"],
+                additionalProperties: { "mock-property": "kept" },
             });
             await exam.expectBasicSettingText(
                 keys.browserExamKey,
@@ -364,18 +396,18 @@ test.describe("06 Exam - Detail", () => {
 
     test("J client groups can be added and deleted", async ({ exam }) => {
         const group = {
+            type: "IP_V4_RANGE",
             name: "Room E 12",
             ipRangeStart: "10.1.12.1",
             ipRangeEnd: "10.1.12.200",
-        };
-        const groupType = en.clientGroups.fields.type.types.IP_V4_RANGE;
+        } satisfies ClientGroupInput;
         await exam.goto(UPCOMING_EXAM.id);
         let request = exam.page.waitForRequest(
             isRequest("POST", /\/client-group$/),
         );
 
         await test.step("add an IP range group", async () => {
-            await exam.addIPRangeGroup(group);
+            await exam.clientGroups.add(group);
         });
 
         await test.step("the create request is sent and the group is listed", async () => {
@@ -384,24 +416,19 @@ test.describe("06 Exam - Detail", () => {
             expect(body.get("name")).toBe(group.name);
             expect(body.get("ipRangeStart")).toBe(group.ipRangeStart);
             expect(body.get("ipRangeEnd")).toBe(group.ipRangeEnd);
-            await exam.expectClientGroupRowVisible(group.name, groupType);
+            await exam.clientGroups.expectRow(group);
         });
 
         await test.step("delete the group and confirm", async () => {
             request = exam.page.waitForRequest(
                 isRequest("DELETE", /\/client-group\/\d+$/),
             );
-            await exam.deleteClientGroup(group.name);
+            await exam.clientGroups.delete(group.name);
         });
 
         await test.step("the delete request is sent and the group is gone", async () => {
             await request;
-            await expect(
-                exam.tableRow(
-                    exam.crudTable(en.clientGroups.entityNamePlural),
-                    group.name,
-                ),
-            ).toHaveCount(0);
+            await exam.clientGroups.expectRowAbsent(group.name);
         });
     });
 
@@ -455,7 +482,7 @@ test.describe("06 Exam - Detail", () => {
         await test.step("the archived exam can not edit the basic settings", async () => {
             // the archived exam of the mock data is excluded from deletion, which M covers
             await exam.page.route(
-                new RegExp(`/api/exam/${archived.id}(?:$|\\?)`),
+                new RegExp(`/api/admin-api/v1/exam/${archived.id}(?:$|\\?)`),
                 (route) =>
                     route.request().method() === "GET"
                         ? route.fulfill({
@@ -497,5 +524,395 @@ test.describe("06 Exam - Detail", () => {
                 exam.sidePanelAction(ACTIONS.deleteExam),
             ).toBeDisabled();
         });
+    });
+
+    test("N the SEB settings and SEB keys boxes show who last changed the exam configuration", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        await page.route(EXAM_CONFIG_MAPPING_URL, (route) =>
+            route.fulfill({
+                json: {
+                    id: 1,
+                    institutionId: MONITORED_EXAM.institutionId,
+                    examId: MONITORED_EXAM.id,
+                    configurationNodeId: EXAM_CONFIGURATION_NODE.id,
+                },
+            }),
+        );
+        await page.route(CONFIGURATION_NODE_URL, (route) =>
+            route.fulfill({ json: EXAM_CONFIGURATION_NODE }),
+        );
+
+        const lookup = page.waitForRequest(
+            isRequest(
+                "GET",
+                new RegExp(
+                    `/configuration-node/${EXAM_CONFIGURATION_NODE.id}$`,
+                ),
+            ),
+        );
+        await exam.goto(MONITORED_EXAM.id);
+        await lookup;
+
+        const lastModified = `${EXAM_CONFIGURATION_NODE.lastUpdateUserName} - ${formatDateTimeUTC(EXAM_CONFIGURATION_NODE.lastUpdateTime)}`;
+        await exam.expectLastModified(
+            en.examDetail.boxes.sebSettings.title,
+            lastModified,
+        );
+        await exam.expectLastModified(
+            en.examDetail.boxes.sebKeys.title,
+            lastModified,
+        );
+    });
+
+    test("O a consecutive exam is chosen from the offered exams and shown", async ({
+        exam,
+    }) => {
+        const followup = EXAMS[2];
+        await exam.page.route(FOLLOWUP_URL, (route) =>
+            route.fulfill({
+                json: [
+                    {
+                        entityType: "EXAM",
+                        modelId: String(followup.id),
+                        name: followup.quizName,
+                    },
+                ],
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+        const request = exam.page.waitForRequest(isRequest("PUT", /\/exam$/));
+
+        await test.step("choose the offered exam in the basic settings", async () => {
+            await exam.editBasicSettings({
+                consecutiveExamName: followup.quizName,
+            });
+        });
+
+        await test.step("the request carries its id and the box shows its name", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                id: UPCOMING_EXAM.id,
+                followupId: followup.id,
+            });
+            await exam.expectBasicSettingText(
+                en.examDetail.info.consecutiveExam,
+                followup.quizName,
+            );
+        });
+    });
+
+    test("P the encryption password is saved on the exam configuration mapping", async ({
+        exam,
+    }) => {
+        const encryptPassword = "e2e-encrypt";
+        await exam.goto(UPCOMING_EXAM.id);
+        const request = exam.page.waitForRequest(
+            isRequest("PUT", /\/exam-configuration-map$/),
+        );
+
+        await test.step("set the password in the basic settings", async () => {
+            await exam.editBasicSettings({ encryptPassword });
+        });
+
+        await test.step("the mapping is saved with the password twice and the box shows it", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                examId: UPCOMING_EXAM.id,
+                configurationNodeId: DEFAULT_EXAM_CONFIGURATION_NODE.id,
+                encryptSecret: encryptPassword,
+                confirm_encrypt_secret: encryptPassword,
+            });
+            await exam.expectPasswordSettingText(
+                en.examDetail.info.encryptPassword,
+                encryptPassword,
+            );
+        });
+    });
+
+    test("Q switching screen proctoring on activates it for the exam", async ({
+        exam,
+    }) => {
+        const label = en.screenProctoring.enabled.label;
+        await exam.goto(UPCOMING_EXAM.id);
+        await exam.expectBasicSettingFlag(label, false);
+        const request = exam.page.waitForRequest(
+            isRequest(
+                "POST",
+                new RegExp(
+                    `/exam/${UPCOMING_EXAM.id}/screen-proctoring/activation$`,
+                ),
+            ),
+        );
+
+        await test.step("switch screen proctoring on in the basic settings", async () => {
+            await exam.editBasicSettings({ screenProctoring: true });
+        });
+
+        await test.step("the activation is requested and the box shows it on", async () => {
+            expect(
+                new URL((await request).url()).searchParams.get(
+                    "enableScreenProctoring",
+                ),
+            ).toBe("true");
+            await exam.expectBasicSettingFlag(label, true);
+        });
+    });
+
+    test("R a client group can be edited", async ({ exam }) => {
+        const group = {
+            type: "IP_V4_RANGE",
+            name: "Room E 13",
+            ipRangeStart: "10.1.13.1",
+            ipRangeEnd: "10.1.13.100",
+        } satisfies ClientGroupInput;
+        const edited = {
+            ...group,
+            name: "Room F 14",
+            ipRangeEnd: "10.1.14.100",
+        } satisfies ClientGroupInput;
+        await exam.goto(UPCOMING_EXAM.id);
+        await exam.clientGroups.add(group);
+        const request = exam.page.waitForRequest(
+            isRequest("PUT", /\/client-group$/),
+        );
+
+        await test.step("change the name and the IP range of the group", async () => {
+            await exam.clientGroups.edit(group.name, edited);
+        });
+
+        await test.step("the whole group is sent and the table shows the new values", async () => {
+            expect((await request).postDataJSON()).toMatchObject({
+                examId: UPCOMING_EXAM.id,
+                name: edited.name,
+                type: edited.type,
+                ipRangeStart: edited.ipRangeStart,
+                ipRangeEnd: edited.ipRangeEnd,
+            });
+            await exam.clientGroups.expectRow(edited);
+            await exam.clientGroups.expectRowAbsent(group.name);
+            await exam.clientGroups.expectEditDialogValues(edited);
+        });
+    });
+
+    test("S with screen proctoring on, the screen-proctored groups are applied to the exam", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        const fallbackGroupName = "e2e mocked fallback room";
+        const roomA = {
+            type: "IP_V4_RANGE",
+            name: "Room SP A",
+            ipRangeStart: "10.1.20.1",
+            ipRangeEnd: "10.1.20.50",
+            screenProctoringEnabled: true,
+        } satisfies ClientGroupInput;
+        const macs = {
+            type: "CLIENT_OS",
+            name: "Screen-proctored Macs",
+            clientOS: "MAC_OS",
+            screenProctoringEnabled: true,
+        } satisfies ClientGroupInput;
+        const isApply = isRequest(
+            "POST",
+            new RegExp(
+                `/exam/${UPCOMING_EXAM.id}/screen-proctoring/apply-groups$`,
+            ),
+        );
+        // the ids of the screen-proctored groups an apply request sends
+        const appliedGroupIds = (request: Request) =>
+            (
+                new URL(request.url()).searchParams.get(
+                    "spsSEBGroupsSelection",
+                ) ?? ""
+            )
+                .split(",")
+                .filter((id) => id !== "")
+                .map(Number)
+                .sort((a, b) => a - b);
+        const createdId = async (request: Request) => {
+            const response = await request.response();
+            if (!response) {
+                throw new Error(`No response to ${request.url()}`);
+            }
+            return Number((await response.json()).id);
+        };
+
+        await page.route(
+            new RegExp(`/api/admin-api/v1/exam/${UPCOMING_EXAM.id}(?:$|\\?)`),
+            (route) =>
+                route.request().method() === "GET"
+                    ? route.fulfill({
+                          json: {
+                              ...UPCOMING_EXAM,
+                              additionalAttributes: {
+                                  enableScreenProctoring: "true",
+                                  spsCollectingGroupName: fallbackGroupName,
+                              },
+                          },
+                      })
+                    : route.fallback(),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the table lists the fallback group of screen proctoring", async () => {
+            await exam.clientGroups.expectFallbackRow(fallbackGroupName);
+        });
+
+        let roomAId = 0;
+        let macsId = 0;
+
+        await test.step("a new screen-proctored group is applied after its create", async () => {
+            const create = page.waitForRequest(
+                isRequest("POST", /\/client-group$/),
+            );
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.add(roomA);
+            roomAId = await createdId(await create);
+            expect(appliedGroupIds(await apply)).toEqual([roomAId]);
+            await exam.clientGroups.expectRow(roomA);
+        });
+
+        await test.step("a second one is applied together with the first", async () => {
+            const create = page.waitForRequest(
+                isRequest("POST", /\/client-group$/),
+            );
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.add(macs);
+            macsId = await createdId(await create);
+            expect(appliedGroupIds(await apply)).toEqual(
+                [roomAId, macsId].sort((a, b) => a - b),
+            );
+            await exam.clientGroups.expectRow(macs);
+        });
+
+        await test.step("switching a group off applies the others only", async () => {
+            const edited = { ...roomA, screenProctoringEnabled: false };
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.edit(roomA.name, edited);
+            expect(appliedGroupIds(await apply)).toEqual([macsId]);
+            await exam.clientGroups.expectRow(edited);
+        });
+
+        await test.step("deleting a screen-proctored group applies the rest", async () => {
+            const apply = page.waitForRequest(isApply);
+            await exam.clientGroups.delete(macs.name);
+            expect(appliedGroupIds(await apply)).toEqual([]);
+            await exam.clientGroups.expectRowAbsent(macs.name);
+            await exam.clientGroups.expectFallbackRow(fallbackGroupName);
+        });
+    });
+
+    test("T the SEB settings can only be viewed while SEB clients are connected to the exam", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        const isActiveClientsLookup = isRequest(
+            "GET",
+            new RegExp(
+                `/exam/seb-settings/${UPCOMING_EXAM.id}/active-seb-clients$`,
+            ),
+        );
+
+        await test.step("without connected SEB clients, the SEB settings can be edited", async () => {
+            const lookup = page.waitForRequest(isActiveClientsLookup);
+            await exam.goto(UPCOMING_EXAM.id);
+            await (await lookup).response();
+            await exam.expectBoxButtonVisible(SEB_SETTINGS.edit);
+        });
+
+        // the dialog's notice is covered by the full 6.4 O: its SEB settings aren't mocked
+        await test.step("with connected SEB clients, they can only be viewed", async () => {
+            await page.route(ACTIVE_SEB_CLIENTS_URL, (route) =>
+                route.fulfill({ json: 2 }),
+            );
+            await exam.goto(UPCOMING_EXAM.id);
+            await exam.expectBoxButtonVisible(SEB_SETTINGS.view);
+        });
+    });
+
+    test("U a failing connection download shows an error", async ({ exam }) => {
+        const page = exam.page;
+        await page.route(CONNECTION_DOWNLOAD_URL, (route) =>
+            route.fulfill({
+                status: 400,
+                json: [
+                    {
+                        messageCode: ErrorCode.ILLEGAL_API_ARGUMENT,
+                        systemMessage: "Download failed (forced by Playwright)",
+                    },
+                ],
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await exam.startConnectionDownload(activeConfigurations[0].name);
+
+        await expect(
+            page.locator(".v-snackbar__content").first(),
+        ).toContainText(
+            en.examDetail.sidePanel.errors.downloadExamConnectionFailed,
+        );
+    });
+
+    test("V the download dialog offers the connection configurations beyond the backend's first page", async ({
+        exam,
+    }) => {
+        const page = exam.page;
+        // more than the backend's default page of 10
+        const configurations = Array.from({ length: 12 }, (_, index) => ({
+            ...activeConfigurations[0],
+            id: 9101 + index,
+            name: `e2e-download-configuration-${String(index + 1).padStart(2, "0")}`,
+        }));
+        const beyondFirstPage = configurations[configurations.length - 1];
+        // pages like the backend: 10 rows unless the request asks for more
+        await page.route(ACTIVE_CONFIGURATIONS_URL, (route) => {
+            const pageSize = Number(
+                new URL(route.request().url()).searchParams.get("page_size") ??
+                    10,
+            );
+            return route.fulfill({
+                json: {
+                    number_of_pages: Math.ceil(
+                        configurations.length / pageSize,
+                    ),
+                    page_number: 1,
+                    page_size: pageSize,
+                    content: configurations.slice(0, pageSize),
+                },
+            });
+        });
+        await exam.goto(UPCOMING_EXAM.id);
+
+        const request = page.waitForRequest(
+            isRequest(
+                "GET",
+                new RegExp(
+                    `/client_configuration/download/${beyondFirstPage.id}$`,
+                ),
+            ),
+        );
+        await exam.startConnectionDownload(beyondFirstPage.name);
+
+        await request;
+    });
+
+    test("W a failing active SEB client lookup shows an error instead of the SEB settings button", async ({
+        exam,
+    }) => {
+        await exam.page.route(ACTIVE_SEB_CLIENTS_URL, (route) =>
+            route.fulfill({
+                status: 500,
+                json: {
+                    message: "Internal Server Error (forced by Playwright)",
+                },
+            }),
+        );
+        await exam.goto(UPCOMING_EXAM.id);
+
+        // the query retries once before the error is shown
+        await exam.expectBoxError(SEB_SETTINGS.title);
+        await exam.expectBoxButtonHidden(SEB_SETTINGS.edit);
+        await exam.expectBoxButtonHidden(SEB_SETTINGS.view);
     });
 });

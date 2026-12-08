@@ -1,11 +1,11 @@
 import { computed, type Ref } from "vue";
 
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
 // Privilege hides the control entirely; the exam's status only disables it.
 export const useExamActionAccess = (
-    exam: Ref<Exam | undefined>,
+    exam: Readonly<Ref<Exam | undefined>>,
     action: GUIAction,
 ) => {
     const ability = useAbilities();

@@ -46,7 +46,7 @@
                         </div>
 
                         <div class="text-body-small px-5 pt-4 py-2">
-                            {{ translate(clientGroupItem.type) }}:
+                            {{ getGroupTypeLabel(clientGroupItem) }}:
                             <span class="font-weight-bold">{{
                                 getGroupValue(clientGroupItem)
                             }}</span>
@@ -65,7 +65,7 @@
                                     prepend-icon="mdi-monitor-eye"
                                     :disabled="!hasUserGalleryAccess()"
                                     @click="
-                                        openGalleryView(
+                                        handleOpenGalleryView(
                                             clientGroupItem.spsGroupUUID,
                                         )
                                     "
@@ -95,14 +95,7 @@
                                 class="text-body-small"
                                 size="small"
                                 prepend-icon="mdi-format-list-bulleted"
-                                @click="
-                                    goToMonitoringOfGroup(
-                                        generalUtils.createStringCommaList([
-                                            clientGroupItem.id,
-                                        ]),
-                                        examId,
-                                    )
-                                "
+                                @click="handleViewGroupList(clientGroupItem.id)"
                             >
                                 {{
                                     $t(
@@ -154,7 +147,8 @@
                             <div>
                                 <v-btn
                                     v-if="
-                                        screenProctoringFallbackGroup !== null
+                                        screenProctoringFallbackGroup !==
+                                        undefined
                                     "
                                     color="primary"
                                     class="text-body-small"
@@ -163,9 +157,8 @@
                                     prepend-icon="mdi-monitor-eye"
                                     :disabled="!hasUserGalleryAccess()"
                                     @click="
-                                        openGalleryView(
-                                            screenProctoringFallbackGroup.spsGroupUUID ??
-                                                '',
+                                        handleOpenGalleryView(
+                                            screenProctoringFallbackGroup.spsGroupUUID,
                                         )
                                     "
                                 >
@@ -195,12 +188,7 @@
                                 size="small"
                                 prepend-icon="mdi-format-list-bulleted"
                                 class="text-body-small"
-                                @click="
-                                    goToMonitoringOfGroup(
-                                        generalUtils.createStringCommaList([0]),
-                                        examId,
-                                    )
-                                "
+                                @click="handleViewGroupList(0)"
                             >
                                 {{
                                     $t(
@@ -217,7 +205,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ComputedRef } from "vue";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import {
@@ -233,99 +220,73 @@ import {
 } from "vuetify/components";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser.ts";
-import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum.ts";
-import { OverviewClientGroup } from "@/models/seb-server/monitoring.ts";
+import { CLIENT_OS_VALUES } from "@/models/clientGroup.ts";
+import type { Exam } from "@/models/exam.ts";
+import {
+    type MonitoringOverview,
+    OVERVIEW_CLIENT_GROUP_TYPE,
+    OVERVIEW_CLIENT_GROUP_TYPE_VALUES,
+    type OverviewClientGroup,
+    type OverviewClientGroupType,
+} from "@/models/monitoringOverview.ts";
 import { goToMonitoringOfGroup } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { CLIENT_OS_LABEL_I18N_KEYS } from "@/utils/clientGroup.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 const props = defineProps<{
-    examId: string;
+    exam: Exam;
+    overview: MonitoringOverview;
 }>();
 
-const monitoringStore = useMonitoringStore();
 const router = useRouter();
-const examId = props.examId;
 const { data: currentUser } = useCurrentUserQuery();
 
-const overViewClientGroups: ComputedRef<OverviewClientGroup[] | null> =
-    computed(() => {
-        if (monitoringStore.monitoringOverviewData?.clientGroups == null) {
-            return null;
-        }
+const TYPE_LABEL_I18N_KEYS: Record<OverviewClientGroupType, string> = {
+    NONE: "NONE",
+    IP_V4_RANGE: "IP_V4_RANGE",
+    CLIENT_OS: "CLIENT_OS",
+    NAME_ALPHABETICAL_RANGE: "NAME_ALPHABETICAL_RANGE",
+    SP_FALLBACK_GROUP: "SP_FALLBACK_GROUP",
+};
 
-        const normalGroups =
-            monitoringStore.monitoringOverviewData?.clientGroups.filter(
-                (item) => item.type !== ClientGroupEnum.SP_FALLBACK_GROUP,
-            );
+const isFallbackGroup = (group: OverviewClientGroup) =>
+    group.type === OVERVIEW_CLIENT_GROUP_TYPE.SP_FALLBACK_GROUP;
 
-        if (isSPGroupAvailable.value) {
-            const fallBackGroup =
-                monitoringStore.monitoringOverviewData?.clientGroups.filter(
-                    (item) => item.type === ClientGroupEnum.SP_FALLBACK_GROUP,
-                );
-            return [...normalGroups, ...fallBackGroup];
-        }
-
-        return normalGroups;
-    });
-
-const groupCount = computed(() => overViewClientGroups.value?.length ?? 0);
-
-const isSPGroupAvailable: ComputedRef<boolean> = computed(() => {
-    const normalGroups =
-        monitoringStore.monitoringOverviewData?.clientGroups.filter(
-            (item) => item.type !== ClientGroupEnum.SP_FALLBACK_GROUP,
-        );
-
-    if (normalGroups == null) {
-        return false;
-    }
-
-    for (let i = 0; i < normalGroups.length; i++) {
-        if (
-            normalGroups[i].spsGroupUUID != null &&
-            normalGroups[i].spsGroupUUID !== ""
-        ) {
-            return true;
-        }
-    }
-
-    return false;
-});
-
-const isScreenProctoringAvailable: ComputedRef<boolean> = computed(() => {
-    return (
-        monitoringStore.selectedExam?.additionalAttributes
-            .enableScreenProctoring === "true"
+const overViewClientGroups = computed(() => {
+    const clientGroups = props.overview.clientGroups ?? [];
+    const normalGroups = clientGroups.filter(
+        (group) => !isFallbackGroup(group),
     );
+
+    if (isSPGroupAvailable.value) {
+        return [...normalGroups, ...clientGroups.filter(isFallbackGroup)];
+    }
+
+    return normalGroups;
 });
 
-const screenProctoringFallbackGroup: ComputedRef<OverviewClientGroup | null> =
-    computed(() => {
-        if (monitoringStore.monitoringOverviewData == null) {
-            return null;
-        }
-        for (
-            let i = 0;
-            i < monitoringStore.monitoringOverviewData.clientGroups.length;
-            i++
-        ) {
-            if (
-                monitoringStore.monitoringOverviewData.clientGroups[i].type ===
-                ClientGroupEnum.SP_FALLBACK_GROUP
-            ) {
-                return monitoringStore.monitoringOverviewData.clientGroups[i];
-            }
-        }
-        return null;
-    });
+const groupCount = computed(() => overViewClientGroups.value.length);
+
+const isSPGroupAvailable = computed(() =>
+    (props.overview.clientGroups ?? []).some(
+        (group) =>
+            !isFallbackGroup(group) &&
+            group.spsGroupUUID !== undefined &&
+            group.spsGroupUUID !== "",
+    ),
+);
+
+const isScreenProctoringAvailable = computed(
+    () => props.exam.additionalAttributes?.enableScreenProctoring === "true",
+);
+
+const screenProctoringFallbackGroup = computed(() =>
+    props.overview.clientGroups?.find(isFallbackGroup),
+);
 
 const hasUserGalleryAccess = (): boolean => {
-    if (!monitoringStore.selectedExam) {
-        return false;
-    }
     if (!currentUser.value) {
         return false;
     }
@@ -335,44 +296,69 @@ const hasUserGalleryAccess = (): boolean => {
     if (currentUser.value.userRoles.indexOf("INSTITUTIONAL_ADMIN") >= 0) {
         return true;
     }
-    return (
-        monitoringStore.selectedExam.supporter.indexOf(
-            currentUser.value.uuid,
-        ) >= 0
-    );
+    return (props.exam.supporter ?? []).indexOf(currentUser.value.uuid) >= 0;
 };
 
 function getGroupName(group: OverviewClientGroup): string {
-    if (
-        group.type === ClientGroupEnum.SP_FALLBACK_GROUP &&
-        isSPGroupAvailable.value
-    ) {
+    if (isFallbackGroup(group) && isSPGroupAvailable.value) {
         return translate("monitoringOverview.groups.fallbackGroup");
     }
 
     return `${group.name}`;
 }
 
-function getGroupValue(group: OverviewClientGroup): string {
-    if (
-        group.type === ClientGroupEnum.NAME_ALPHABETICAL_RANGE ||
-        group.type === ClientGroupEnum.IP_V4_RANGE
-    ) {
-        return group.typeValue;
+function getGroupTypeLabel(group: OverviewClientGroup): string {
+    if (group.type === undefined) {
+        return "";
     }
-    if (
-        group.type === ClientGroupEnum.NONE ||
-        group.type === ClientGroupEnum.SP_FALLBACK_GROUP
-    ) {
-        return translate("monitoringOverview.groups.spsFallback");
-    }
-    return translate(group.typeValue);
+
+    return enumValueLabel(
+        OVERVIEW_CLIENT_GROUP_TYPE_VALUES,
+        group.type,
+        (type) => translate(TYPE_LABEL_I18N_KEYS[type]),
+    );
 }
 
-function openGalleryView(groupUuid: string) {
+function getGroupValue(group: OverviewClientGroup): string {
+    switch (group.type) {
+        case OVERVIEW_CLIENT_GROUP_TYPE.NAME_ALPHABETICAL_RANGE:
+        case OVERVIEW_CLIENT_GROUP_TYPE.IP_V4_RANGE:
+            return group.typeValue ?? "";
+        case OVERVIEW_CLIENT_GROUP_TYPE.NONE:
+        case OVERVIEW_CLIENT_GROUP_TYPE.SP_FALLBACK_GROUP:
+            return translate("monitoringOverview.groups.spsFallback");
+        case OVERVIEW_CLIENT_GROUP_TYPE.CLIENT_OS:
+            return getClientOSLabel(group.typeValue);
+        default:
+            return group.typeValue ?? "";
+    }
+}
+
+function getClientOSLabel(clientOS?: string): string {
+    if (clientOS === undefined) {
+        return "";
+    }
+
+    return enumValueLabel(CLIENT_OS_VALUES, clientOS, (os) =>
+        translate(CLIENT_OS_LABEL_I18N_KEYS[os]),
+    );
+}
+
+function handleOpenGalleryView(groupUuid?: string) {
+    if (groupUuid === undefined) {
+        return;
+    }
+
     void router.push({
         name: "/(app)/gallery_[uuid]_[examId]/",
-        params: { uuid: groupUuid, examId },
+        params: { uuid: groupUuid, examId: String(props.exam.id) },
     });
+}
+
+function handleViewGroupList(groupId: number) {
+    goToMonitoringOfGroup(
+        generalUtils.createStringCommaList([groupId]),
+        props.exam,
+    );
 }
 </script>

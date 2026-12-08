@@ -2,16 +2,14 @@ import { Ref } from "vue";
 
 import { CrudTableAccess } from "@/components/widgets/crudTable/types.ts";
 import {
-    ClientGroupEnum,
-    ClientOSLimited,
-} from "@/models/seb-server/clientGroupEnum.ts";
-import {
     ClientGroup,
     ClientGroupExisting,
     clientGroupExistingSchema,
     clientGroupSchema,
-} from "@/models/seb-server/examTemplate.ts";
-import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
+    ClientOS,
+} from "@/models/clientGroup.ts";
+import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
+import type { SkippedRow } from "@/models/types.ts";
 import {
     ClientGroupFallback,
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
@@ -23,13 +21,10 @@ export type ClientGroupTransient = {
     id?: number; // absent for new groups; present (real id) only when editing
     name?: string;
     screenProctoringEnabled: boolean;
-    type?:
-        | ClientGroupEnum.IP_V4_RANGE
-        | ClientGroupEnum.CLIENT_OS
-        | ClientGroupEnum.NAME_ALPHABETICAL_RANGE;
+    type?: ClientGroup["type"];
     ipRangeStart?: string;
     ipRangeEnd?: string;
-    clientOS?: ClientOSLimited;
+    clientOS?: ClientOS;
     nameRangeStartLetter?: string;
     nameRangeEndLetter?: string;
 };
@@ -41,6 +36,11 @@ export const isFallbackGroup = (
 ): item is ClientGroupFallback =>
     item.type === "SCREEN_PROCTORING_FALLBACK" ||
     item.type === "SCREEN_PROCTORING_SINGLE";
+
+export const isScreenProctoringAllowedForGroups = (
+    enabled: boolean,
+    strategy?: ScreenProctoringCollectionStrategy,
+) => enabled && strategy !== "EXAM";
 
 export const TYPE_LABEL_I18N_KEYS: Record<ClientGroupForTable["type"], string> =
     {
@@ -75,4 +75,6 @@ export type ClientGroupsTableDeps = {
     updateItem: (item: ClientGroupExisting) => Promise<void>;
     deleteItem: (item: ClientGroupExisting) => Promise<void>;
     confirmDelete?: boolean;
+    // the groups of a page that the GUI couldn't read, which the table names in a notice
+    skippedRows?: Ref<SkippedRow[]>;
 };

@@ -1,23 +1,28 @@
 import { computed, ref } from "vue";
+import { z } from "zod";
 
+import { useAddSEBSettingsTableRowMutation } from "@/components/widgets/sebSettings/api/useAddSEBSettingsTableRowMutation.ts";
+import { useDeleteSEBSettingsTableRowMutation } from "@/components/widgets/sebSettings/api/useDeleteSEBSettingsTableRowMutation.ts";
+import { useSaveSEBSettingValueMutation } from "@/components/widgets/sebSettings/api/useSaveSEBSettingValueMutation.ts";
+import { useSEBSettingsViewQuery } from "@/components/widgets/sebSettings/api/useSEBSettingsViewQuery.ts";
+import { readSettingValue } from "@/components/widgets/sebSettings/helpers/readSettingValue.ts";
 import {
+    SEBSettingsContext,
     SEBSettingsSingeValueModel,
     SEBSettingsTableModel,
-    SEBValueAttributes,
 } from "@/components/widgets/sebSettings/types.ts";
 import {
-    SEBSettingAttribute,
-    SEBSettingsTableRowValues,
-    SEBSettingsValue,
-    SEBSettingTableValue,
-} from "@/models/seb-server/sebSettings.ts";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+    SEB_SETTINGS_VIEW_TYPE,
+    type SEBSettingAttribute,
+    sebSettingBooleanCodec,
+    sebSettingListCodec,
+    sebSettingNumberCodec,
+    type SEBSettingsViewType,
+    type SEBSettingValue,
+} from "@/models/sebSettings.ts";
+import { toAppError } from "@/services/errors/toAppError.ts";
 import { notify } from "@/services/notifications/notify.ts";
-import * as sebSettingsService from "@/services/seb-server/sebSettingsService.ts";
-import { stringToBoolean } from "@/utils/generalUtils.ts";
 import { translate } from "@/utils/generalUtils.ts";
-
-import { useFetchViewValues } from "./api/useFetchViewValues.ts";
 
 // This is used for inter tab communication of Security tab and Registry tab.
 // The Security tab ignoreSEBService set this value on change and the Registry
@@ -25,54 +30,41 @@ import { useFetchViewValues } from "./api/useFetchViewValues.ts";
 export const ignoreSEBService = ref<boolean>(false);
 
 export const useSEBSettingValues = (
-    isExam: boolean,
-    containerId: string,
-    viewType: ViewType,
+    context: SEBSettingsContext,
+    viewType: SEBSettingsViewType,
 ) => {
-    const {
-        data: sebSettingsView,
-        loading: loadingSebSettingsView,
-        error: errorFetchSebSettingsView,
-    } = useFetchViewValues(isExam, containerId, viewType);
+    const { data, error, isFetchedAfterMount } = useSEBSettingsViewQuery(
+        context,
+        viewType,
+    );
+    const { mutateAsync: saveValue } = useSaveSEBSettingValueMutation();
+    const { mutateAsync: addRow } = useAddSEBSettingsTableRowMutation();
+    const { mutateAsync: deleteRow } = useDeleteSEBSettingsTableRowMutation();
+
+    // The inputs take their value when they mount, so they wait for the view read after the mount
+    // instead of showing a cached one.
+    const sebSettingsView = computed(() =>
+        isFetchedAfterMount.value ? data.value : undefined,
+    );
 
     const singleValues = computed(() => {
         if (!sebSettingsView.value) {
             return undefined;
         }
 
-        const result: SEBSettingsSingeValueModel = {
-            singleValues: new Map<string, SEBSettingsValue>(
-                Object.entries(sebSettingsView.value.singleValues),
-            ),
-            attributes: new Map<string, SEBSettingAttribute>(
-                Object.entries(sebSettingsView.value.attributes),
-            ),
-
-            getStringValue: getStringValue,
-            getBooleanValue: getBooleanValue,
-            getNumberValue: getNumberValue,
-            saveSingleValue: saveSingleValue,
-            getAttributes: getAttributes,
-        };
+        const values = new Map(sebSettingsView.value.singleValues);
 
         // NOTE: Special case for proxies in Network view, they came as single row tables but are
-        //       in fact just single values. So we merge it in case of ViewType.NETWORK into the singe values map
-        if (viewType == ViewType.NETWORK) {
-            const tableValues = new Map<string, SEBSettingsTableRowValues[]>(
-                Object.entries(sebSettingsView.value.tableValues),
-            );
-            const proxyVals = tableValues.get("proxies");
-            if (proxyVals) {
-                const proxyValues = new Map<string, SEBSettingsValue>(
-                    Object.entries(proxyVals[0].rowValues),
-                );
-                proxyValues.forEach((v, k) => {
-                    result.singleValues.set(k, v);
+        //       in fact just single values. So we merge it in case of NETWORK into the singe values map
+        if (viewType === SEB_SETTINGS_VIEW_TYPE.NETWORK) {
+            sebSettingsView.value.tableValues
+                .get("proxies")?.[0]
+                ?.rowValues.forEach((value, name) => {
+                    values.set(name, value);
                 });
-            }
         }
 
-        return result;
+        return createSingleValueModel(values, sebSettingsView.value.attributes);
     });
 
     const tableValues = computed(() => {
@@ -80,149 +72,102 @@ export const useSEBSettingValues = (
             return undefined;
         }
 
-        return {
-            tableValues: new Map<string, SEBSettingsTableRowValues[]>(
-                Object.entries(sebSettingsView.value.tableValues),
-            ),
-            attributes: new Map<string, SEBSettingAttribute>(
-                Object.entries(sebSettingsView.value.attributes),
-            ),
+        const model: SEBSettingsTableModel = {
+            tableValues: sebSettingsView.value.tableValues,
 
-            addTableRow: addTableRow,
-            deleteTableRow: deleteTableRow,
-            saveTableRow: saveTableRow,
-        } as SEBSettingsTableModel;
+            addTableRow,
+            deleteTableRow,
+            saveTableRow,
+        };
+        return model;
     });
 
-    if (errorFetchSebSettingsView.value !== undefined) {
-        notify.serverError(errorFetchSebSettingsView.value);
-    }
+    const loadingSebSettingsView = computed(() => !isFetchedAfterMount.value);
 
+    // a failed read again keeps showing the view the inputs took their values from
     const errorSebSettingsView = computed(() =>
-        [errorFetchSebSettingsView.value].filter(
-            (error) => error !== undefined,
-        ),
+        sebSettingsView.value || !error.value ? [] : [toAppError(error.value)],
     );
 
-    function getSingleValue(name: string): SEBSettingsValue | undefined {
-        if (!singleValues.value) {
+    function createSingleValueModel(
+        values: Map<string, SEBSettingValue>,
+        attributes: Map<string, SEBSettingAttribute>,
+    ) {
+        const getValue = (name: string) => values.get(name)?.value;
+
+        const save = (name: string, value?: string) => {
+            const setting = values.get(name);
+            if (!setting) {
+                return;
+            }
+            saveSettingValue({ id: setting.id, value });
+        };
+
+        const model: SEBSettingsSingeValueModel = {
+            singleValues: values,
+            attributes,
+
+            getStringValue: (name) => getValue(name) ?? "",
+            // a checkbox can't show that it couldn't read its value; it shows unchecked
+            getBooleanValue: (name) =>
+                readSettingValue(
+                    sebSettingBooleanCodec,
+                    name,
+                    getValue(name),
+                ) ?? false,
+            getNumberValue: (name) =>
+                readSettingValue(sebSettingNumberCodec, name, getValue(name)),
+            getListValue: (name) =>
+                z.decode(sebSettingListCodec, getValue(name)),
+            saveSingleValue: save,
+            saveBooleanValue: (name, value) =>
+                save(name, z.encode(sebSettingBooleanCodec, value)),
+            saveNumberValue: (name, value) =>
+                save(name, z.encode(sebSettingNumberCodec, value)),
+            saveListValue: (name, value) =>
+                save(name, z.encode(sebSettingListCodec, value)),
+            getAttributes: (name, labelI18nKeys) =>
+                (attributes.get(name)?.resources ?? []).map((item) => {
+                    const labelI18nKey = labelI18nKeys?.[item];
+                    return {
+                        title:
+                            labelI18nKey === undefined
+                                ? item
+                                : translate(labelI18nKey),
+                        value: item,
+                    };
+                }),
+        };
+        return model;
+    }
+
+    async function saveSettingValue(value: SEBSettingValue) {
+        try {
+            await saveValue({ container: context, value });
+        } catch (err) {
+            notify.serverError(err);
+        }
+    }
+
+    async function saveTableRow(values: SEBSettingValue[]) {
+        await Promise.all(values.map(saveSettingValue));
+    }
+
+    async function addTableRow(name: string) {
+        try {
+            return await addRow({ container: context, name });
+        } catch (err) {
+            notify.serverError(err);
             return undefined;
         }
-
-        return singleValues.value.singleValues.get(name);
     }
 
-    function getStringValue(name: string): string {
-        const singleValue = getSingleValue(name);
-        if (!singleValue) {
-            return "";
-        }
-
-        return singleValue.value;
-    }
-
-    function getBooleanValue(name: string): boolean {
+    async function deleteTableRow(name: string, index: number) {
         try {
-            const singleValue = getSingleValue(name);
-            if (!singleValue) {
-                return false;
-            }
-
-            return stringToBoolean(singleValue.value);
-        } catch (err) {
-            notify.serverError(err);
-            return false;
-        }
-    }
-
-    function getNumberValue(name: string): number {
-        try {
-            const singleValue = getSingleValue(name);
-            if (!singleValue) {
-                return 0;
-            }
-
-            return Number(singleValue.value);
-        } catch (err) {
-            notify.serverError(err);
-            return 0;
-        }
-    }
-
-    function getAttributes(
-        name: string,
-        labels: string | null,
-    ): SEBValueAttributes[] {
-        if (!singleValues.value) {
-            return [];
-        }
-        const items: SEBValueAttributes[] = [];
-        singleValues.value.attributes
-            .get(name)
-            ?.resources?.split(",")
-            .forEach((item) => {
-                items.push({
-                    title:
-                        labels != null ? translate(labels + "_" + item) : item,
-                    value: item,
-                });
-            });
-        return items;
-    }
-
-    async function saveSingleValue(name: string, value: string) {
-        if (containerId === null) return;
-        const setting = getSingleValue(name);
-        if (!setting) return;
-
-        try {
-            await sebSettingsService.updateSEBSettingValue(
-                containerId,
-                setting.id.toString(),
-                value,
-                isExam,
-            );
-
-            // also update the stored value
-            setting.value = value;
+            await deleteRow({ container: context, name, listIndex: index });
         } catch (err) {
             notify.serverError(err);
         }
-    }
-
-    async function saveTableRow(values: SEBSettingTableValue[]) {
-        values.forEach((tableValue) => saveTableCell(tableValue));
-    }
-
-    async function saveTableCell(cellValue: SEBSettingsValue) {
-        try {
-            await sebSettingsService.updateSEBSettingValue(
-                containerId,
-                cellValue.id.toString(),
-                cellValue.value,
-                isExam,
-            );
-        } catch (err) {
-            notify.serverError(err);
-        }
-    }
-
-    async function addTableRow(
-        name: string,
-    ): Promise<SEBSettingsTableRowValues | null> {
-        return await sebSettingsService.addTableRow(containerId, name, isExam);
-    }
-
-    async function deleteTableRow(
-        name: string,
-        index: number,
-    ): Promise<SEBSettingsTableRowValues[] | null> {
-        return await sebSettingsService.deleteTableRow(
-            containerId,
-            name,
-            index,
-            isExam,
-        );
     }
 
     return {

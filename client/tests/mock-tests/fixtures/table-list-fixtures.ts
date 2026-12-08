@@ -1,6 +1,5 @@
-import { test as base } from "@playwright/test";
-
 import { SERVER_ADMIN_STORAGE_STATE } from "../../config/auth.ts";
+import { test as base } from "../../shared/fixtures/wireWarnings.ts";
 import { NotFoundPageModel } from "../../shared/page-models/layout/not-found-page.model.ts";
 import { ProfileMenuModel } from "../../shared/page-models/layout/profile-menu.model.ts";
 import { AnalyzeListModel } from "../../shared/page-models/models/analyze/analyze-list.model.ts";
@@ -33,7 +32,10 @@ import { UserAccountProfileModel } from "../../shared/page-models/models/user-ac
 import { UserAccountRegisterModel } from "../../shared/page-models/models/user-account/user-account-register.model.ts";
 import { UserAccountsListModel } from "../../shared/page-models/models/user-account/user-accounts-list.model.ts";
 import { installMockBackend } from "../mocks/mock-backend.ts";
-import { installMonitoringMocks } from "../mocks/monitoring-mock-backend.ts";
+import {
+    installMonitoringMocks,
+    type MonitoringMockState,
+} from "../mocks/monitoring-mock-backend.ts";
 
 type Fixtures = {
     userAccounts: UserAccountsListModel;
@@ -67,8 +69,9 @@ type Fixtures = {
     examTemplate: ExamTemplateModel;
     examTemplateCreate: ExamTemplateCreateModel;
 
-    // installed for every test, so the app never reaches a real backend
-    mockBackend: undefined;
+    // installed for every test, so the app never reaches a real backend; the monitoring mocks' state,
+    // which a spec can change as a SEB client would
+    mockBackend: MonitoringMockState;
 };
 
 export const test = base.extend<Fixtures>({
@@ -80,8 +83,7 @@ export const test = base.extend<Fixtures>({
         async ({ page }, use, testInfo) => {
             await installMockBackend(page, testInfo.project.name);
             // after the generic routes, so the monitoring ones win
-            await installMonitoringMocks(page);
-            await use(undefined);
+            await use(await installMonitoringMocks(page));
         },
         { auto: true },
     ],

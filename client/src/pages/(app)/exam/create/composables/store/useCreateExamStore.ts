@@ -4,9 +4,11 @@ import { computed, ref, watchEffect } from "vue";
 import { StepItem } from "@/components/widgets/stepperVertical/types.ts";
 import i18n from "@/i18n";
 import {
-    CreateExamPar,
-    CreateExamWithURLPar,
-} from "@/models/seb-server/exam.ts";
+    EXAM_TYPE,
+    type ExamCreate,
+    type ExamWithURLCreate,
+} from "@/models/exam.ts";
+import { knownExamType } from "@/models/examTemplate.ts";
 import { useStepAssessmentToolStore } from "@/pages/(app)/exam/create/components/stepAssessmentTool/composables/store/useStepAssessmentToolStore.ts";
 import { useStepClientGroupsStore } from "@/pages/(app)/exam/create/components/stepClientGroups/composables/store/useStepClientGroupsStore.ts";
 import { useStepExamTemplateStore } from "@/pages/(app)/exam/create/components/stepExamTemplate/composables/store/useStepExamTemplateStore.ts";
@@ -104,7 +106,7 @@ export const useCreateExamStore = defineStore("createExam", () => {
             stepExamTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES
                 .length ?? 0;
         const assessmentToolCount =
-            stepAssessmentToolStore.assessmentTools?.content.length ?? 0;
+            stepAssessmentToolStore.assessmentTools?.length ?? 0;
         const withURL = createWithURL.value;
 
         return staticStepData.filter((step) => {
@@ -165,7 +167,12 @@ export const useCreateExamStore = defineStore("createExam", () => {
         };
     });
 
-    const createExamPayload = computed<CreateExamPar>(() => {
+    const selectedClientGroupIds = computed(() =>
+        stepClientGroupsStore.selectedClientGroups.map((group) => group.id),
+    );
+
+    // the create body names the institution; the stepper passes the user's
+    const createExamPayload = (institutionId: number): ExamCreate => {
         const quiz = stepQuizStore.selectedQuiz;
         const examTemplate = stepExamTemplateStore.selectedExamTemplate;
 
@@ -175,26 +182,22 @@ export const useCreateExamStore = defineStore("createExam", () => {
             );
         }
 
-        const clientGroupIds = stepClientGroupsStore.selectedClientGroups
-            .map((group) => group.id)
-            .filter((id): id is number => typeof id === "number")
-            .map(String)
-            .join(",");
-
         return {
-            lmsSetupId: quiz.lms_setup_id,
-            lms_setup_id: quiz.lms_setup_id,
+            institutionId,
             externalId: quiz.quiz_id,
+            lms_setup_id: quiz.lms_setup_id,
             quiz_id: quiz.quiz_id,
             examTemplateId: examTemplate.id,
-            type: examTemplate.examType,
+            type: knownExamType(examTemplate.examType) ?? EXAM_TYPE.UNDEFINED,
             quitPassword: stepQuitPasswordStore.quitPassword,
             supporter: stepSupervisorsStore.selectedSupervisorIds,
-            clientGroupIds,
+            clientGroupIds: selectedClientGroupIds.value,
         };
-    });
+    };
 
-    const createExamWithURLPayload = computed<CreateExamWithURLPar>(() => {
+    const createExamWithURLPayload = (
+        institutionId: number,
+    ): ExamWithURLCreate => {
         const examTemplate = stepExamTemplateStore.selectedExamTemplate;
         const examName = stepWithURL.examName;
         const timeRange = stepWithURL.timeRange;
@@ -221,25 +224,22 @@ export const useCreateExamStore = defineStore("createExam", () => {
             timeRange.toTime,
         );
 
-        const clientGroupIds = stepClientGroupsStore.selectedClientGroups
-            .map((group) => group.id)
-            .filter((id): id is number => typeof id === "number")
-            .map(String)
-            .join(",");
-
         return {
+            institutionId,
+            // the backend generates an external id only when none is sent
+            externalId: crypto.randomUUID(),
             quizName: examName,
             quiz_description: stepWithURL.examDescription,
-            quizStartTime: fromTimestamp,
-            quizEndTime: toTimestamp,
+            quizStartTime: new Date(fromTimestamp),
+            quizEndTime: new Date(toTimestamp),
             quiz_start_url: examURL,
             examTemplateId: examTemplate.id,
-            type: examTemplate.examType,
+            type: knownExamType(examTemplate.examType) ?? EXAM_TYPE.UNDEFINED,
             quitPassword: stepQuitPasswordStore.quitPassword,
             supporter: stepSupervisorsStore.selectedSupervisorIds,
-            clientGroupIds,
+            clientGroupIds: selectedClientGroupIds.value,
         };
-    });
+    };
 
     const increaseCurrentStepIndex = () => {
         if (currentStepIndex.value < visibleStepData.value.length - 1) {

@@ -9,6 +9,7 @@
         :loading="submitting"
         :title="$t('general.deleteButton')"
         :aria-label="$t('general.deleteButton')"
+        :data-testid="`${dataTestId}-delete-button`"
         @click="handleClick"
     ></v-btn>
 
@@ -20,6 +21,7 @@
         :confirm-label="confirm.confirmLabel"
         :detail-text="confirm.getDetailText?.(item)"
         :loading="submitting"
+        :data-test-id="dataTestId"
         @confirm="confirmDelete"
     />
 </template>
@@ -32,7 +34,7 @@ import DeleteConfirmDialog from "@/components/widgets/confirmDialog/DeleteConfir
 import { CrudDeleteConfig } from "@/components/widgets/crudTable/types";
 
 const props = defineProps<
-    { item: T; disabled?: boolean } & CrudDeleteConfig<T>
+    { item: T; dataTestId: string; disabled?: boolean } & CrudDeleteConfig<T>
 >();
 
 const submitting = ref(false);

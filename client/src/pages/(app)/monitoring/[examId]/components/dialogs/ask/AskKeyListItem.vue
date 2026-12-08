@@ -16,12 +16,12 @@
     >
         <div class="d-flex align-center justify-space-between ga-2 mb-3">
             <v-chip
-                :color="ask.tag ? 'success' : undefined"
+                :color="ask.grant ? 'success' : undefined"
                 variant="tonal"
                 size="small"
             >
                 {{
-                    ask.tag
+                    ask.grant
                         ? $t("monitoringDetails.monitoringASKDialog.granted")
                         : $t("monitoringDetails.monitoringASKDialog.notGranted")
                 }}
@@ -70,7 +70,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const ariaLabel = computed(() => {
-    const status = props.ask.tag
+    const status = props.ask.grant
         ? t("monitoringDetails.monitoringASKDialog.granted")
         : t("monitoringDetails.monitoringASKDialog.notGranted");
     const connections = `${props.ask.entries.length} ${t(

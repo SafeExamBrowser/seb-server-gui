@@ -15,7 +15,7 @@
                             'createExam.steps.assessmentTool.fields.tool.placeholder',
                         )
                     "
-                    :items="assessmentTools?.content ?? []"
+                    :items="assessmentTools ?? []"
                     item-title="name"
                     item-value="id"
                     variant="outlined"
@@ -51,7 +51,7 @@ const errors = computed(() => {
 
     return [
         errorLoading.value ? errorLoading.value : undefined,
-        assessmentTools.value && assessmentTools.value.content.length < 1
+        assessmentTools.value && assessmentTools.value.length < 1
             ? t("createExam.steps.assessmentTool.noToolsAvailable")
             : undefined,
     ].filter((error) => error !== undefined);

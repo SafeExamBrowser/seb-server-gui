@@ -6,18 +6,15 @@ import { useClientConfigurationNames } from "@/composables/useClientConfiguratio
 import { useExamTemplateNames } from "@/composables/useExamTemplateNames.ts";
 import { useZodFormRules } from "@/composables/useZodFormRules.ts";
 import i18n from "@/i18n";
+import { type ExamType, SELECTABLE_EXAM_TYPES } from "@/models/exam.ts";
 import { examTemplateCreateSchema } from "@/models/examTemplate.ts";
-import {
-    ExamTypeEnum,
-    SELECTABLE_EXAM_TYPES,
-} from "@/models/seb-server/examFiltersEnum.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export const useExamTemplateBasicSettingsFields = (
     models: {
         name: Ref<string | undefined>;
         description: Ref<string | undefined>;
-        examType: Ref<ExamTypeEnum | undefined>;
+        examType: Ref<ExamType | undefined>;
         clientConfiguration: Ref<string | undefined>;
         lmsIntegration: Ref<boolean>;
         institutionalDefault: Ref<boolean>;
@@ -27,6 +24,8 @@ export const useExamTemplateBasicSettingsFields = (
         screenProctoringEnabled?: Ref<boolean>;
         // name to exclude from the uniqueness check, so an existing template does not flag its own unchanged name as a duplicate (edit mode)
         nameToExcludeFromBlacklist?: Ref<string | undefined>;
+        // an exam type this GUI doesn't know (models/codecs.ts tolerantEnum): the user picks a known one
+        unknownExamType?: Ref<string | undefined>;
     },
 ) => {
     const {
@@ -40,9 +39,12 @@ export const useExamTemplateBasicSettingsFields = (
 
     const {
         data: clientConfigurationNames,
-        loading: loadingClientConfigurationNames,
-        error: errorClientConfigurationNames,
+        isLoading: loadingClientConfigurationNames,
+        error: clientConfigurationNamesQueryError,
     } = useClientConfigurationNames();
+    const errorClientConfigurationNames = computed(() =>
+        toAppErrorOrUndefined(clientConfigurationNamesQueryError.value),
+    );
 
     const loading = computed(
         () =>
@@ -121,6 +123,13 @@ export const useExamTemplateBasicSettingsFields = (
                 placeholder: i18n.global.t(
                     "examTemplate.fields.examType.placeholder",
                 ),
+                required: options?.unknownExamType?.value !== undefined,
+                info:
+                    options?.unknownExamType?.value === undefined
+                        ? undefined
+                        : i18n.global.t("general.unknownValueToReplace", {
+                              value: options.unknownExamType.value,
+                          }),
             },
             {
                 type: "select" as const,

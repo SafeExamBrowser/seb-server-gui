@@ -1,23 +1,22 @@
 import { useRouter } from "vue-router";
 
-import { useMutation } from "@/composables/useMutation.ts";
-import * as examService from "@/services/seb-server/examService.ts";
+import { useDeleteExamMutation } from "@/pages/(app)/exam/api/useDeleteExamMutation.ts";
+import { notify } from "@/services/notifications/notify.ts";
 
 export const useDeleteExamAction = (examId?: number) => {
     const router = useRouter();
 
-    const deleteExamMutation = useMutation((id: number) =>
-        examService.deleteExam(String(id)),
-    );
+    const { mutateAsync: deleteExam } = useDeleteExamMutation();
 
     const handleDeleteExam = async () => {
         if (examId === undefined) {
             return;
         }
 
-        await deleteExamMutation.mutateData(examId);
-
-        if (deleteExamMutation.error.value) {
+        try {
+            await deleteExam(examId);
+        } catch (error) {
+            notify.serverError(error);
             return;
         }
 

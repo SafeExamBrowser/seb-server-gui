@@ -4,10 +4,26 @@ import type {
     CellFormatter,
     TableHeader,
 } from "@/components/widgets/entity-table/types.ts";
+import { EXAM_STATUS_VALUES, EXAM_TYPE_VALUES } from "@/models/exam.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import { translate } from "@/utils/generalUtils.ts";
-import { formatIsoToReadableDateTime } from "@/utils/timeUtils.ts";
+import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 
 const TRANSLATION_PREFIX = "examList.main";
+
+const formatExamTime: CellFormatter = (value) =>
+    value instanceof Date ? formatDateToReadableDateTime(value) : "";
+
+export const examCellFormatters: Record<string, CellFormatter> = {
+    quizStartTime: formatExamTime,
+    quizEndTime: formatExamTime,
+    type: (value) =>
+        value ? enumValueLabel(EXAM_TYPE_VALUES, String(value), translate) : "",
+    status: (value) =>
+        value
+            ? enumValueLabel(EXAM_STATUS_VALUES, String(value), translate)
+            : "",
+};
 
 export function useExamTableHeaders() {
     const headers = computed<TableHeader[]>(() => [
@@ -40,14 +56,5 @@ export function useExamTableHeaders() {
         },
     ]);
 
-    const cellFormatters: Record<string, CellFormatter> = {
-        quizStartTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
-        quizEndTime: (value) =>
-            value ? formatIsoToReadableDateTime(String(value)) : "",
-        type: (value) => (value ? translate(String(value)) : ""),
-        status: (value) => (value ? translate(String(value)) : ""),
-    };
-
-    return { headers, cellFormatters };
+    return { headers, cellFormatters: examCellFormatters };
 }

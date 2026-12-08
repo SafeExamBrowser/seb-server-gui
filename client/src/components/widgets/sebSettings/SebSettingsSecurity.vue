@@ -106,7 +106,9 @@
                         v-model="singleValues"
                         name="screenProctoringAACCapturePolicy"
                         label="sebSettings.securityView.screenProctoringAACCapturePolicy"
-                        :labels="true"
+                        :option-label-i18n-keys="
+                            SCREEN_PROCTORING_AAC_CAPTURE_POLICY_I18N_KEYS
+                        "
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -116,7 +118,7 @@
                         v-model="singleValues"
                         name="lockdownModePolicy"
                         label="sebSettings.securityView.lockdownModePolicy"
-                        :labels="true"
+                        :option-label-i18n-keys="LOCKDOWN_MODE_POLICY_I18N_KEYS"
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -244,7 +246,7 @@
                         v-model="singleValues"
                         name="logLevel"
                         label="sebSettings.securityView.logging.logLevel"
-                        :labels="true"
+                        :option-label-i18n-keys="LOG_LEVEL_I18N_KEYS"
                         :tooltip="true"
                         :disabled="context.readonly"
                     />
@@ -324,7 +326,7 @@
                         v-model="singleValues"
                         name="minMacOSVersion"
                         label="sebSettings.securityView.macOS.minMacOSVersion"
-                        :labels="true"
+                        :option-label-i18n-keys="MIN_MAC_OS_VERSION_I18N_KEYS"
                         :tooltip="false"
                         :disabled="context.readonly"
                     />
@@ -658,7 +660,13 @@ import { useTemplateRef } from "vue";
 import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import {
+    LOCKDOWN_MODE_POLICY_I18N_KEYS,
+    LOG_LEVEL_I18N_KEYS,
+    MIN_MAC_OS_VERSION_I18N_KEYS,
+    SCREEN_PROCTORING_AAC_CAPTURE_POLICY_I18N_KEYS,
+} from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";
@@ -679,11 +687,7 @@ const props = defineProps<{
 }>();
 
 const { singleValues, loadingSebSettingsView, errorSebSettingsView } =
-    useSEBSettingValues(
-        props.context.isExam,
-        props.context.containerId,
-        ViewType.SECURITY,
-    );
+    useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.SECURITY);
 
 const allowScreenSharing1Ref = useTemplateRef("allowScreenSharing1");
 const allowScreenSharing2Ref = useTemplateRef("allowScreenSharing2");

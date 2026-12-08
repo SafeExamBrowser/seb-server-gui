@@ -7,11 +7,7 @@ import {
     getInstitutionById as getInstitutionByIdSdk,
     getInstitutions as getInstitutionsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
-import type {
-    EntityProcessingReport,
-    GetInstitutionsData,
-} from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import type { GetInstitutionsData } from "@/api/seb-server/generated/hey-api/types.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type Institution,
@@ -22,7 +18,12 @@ import {
     institutionPageSchema,
     institutionSchema,
 } from "@/models/institution.ts";
-import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
+import {
+    decodePage,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 const RAW_LOGO_MIME = "image/png";
 
@@ -97,31 +98,39 @@ const withDecodedLogo = (
 export const getInstitutions = (
     query?: GetInstitutionsData["query"],
 ): Promise<InstitutionPage> =>
-    getInstitutionsSdk({ client, query }).then(({ data }) => {
-        const page = decodeWire(institutionPageSchema, data);
+    getInstitutionsSdk({ client, query }).then(({ data, config }) => {
+        const page = decodePage(institutionPageSchema, data, config);
+        // skipped rows shift the indices, so the logos are matched by id
+        const wireLogos = new Map(
+            (data?.content ?? []).map((row) => [row.id, row.logoImage]),
+        );
         return {
             ...page,
-            content: page.content?.map((row, index) =>
-                withDecodedLogo(row, data?.content?.[index]?.logoImage),
+            content: page.content?.map((row) =>
+                withDecodedLogo(row, wireLogos.get(row.id)),
             ),
         };
     });
 
 export const getInstitutionById = (modelId: string): Promise<Institution> =>
-    getInstitutionByIdSdk({ client, path: { modelId } }).then(({ data }) =>
-        withDecodedLogo(decodeWire(institutionSchema, data), data?.logoImage),
+    getInstitutionByIdSdk({ client, path: { modelId } }).then(
+        ({ data, config }) =>
+            withDecodedLogo(
+                decodeWire(institutionSchema, data, config),
+                data?.logoImage,
+            ),
     );
 
 export const createInstitution = async (
     body: InstitutionCreateRequest,
 ): Promise<Institution> => {
     const logoImage = await serializeLogo(body.logoImage);
-    const { data } = await createInstitutionSdk({
+    const { data, config } = await createInstitutionSdk({
         client,
         body: { ...encodeWire(institutionCreateSchema, body), logoImage },
     });
     return withDecodedLogo(
-        decodeWire(institutionSchema, data),
+        decodeWire(institutionSchema, data, config),
         data?.logoImage,
     );
 };
@@ -130,33 +139,27 @@ export const editInstitution = async (
     body: InstitutionEditRequest,
 ): Promise<Institution> => {
     const logoImage = await serializeLogo(body.logoImage);
-    const { data } = await editInstitutionSdk({
+    const { data, config } = await editInstitutionSdk({
         client,
         body: { ...encodeWire(institutionSchema, body), logoImage },
     });
     return withDecodedLogo(
-        decodeWire(institutionSchema, data),
+        decodeWire(institutionSchema, data, config),
         data?.logoImage,
     );
 };
 
-export const deleteInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    deleteInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+export const deleteInstitution = (modelId: string): Promise<void> =>
+    deleteInstitutionSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
-export const activateInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    activateInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+export const activateInstitution = (modelId: string): Promise<void> =>
+    activateInstitutionSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
-export const deactivateInstitution = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    deactivateInstitutionSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+export const deactivateInstitution = (modelId: string): Promise<void> =>
+    deactivateInstitutionSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );

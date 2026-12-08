@@ -15,6 +15,7 @@ import {
 import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormConfig.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { ROLE_LABEL_I18N_KEYS } from "@/utils/userRole.ts";
 
 const ADMIN_VISIBLE_ROLES: ReadonlySet<UserRole> = new Set<UserRole>([
     "SEB_SERVER_ADMIN",
@@ -28,14 +29,6 @@ const INSTITUTIONAL_VISIBLE_ROLES: ReadonlySet<UserRole> = new Set<UserRole>([
     "EXAM_ADMIN",
     "EXAM_SUPPORTER",
 ]);
-
-const ROLE_LABEL_I18N_KEYS: Record<UserRole, string> = {
-    SEB_SERVER_ADMIN: "general.userRoles.SEB_SERVER_ADMIN",
-    INSTITUTIONAL_ADMIN: "general.userRoles.INSTITUTIONAL_ADMIN",
-    EXAM_ADMIN: "general.userRoles.EXAM_ADMIN",
-    EXAM_SUPPORTER: "general.userRoles.EXAM_SUPPORTER",
-    TEACHER: "general.userRoles.TEACHER",
-};
 
 const timezoneOptions = moment.tz
     .names()

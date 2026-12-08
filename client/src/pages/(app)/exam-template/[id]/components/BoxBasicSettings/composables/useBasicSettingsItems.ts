@@ -1,13 +1,14 @@
 import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
+import { useConnectionConfigurationQuery } from "@/composables/useConnectionConfigurationQuery.ts";
 import i18n from "@/i18n";
-import { BasicSettings } from "@/models/examTemplate.ts";
+import { EXAM_TYPE } from "@/models/exam.ts";
 import {
-    ExamTypeEnum,
-    toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
-import { useConnectionConfigurationQuery } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery";
+    BasicSettings,
+    EXAM_TEMPLATE_EXAM_TYPES,
+} from "@/models/examTemplate.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
 export const useBasicSettingsItems = (basicSettings: Ref<BasicSettings>) => {
     const clientConfigId = computed(() =>
@@ -68,9 +69,10 @@ export const useBasicSettingsItems = (basicSettings: Ref<BasicSettings>) => {
             label: i18n.global.t("examTemplate.fields.examType.label"),
             value: {
                 type: "string",
-                value: i18n.global.t(
-                    toSelectableExamType(basicSettings.value.examType) ??
-                        ExamTypeEnum.UNDEFINED,
+                value: enumValueLabel(
+                    EXAM_TEMPLATE_EXAM_TYPES,
+                    basicSettings.value.examType ?? EXAM_TYPE.UNDEFINED,
+                    (type) => i18n.global.t(type),
                 ),
             },
         });

@@ -67,7 +67,7 @@
                 >
                     {{ $t("monitoringOverview.infos.security") }}
                 </span>
-                <MonitoringOverviewASK />
+                <MonitoringOverviewASK :exam-id="exam.id" />
             </div>
         </div>
 
@@ -118,7 +118,7 @@
                     >
                         <QuitAllDialog
                             :title-id="quitAllDialogTitleId"
-                            @close-quit-all-dialog="closeQuitAllDialog"
+                            @close-quit-all-dialog="handleCloseQuitAllDialog"
                         />
                     </v-dialog>
                 </template>
@@ -131,20 +131,22 @@
 import { computed, onUnmounted, ref, useId } from "vue";
 import { VAvatar, VBtn, VDialog, VDivider } from "vuetify/components";
 
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { type Exam, EXAM_STATUS_VALUES } from "@/models/exam.ts";
+import { useQuitAllSebClientsMutation } from "@/pages/(app)/monitoring/[examId]/api/useQuitAllSebClientsMutation.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
-import { quitAll } from "@/services/seb-server/monitoringService.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { notify } from "@/services/notifications/notify.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
 
 import QuitAllDialog from "./dialogs/QuitAllDialog.vue";
 import MonitoringOverviewASK from "./MonitoringOverviewASK.vue";
 
-withDefaults(defineProps<{ refreshSeconds?: number }>(), { refreshSeconds: 5 });
-
-const monitoringStore = useMonitoringStore();
+const props = withDefaults(
+    defineProps<{ exam: Exam; refreshSeconds?: number }>(),
+    { refreshSeconds: 5 },
+);
 
 const ability = useAbilities();
 const quitAllVisible = computed(() =>
@@ -155,40 +157,28 @@ const spSearchRoute = typedTo({ name: "/(app)/sp-search/" });
 const spApplicationsRoute = typedTo({ name: "/(app)/applications-search/" });
 
 const isScreenProctoringAvailable = computed(
-    () =>
-        monitoringStore.selectedExam?.additionalAttributes
-            .enableScreenProctoring === "true",
+    () => props.exam.additionalAttributes?.enableScreenProctoring === "true",
 );
 
 const statusLabel = computed(() =>
-    generalUtils.translate(
-        generalUtils.findEnumValue(
-            ExamStatusEnum,
-            monitoringStore.selectedExam?.status,
-        ),
+    enumValueLabel(
+        EXAM_STATUS_VALUES,
+        props.exam.status,
+        generalUtils.translate,
     ),
 );
 
 const statusColor = computed(() =>
-    generalUtils.getExamStatusFilterColor(
-        generalUtils.findEnumValue(
-            ExamStatusEnum,
-            monitoringStore.selectedExam?.status,
-        ),
-    ),
+    generalUtils.getExamStatusFilterColor(props.exam.status),
 );
 
 const startDate = computed(() =>
-    timeUtils.formatIsoToReadableDateTime(
-        monitoringStore.selectedExam?.quizStartTime,
-    ),
+    timeUtils.formatDateToReadableDateTime(props.exam.quizStartTime),
 );
 
 const endDate = computed(() =>
-    monitoringStore.selectedExam?.quizEndTime
-        ? timeUtils.formatIsoToReadableDateTime(
-              monitoringStore.selectedExam.quizEndTime,
-          )
+    props.exam.quizEndTime
+        ? timeUtils.formatDateToReadableDateTime(props.exam.quizEndTime)
         : "-",
 );
 
@@ -208,14 +198,24 @@ function openQuitAllDialog() {
     quitAllDialog.value = true;
 }
 
-async function closeQuitAllDialog(apply: string) {
-    if (apply === "YES") {
-        quitAllDialog.value = false;
-        if (monitoringStore.selectedExam != null) {
-            await quitAll(monitoringStore.selectedExam.id.toString());
-        }
-    } else if (apply === "NO") {
-        quitAllDialog.value = false;
+const { mutateAsync: quitAllSebClients } = useQuitAllSebClientsMutation();
+
+async function handleCloseQuitAllDialog(apply: string) {
+    if (apply !== "YES" && apply !== "NO") {
+        return;
+    }
+
+    quitAllDialog.value = false;
+    if (apply === "NO") {
+        return;
+    }
+
+    try {
+        await quitAllSebClients(props.exam.id);
+    } catch (error) {
+        notify.serverError(error, {
+            contextLabel: "monitoring.quitAll",
+        });
     }
 }
 </script>

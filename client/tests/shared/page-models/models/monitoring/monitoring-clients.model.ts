@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 import { notImplemented } from "../../../../utils/helpers.ts";
 import { BasicPageModel } from "../../generic-models/basic-page.model.ts";
@@ -12,8 +12,18 @@ const PAGE_TEST_ID = "monitoring-detail-clients-page";
 
 // columns before the optional indicator columns, so their position is fixed
 const ICONS_COLUMN = 1;
-const GROUPS_COLUMN = 3;
+const NAME_COLUMN = 2;
 const STATUS_COLUMN = 5;
+
+const GROUP_CHIP = "monitoring-clients-group-chip";
+const GROUP_DIALOG = "monitoring-clients-group-dialog";
+
+type GroupDialogField =
+    | "name"
+    | "ipRangeStart"
+    | "ipRangeEnd"
+    | "nameRangeStartLetter"
+    | "nameRangeEndLetter";
 
 // the testIdSuffix of the filter sections in useMonitoringClientsFilters.ts
 export const MONITORING_CLIENTS_FILTER = {
@@ -28,6 +38,7 @@ export type MonitoringClientsFilterSection =
 
 export class MonitoringClientsModel extends BasicPageModel {
     readonly searchBar: SearchBarModel;
+    readonly skippedRowsNotice: Locator;
 
     constructor(page: Page) {
         super(page, {
@@ -36,6 +47,7 @@ export class MonitoringClientsModel extends BasicPageModel {
             pageTestId: PAGE_TEST_ID,
         });
         this.searchBar = new SearchBarModel(page, PREFIX);
+        this.skippedRowsNotice = page.getByTestId(`${PREFIX}-skipped-rows`);
     }
 
     // query e.g. { "show-states": "ACTIVE,MISSING" }
@@ -76,6 +88,26 @@ export class MonitoringClientsModel extends BasicPageModel {
         }
     }
 
+    // the session names of the rows, top to bottom
+    async expectRowOrder(sessionNames: string[]) {
+        await expect(
+            this.rows().locator(`td:nth-child(${NAME_COLUMN + 1})`),
+        ).toHaveText(sessionNames);
+    }
+
+    // a click on a sortable header cycles through ascending, descending and unsorted
+    async sortBy(columnTitle: string) {
+        await this.page
+            .locator(".v-data-table thead")
+            .getByRole("button", { name: columnTitle })
+            .click();
+    }
+
+    // before checking that a row lacks something, so the absence isn't a row that hasn't loaded yet
+    private async expectRowLoaded(sessionName: string) {
+        await expect(this.row(sessionName)).toBeVisible();
+    }
+
     async expectRowStatus(sessionName: string, statusLabel: string) {
         await expect(
             this.row(sessionName).locator("td").nth(STATUS_COLUMN),
@@ -83,15 +115,41 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async expectRowGroups(sessionName: string, groupNames: string[]) {
-        await expect(
-            this.row(sessionName)
-                .locator("td")
-                .nth(GROUPS_COLUMN)
-                .locator(".v-chip"),
-        ).toHaveText(groupNames);
+        await this.expectRowLoaded(sessionName);
+        await expect(this.groupChips(sessionName)).toHaveText(groupNames);
+    }
+
+    // a group chip opens a dialog with the group's values
+    async openGroupDialog(sessionName: string, groupName: string) {
+        await this.groupChips(sessionName)
+            .filter({ hasText: groupName })
+            .click();
+        await expect(this.groupDialog()).toBeVisible();
+    }
+
+    // the values of the group dialog's text fields
+    async expectGroupDialogValues(
+        values: Partial<Record<GroupDialogField, string>>,
+    ) {
+        for (const [field, value] of Object.entries(values)) {
+            await expect(
+                this.page
+                    .getByTestId(`${GROUP_DIALOG}-${field}`)
+                    .locator("input"),
+            ).toHaveValue(value);
+        }
+    }
+
+    private groupChips(sessionName: string): Locator {
+        return this.row(sessionName).getByTestId(GROUP_CHIP);
+    }
+
+    private groupDialog(): Locator {
+        return this.page.getByTestId(GROUP_DIALOG);
     }
 
     async expectLockPendingIcon(sessionName: string, visible: boolean) {
+        await this.expectRowLoaded(sessionName);
         await expect(
             this.row(sessionName)
                 .locator("td")
@@ -101,7 +159,13 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async expectRaiseHandIcon(sessionName: string, visible: boolean) {
-        return notImplemented(sessionName, visible);
+        await this.expectRowLoaded(sessionName);
+        await expect(
+            this.row(sessionName)
+                .locator("td")
+                .nth(ICONS_COLUMN)
+                .locator(".mdi-hand-back-right"),
+        ).toHaveCount(visible ? 1 : 0);
     }
 
     // the chevron is the last button of the row
@@ -137,7 +201,7 @@ export class MonitoringClientsModel extends BasicPageModel {
         action: MonitoringBulkActionEnum,
         visible: boolean,
     ) {
-        return notImplemented(action, visible);
+        await expect(this.actionButton(action)).toBeVisible({ visible });
     }
 
     async armAction(action: MonitoringBulkActionEnum) {
@@ -175,6 +239,9 @@ export class MonitoringClientsModel extends BasicPageModel {
     }
 
     async cancelAction() {
-        return notImplemented();
+        await this.page.getByTestId(`${PREFIX}-cancel-action-button`).click();
+        await expect(
+            this.page.getByTestId(`${PREFIX}-armed-action-panel`),
+        ).toBeHidden();
     }
 }

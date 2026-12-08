@@ -12,6 +12,9 @@ export const ARCHIVE_COLUMN = {
     name: "quizName",
     start: "quizStartTime",
     end: "quizEndTime",
+    type: "type",
+    status: "status",
+    excludeFromDeletion: "excludeFromDeletion",
 } as const;
 
 // useArchiveTableFilters.ts reuses the exam family's filter keys
@@ -25,7 +28,7 @@ const config: TableListPageConfig = {
     testIdBase: "archive",
     listRequest: {
         method: "GET",
-        urlRegex: /\/api\/exam(?:$|\?)/i,
+        urlRegex: /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
         expectedStatuses: [200, 304],
     },
 };
@@ -50,6 +53,13 @@ export class ArchiveListModel extends TableListPageModel {
         return this.table.rowAction(id, "archiveExam");
     }
 
+    // shown on archived rows only
+    excludeFromDeletionSwitch(id: string | number) {
+        return this.table
+            .cell(id, ARCHIVE_COLUMN.excludeFromDeletion)
+            .locator("input[type=checkbox]");
+    }
+
     // The single-exam ConfirmDialog on 09-archive/index.vue is rendered
     // without the `test-ids` prop (unlike Delete/StatusConfirmDialog on
     // other domains), so it exposes no data-testid; fall back to its
@@ -72,5 +82,12 @@ export class ArchiveListModel extends TableListPageModel {
 
     async expectArchiveDialogHidden() {
         await expect(this.archiveDialogTitle()).toBeHidden();
+    }
+
+    async archive(id: string | number) {
+        await this.archiveButton(id).click();
+        await this.expectArchiveDialogVisible();
+        await this.archiveDialogConfirmButton().click();
+        await this.expectArchiveDialogHidden();
     }
 }

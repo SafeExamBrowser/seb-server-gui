@@ -15,6 +15,20 @@
                 :data-testid="`${dataTestPrefix}-info-text`"
             />
 
+            <v-alert
+                v-if="unknownRoles.length > 0"
+                type="warning"
+                variant="tonal"
+                density="compact"
+                class="mx-6 mt-2"
+                :data-testid="`${dataTestPrefix}-unknown-roles`"
+                :text="
+                    $t('userAccount.unknownRoles', {
+                        roles: unknownRoles.join(', '),
+                    })
+                "
+            />
+
             <v-row class="px-6 mt-2" no-gutters>
                 <v-col cols="6" class="pe-3">
                     <LoadingFallbackComponent
@@ -77,7 +91,10 @@
                 }}{{ formatDate(initialUser.creationDate) }}
             </div>
 
-            <div v-if="!editDisabled" class="d-flex justify-end ga-2 px-6 pb-4">
+            <div
+                v-if="!fieldsDisabled"
+                class="d-flex justify-end ga-2 px-6 pb-4"
+            >
                 <CancelButton
                     :data-testid="`${dataTestPrefix}-cancel-button`"
                     text="general.cancelButton"
@@ -110,7 +127,7 @@
 <script setup lang="ts">
 import moment from "moment-timezone";
 import { computed, onMounted, ref, watch } from "vue";
-import { VCol, VRow, VTextField } from "vuetify/components";
+import { VAlert, VCol, VRow, VTextField } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import UserAccountPreviewCard from "@/components/layout/pages/widgets/UserAccountPreviewCard.vue";
@@ -123,7 +140,10 @@ import LoadingFallbackComponent from "@/components/widgets/loadingFallbackCompon
 import SettingsNavigation from "@/components/widgets/navigation/SettingsNavigation.vue";
 import { useDirtyTracking } from "@/composables/useDirtyTracking.ts";
 import i18n from "@/i18n";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import {
+    knownUserRoles,
+    USER_ROLES,
     type UserAccount,
     type UserAccountCreateRequest,
     type UserRole,
@@ -194,14 +214,26 @@ const {
 
 const showSettingsNavigation = computed(() => props.mode !== "profile");
 
+// roles this GUI doesn't know (a newer backend's): a save would drop them, so the form is read-only
+const unknownRoles = computed(
+    () =>
+        props.initialUser?.userRoles.filter(
+            (userRole) => !isKnownEnumValue(USER_ROLES, userRole),
+        ) ?? [],
+);
+
+const fieldsDisabled = computed(
+    () => props.editDisabled || unknownRoles.value.length > 0,
+);
+
 const displayedLeftFormFields = computed(() =>
-    props.editDisabled
+    fieldsDisabled.value
         ? leftFormFields.value.map((field) => ({ ...field, disabled: true }))
         : leftFormFields.value,
 );
 
 const displayedRightFormFields = computed(() =>
-    props.editDisabled
+    fieldsDisabled.value
         ? rightFormFields.value.map((field) => ({ ...field, disabled: true }))
         : rightFormFields.value,
 );
@@ -274,7 +306,7 @@ const hydrate = (user: UserAccount) => {
     surname.value = user.surname;
     email.value = user.email;
     timezone.value = user.timezone;
-    role.value = getHighestRole(user.userRoles);
+    role.value = getHighestRole(knownUserRoles(user.userRoles));
     snapshot();
 };
 
@@ -298,7 +330,7 @@ const formatDate = (date?: Date): string => {
     return moment(date).format("MMM D, YYYY");
 };
 
-const buildUserRoles = (selectedRole: UserRole): UserAccount["userRoles"] => {
+const buildUserRoles = (selectedRole: UserRole): UserRole[] => {
     if (selectedRole === "INSTITUTIONAL_ADMIN") {
         return ["INSTITUTIONAL_ADMIN", "EXAM_ADMIN", "EXAM_SUPPORTER"];
     }

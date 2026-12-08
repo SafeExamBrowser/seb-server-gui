@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 
-import {
-    getSebClientConfigByIdQueryKey,
-    getSebClientConfigsQueryKey,
-} from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
+import { getSebClientConfigsQueryKey } from "@/api/seb-server/generated/hey-api/@tanstack/vue-query.gen.ts";
 import { heySebServerClient } from "@/api/seb-server/http/heySebServerClient.ts";
+import { connectionConfigurationQueryKey } from "@/composables/useConnectionConfigurationQuery.ts";
 import type {
     ConnectionConfiguration,
     ConnectionConfigurationEditRequest,
@@ -24,10 +22,7 @@ export const useEditConnectionConfigurationMutation = () => {
             });
 
             queryClient.setQueryData(
-                getSebClientConfigByIdQueryKey({
-                    client: heySebServerClient,
-                    path: { modelId: String(data.id) },
-                }),
+                connectionConfigurationQueryKey(String(data.id)),
                 data,
             );
         },

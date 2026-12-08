@@ -1,11 +1,8 @@
 import { SummarySectionData } from "@/components/widgets/wizardSummary/types.ts";
 import i18n from "@/i18n";
+import { ConnectionConfigurationName } from "@/models/connectionConfiguration.ts";
+import { EXAM_TYPE, toSelectableExamType } from "@/models/exam.ts";
 import { ExamTemplateCreate } from "@/models/examTemplate.ts";
-import { ConnectionConfigurationName } from "@/models/seb-server/connectionConfiguration.ts";
-import {
-    ExamTypeEnum,
-    toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
 
 export const getSummaryNaming = (
     examTemplate: ExamTemplateCreate,
@@ -58,7 +55,7 @@ export const getSummaryNaming = (
                     type: "string",
                     value: i18n.global.t(
                         toSelectableExamType(examTemplate.examType) ??
-                            ExamTypeEnum.UNDEFINED,
+                            EXAM_TYPE.UNDEFINED,
                     ),
                 },
             },

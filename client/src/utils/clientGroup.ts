@@ -1,21 +1,12 @@
 import i18n from "@/i18n";
-import { ExamAttribute } from "@/models/examTemplate.ts";
-import { ClientGroup as ExamClientGroup } from "@/models/seb-server/clientGroup.ts";
+import { ClientGroup, ClientOS } from "@/models/clientGroup.ts";
 import {
-    ClientGroupEnum,
-    ClientOSLimited,
-} from "@/models/seb-server/clientGroupEnum.ts";
-import { ExamAdditionalAttributes } from "@/models/seb-server/exam.ts";
-import {
-    ClientGroup,
-    clientGroupSchema,
-} from "@/models/seb-server/examTemplate.ts";
-import {
-    SCREEN_PROCTORING_COLLECTION_STRATEGY,
-    ScreenProctoringCollectionStrategy,
-} from "@/models/seb-server/screenProctoring.ts";
+    type ExamAttribute,
+    SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES,
+    type ScreenProctoringCollectionStrategy,
+} from "@/models/examTemplate.ts";
 
-const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOSLimited, string> = {
+export const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOS, string> = {
     WINDOWS: "clientGroups.fields.clientOS.types.WINDOWS",
     MAC_OS: "clientGroups.fields.clientOS.types.MAC_OS",
     I_OS: "clientGroups.fields.clientOS.types.I_OS",
@@ -25,17 +16,17 @@ const CLIENT_OS_LABEL_I18N_KEYS: Record<ClientOSLimited, string> = {
 
 export const getClientGroupTypeDetails = (clientGroup: ClientGroup) => {
     switch (clientGroup.type) {
-        case ClientGroupEnum.IP_V4_RANGE:
+        case "IP_V4_RANGE":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.IP_V4_RANGE",
             )} (${clientGroup.ipRangeStart} – ${clientGroup.ipRangeEnd})`;
-        case ClientGroupEnum.CLIENT_OS:
+        case "CLIENT_OS":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.CLIENT_OS",
             )} (${i18n.global.t(
                 CLIENT_OS_LABEL_I18N_KEYS[clientGroup.clientOS],
             )})`;
-        case ClientGroupEnum.NAME_ALPHABETICAL_RANGE:
+        case "NAME_ALPHABETICAL_RANGE":
             return `${i18n.global.t(
                 "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
             )} (${clientGroup.nameRangeStartLetter} – ${clientGroup.nameRangeEndLetter})`;
@@ -106,7 +97,7 @@ export const getScreenProctoringFallbackGroupForTemplate = (
 
     return getScreenProctoringFallbackGroup({
         enabled: attributes.enableScreenProctoring === "true",
-        collectingStrategy: SCREEN_PROCTORING_COLLECTION_STRATEGY.find(
+        collectingStrategy: SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES.find(
             (strategy) => strategy === attributes.spsCollectingStrategy,
         ),
         collectingGroupName: attributes.spsCollectingGroupName,
@@ -116,43 +107,11 @@ export const getScreenProctoringFallbackGroupForTemplate = (
 // The exam GET never carries spsCollectingStrategy, so it renders as
 // APPLY_SEB_GROUPS (display only) — legacy EXAM-strategy exams simply show
 // their stored collecting-group name.
-export const getScreenProctoringForExam = (
-    attributes?: ExamAdditionalAttributes,
-) => ({
+export const getScreenProctoringForExam = (attributes?: {
+    enableScreenProctoring?: string;
+    spsCollectingGroupName?: string;
+}) => ({
     enabled: attributes?.enableScreenProctoring === "true",
     collectionStrategy: "APPLY_SEB_GROUPS" as const,
     fallbackGroupName: attributes?.spsCollectingGroupName,
 });
-
-const TYPE_LABEL_I18N_KEYS: Partial<Record<string, string>> = {
-    IP_V4_RANGE: "clientGroups.fields.type.types.IP_V4_RANGE",
-    CLIENT_OS: "clientGroups.fields.type.types.CLIENT_OS",
-    NAME_ALPHABETICAL_RANGE:
-        "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
-};
-
-const typeLabel = (type: string) => {
-    const key = TYPE_LABEL_I18N_KEYS[type];
-
-    if (key === undefined) {
-        return type;
-    }
-
-    return i18n.global.t(key);
-};
-
-// This deals with the less strict version of the ClientGroup type.
-// Hopefully we can clean up our types in the future and this hack will not be needed anymore.
-export const getExamClientGroupTypeDetails = (group: ExamClientGroup) => {
-    const parsed = clientGroupSchema.safeParse({
-        ...group,
-        // isSPSGroup is the exam wire name for screenProctoringEnabled
-        screenProctoringEnabled: group.isSPSGroup ?? false,
-    });
-
-    if (!parsed.success) {
-        return typeLabel(group.type);
-    }
-
-    return getClientGroupTypeDetails(parsed.data);
-};

@@ -3,15 +3,32 @@ import { computed, ref } from "vue";
 
 import { StepItem } from "@/components/widgets/stepperVertical/types.ts";
 import i18n from "@/i18n";
-import { ExamTemplateCreate } from "@/models/examTemplate.ts";
-import { toApiClientConfigurationId } from "@/models/seb-server/connectionConfiguration.ts";
-import { buildScreenProctoringExamAttributes } from "@/models/seb-server/screenProctoring.ts";
+import {
+    ExamTemplateCreate,
+    toApiClientConfigurationId,
+} from "@/models/examTemplate.ts";
 import { useStepClientGroupStore } from "@/pages/(app)/exam-template/create/components/stepClientGroup/composables/store/useStepClientGroupStore.ts";
 import { useStepIndicatorsStore } from "@/pages/(app)/exam-template/create/components/stepIndicators/composables/store/useStepIndicatorsStore.ts";
 import { useStepNamingStore } from "@/pages/(app)/exam-template/create/components/stepNaming/composables/store/useStepNamingStore.ts";
 import { useStepSupervisorsStore } from "@/pages/(app)/exam-template/create/components/stepSupervisors/composables/store/useStepSupervisorsStore.ts";
 import { useScreenProctoringStore } from "@/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts";
 import { StepItemCreateTemplateExam } from "@/pages/(app)/exam-template/create/types/types.ts";
+
+const buildScreenProctoringExamAttributes = (enabled: boolean) => {
+    if (!enabled) {
+        return {
+            enableScreenProctoring: "false",
+            spsCollectingGroupName: undefined,
+        };
+    }
+
+    return {
+        enableScreenProctoring: "true",
+        spsCollectingGroupName: i18n.global.t(
+            "clientGroups.screenProctoringFallbackGroupName",
+        ),
+    };
+};
 
 const staticStepData = [
     {

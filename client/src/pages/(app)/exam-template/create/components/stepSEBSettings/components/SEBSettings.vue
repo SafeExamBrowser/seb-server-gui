@@ -28,6 +28,7 @@
                     :get-form-fields="getFormFields"
                     :get-item="getEmptyItem"
                     :on-submit="handleImportSEBSettings"
+                    data-test-id="exam-template-step2-seb-settings-import"
                 />
             </v-col>
         </v-row>
@@ -43,20 +44,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ComputedRef, ref } from "vue";
+import { computed, ref } from "vue";
 import { VCard, VCol, VContainer, VRow } from "vuetify/components";
 
 import FormDialog from "@/components/widgets/formDialog/FormDialog.vue";
 import SEBSettingsPanel from "@/components/widgets/sebSettings/components/SEBSettingsPanel.vue";
-import { SEBSettingsContext } from "@/components/widgets/sebSettings/types.ts";
 import SectionSubtitle from "@/components/widgets/SectionSubtitle.vue";
-import { ConfigurationTemplateKey } from "@/models/examTemplate.ts";
 import { useStepNamingStore } from "@/pages/(app)/exam-template/create/components/stepNaming/composables/store/useStepNamingStore.ts";
 import { useSEBSettingsImportForm } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/composables/useSEBSettingsImportForm";
 
-const configKey = defineModel<ConfigurationTemplateKey | undefined>({
-    required: true,
-});
+const { configurationTemplateId } = defineProps<{
+    configurationTemplateId: number;
+}>();
 
 const reloadSettings = ref<number>(0);
 
@@ -67,29 +66,17 @@ async function onConfigImported() {
     reloadSettings.value += 1;
 }
 
-const seb_settings_context: ComputedRef<SEBSettingsContext> = computed(() => {
-    if (configKey.value) {
-        const stepNamingStore = useStepNamingStore();
-        if (configKey.value.id) {
-            stepNamingStore.configurationTemplate = String(configKey.value.id);
-            return {
-                isExam: false,
-                containerId: String(configKey.value.id),
-                readonly: false,
-                ignoreSEBService: ref<boolean>(false),
-            };
-        }
-    }
-    return {
-        isExam: false,
-        containerId: "",
-        readonly: false,
-        ignoreSEBService: ref<boolean>(false),
-    };
-});
+const stepNamingStore = useStepNamingStore();
+stepNamingStore.configurationTemplate = String(configurationTemplateId);
+
+const seb_settings_context = computed(() => ({
+    isExam: false,
+    containerId: configurationTemplateId,
+    readonly: false,
+}));
 
 const { getEmptyItem, getFormFields, handleImportSEBSettings } =
-    useSEBSettingsImportForm(seb_settings_context.value.containerId, {
+    useSEBSettingsImportForm(configurationTemplateId, {
         onSuccess: onConfigImported,
     });
 </script>

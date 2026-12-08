@@ -3,16 +3,27 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
+import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
 import { ErrorStateModel } from "../../widgets/error-state.model.ts";
+import { FormDialogModel } from "../../widgets/form-dialog.model.ts";
+import { FormFieldModel } from "../../widgets/form-field.model.ts";
+import { SEBSettingsDialogModel } from "../../widgets/seb-settings-dialog.model.ts";
 import type { ExamTemplateNamingInput } from "./exam-template-create.model.ts";
+import { SEBSettingsImportDialogModel } from "./seb-settings-import-dialog.model.ts";
 
 const ROUTE = "/exam-template/:id";
 const PREFIX = "examTemplateDetail";
 const PAGE_TEST_ID = "exam-template-detail-page";
+const SEB_SETTINGS_IMPORT = "exam-template-seb-settings-import";
 
 export class ExamTemplateModel extends DetailPageModel {
     readonly errorState: ErrorStateModel;
     readonly breadCrumb: Locator;
+    readonly clientGroups: ClientGroupsTableModel;
+    readonly sebSettingsImportDialog: SEBSettingsImportDialogModel;
+    // one per indicator row, so it is opened from the row (openIndicatorEditDialog)
+    readonly indicatorEditDialog: FormDialogModel;
+    readonly indicatorNameField: FormFieldModel;
 
     constructor(page: Page) {
         super(page, {
@@ -22,6 +33,17 @@ export class ExamTemplateModel extends DetailPageModel {
         });
         this.errorState = new ErrorStateModel(page);
         this.breadCrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+        this.clientGroups = new ClientGroupsTableModel(page);
+        this.sebSettingsImportDialog = new SEBSettingsImportDialogModel(
+            page,
+            SEB_SETTINGS_IMPORT,
+        );
+        this.indicatorEditDialog = new FormDialogModel(page, "indicators-edit");
+        this.indicatorNameField = new FormFieldModel(
+            page,
+            `${this.indicatorEditDialog.formTestId}-field-name`,
+            "text",
+        );
     }
 
     // goto() waits for the page title, which is not rendered on the 404 / error pages
@@ -34,13 +56,13 @@ export class ExamTemplateModel extends DetailPageModel {
     }
 
     //----------------seb settings--------------
+    // the value is "<user> - <date and time>"
     async expectSEBSettingsLastModifiedBy(userName: string) {
         await expect(
-            this.page.getByText(
+            this.basicSettingValue(
                 en.examTemplateDetail.boxes.sebSettings.modifiedby,
             ),
-        ).toBeVisible();
-        await expect(this.page.getByText(userName)).toBeVisible();
+        ).toContainText(`${userName} - `);
     }
 
     async expectBasicSettings(expected: ExamTemplateNamingInput) {
@@ -82,6 +104,30 @@ export class ExamTemplateModel extends DetailPageModel {
         ).toHaveText(value);
     }
 
+    // resolves with the download the export starts
+    async exportSEBSettings() {
+        const download = this.page.waitForEvent("download");
+        await this.page
+            .getByRole("button", {
+                name: en.examTemplateDetail.boxes.sebSettings.export,
+            })
+            .click();
+        return download;
+    }
+
+    async openSEBSettingsDialog() {
+        await this.page
+            .getByRole("button", {
+                name: en.examTemplateDetail.boxes.sebSettings.edit,
+            })
+            .click();
+        const dialog = this.page.getByRole("dialog", {
+            name: en.examDetail.main.sebSettings,
+        });
+        await expect(dialog).toBeVisible();
+        return new SEBSettingsDialogModel(dialog);
+    }
+
     async openBasicSettingsEditDialog() {
         await this.page
             .getByRole("button", {
@@ -112,6 +158,12 @@ export class ExamTemplateModel extends DetailPageModel {
         for (const threshold of thresholds) {
             await expect(row).toContainText(threshold);
         }
+    }
+
+    async openIndicatorEditDialog(name: string) {
+        await this.indicatorEditDialog.open(
+            this.tableRow(this.crudTable(en.indicators.entityNamePlural), name),
+        );
     }
 
     //---------client groups---------

@@ -42,6 +42,7 @@
                         <BoxSupervisors
                             :available-supervisors="availableSupervisors ?? []"
                             :selected-supervisor-ids="selectedSupervisorIds"
+                            :edit-disabled="supervisorsEditDisabled"
                             @change="handleSupervisorsChange"
                         />
                     </template>
@@ -105,6 +106,7 @@ const {
     indicators,
     availableSupervisors,
     selectedSupervisorIds,
+    supervisorsEditDisabled,
     clientGroups,
     screenProctoring,
     basicSettings,

@@ -2,7 +2,11 @@ import { type Ref } from "vue";
 
 import type { TableItem } from "@/components/widgets/entity-table/types.ts";
 import i18n from "@/i18n";
-import type { AssessmentToolTestResult } from "@/models/assessmentTool.ts";
+import {
+    type AssessmentToolTestResult,
+    LMS_SETUP_ERROR_TYPES,
+} from "@/models/assessmentTool.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { AppError } from "@/services/errors/types.ts";
 import { notify } from "@/services/notifications/notify.ts";
 
@@ -35,9 +39,11 @@ export const useAssessmentToolTestFlow = (config: {
     contextLabel: string;
 }) => {
     const errorBody = (err: TestError): string => {
-        const key = err.errorType
-            ? TEST_ERROR_MESSAGE_KEYS[err.errorType]
-            : undefined;
+        const key =
+            err.errorType !== undefined &&
+            isKnownEnumValue(LMS_SETUP_ERROR_TYPES, err.errorType)
+                ? TEST_ERROR_MESSAGE_KEYS[err.errorType]
+                : undefined;
         if (key) {
             return i18n.global.t(key);
         }

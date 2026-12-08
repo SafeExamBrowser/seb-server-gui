@@ -33,7 +33,8 @@
                             :screen-proctoring-edit-disabled="
                                 basicSettingsScreenProctoringEditDisabled
                             "
-                            @change="handleBasicSettingsChange"
+                            :save="saveBasicSettings"
+                            :save-error="basicSettingsSaveError"
                         />
                     </template>
 
@@ -50,13 +51,11 @@
 
                     <template v-if="!sebKeysHidden" #03_sebKeys>
                         <BoxSEBKeys
+                            :exam-id="examId"
+                            :has-browser-exam-keys="!examWithURL"
                             :last-modified-items="lastModifiedItems"
                             :last-modified-loading="lastModifiedLoading"
-                            :config-node="computed(() => configNode)"
                             :edit-disabled="sebKeysEditDisabled()"
-                            :exam-id="examId"
-                            :items="sebKeys.items"
-                            :seb-keys="sebKeys.data"
                         />
                     </template>
 
@@ -71,11 +70,7 @@
                     </template>
 
                     <template #05_clientGroups>
-                        <BoxClientGroups
-                            :exam-id="examId"
-                            :exam="exam"
-                            :refetch-exam="refetchExam"
-                        />
+                        <BoxClientGroups :exam-id="examId" :exam="exam" />
                     </template>
                 </BasicGrid>
             </LoadingFallbackComponent>
@@ -84,7 +79,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BasicGrid from "@/components/layout/BasicGrid.vue";
@@ -92,7 +86,7 @@ import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import NotFoundPage from "@/components/layout/pages/NotFoundPage.vue";
 import BoxSupervisors from "@/components/widgets/BoxSupervisors.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_STATUS } from "@/models/exam.ts";
 import { typedTo } from "@/router/typedTo";
 import { GUIAction } from "@/services/ability.ts";
 
@@ -119,7 +113,6 @@ const { t } = useI18n();
 const {
     examId,
     exam,
-    refetchExam,
     title,
     breadCrumb,
     errors,
@@ -129,7 +122,7 @@ const {
     examWithURL,
     basicSettings,
     sebSettings,
-    sebKeys,
+    reloadSebKeys,
     supervisors,
     actions,
 } = useExamDetailPage();
@@ -139,13 +132,13 @@ const {
     editHidden: basicSettingsEditHidden,
     editDisabled: basicSettingsEditDisabled,
     screenProctoringEditDisabled: basicSettingsScreenProctoringEditDisabled,
-    handleChange: handleBasicSettingsChange,
+    save: saveBasicSettings,
+    saveError: basicSettingsSaveError,
 } = basicSettings;
 
 const {
     editHidden: sebSettingsEditHidden,
     editDisabled: sebSettingsEditDisabled,
-    configNode,
     lastModifiedItems,
     lastModifiedLoading,
     reloadConfigNode,
@@ -176,14 +169,14 @@ function sebKeysEditDisabled(): boolean {
     }
     return (
         sebKeysActionDisabled.value ||
-        exam.value.status == ExamStatusEnum.FINISHED ||
-        exam.value.status == ExamStatusEnum.ARCHIVED ||
+        exam.value.status === EXAM_STATUS.FINISHED ||
+        exam.value.status === EXAM_STATUS.ARCHIVED ||
         exam.value.lmsSetupId == null
     );
 }
 
 function reloadConfig() {
     reloadConfigNode();
-    sebKeys.value.reloadConfigKey();
+    reloadSebKeys();
 }
 </script>

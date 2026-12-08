@@ -5,13 +5,15 @@ import { z } from "zod";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
 import i18n from "@/i18n";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
+import { unknownEnumValue } from "@/models/codecs.ts";
 import {
     type BasicSettings,
+    EXAM_TEMPLATE_EXAM_TYPES,
     type ExamTemplate,
     type IndicatorExisting,
+    SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES,
 } from "@/models/examTemplate.ts";
-import { ClientGroupExisting } from "@/models/seb-server/examTemplate.ts";
-import { SCREEN_PROCTORING_COLLECTION_STRATEGY } from "@/models/seb-server/screenProctoring.ts";
 import { useEditExamTemplateMutation } from "@/pages/(app)/exam-template/api/useEditExamTemplateMutation.ts";
 import { useExamTemplateQuery } from "@/pages/(app)/exam-template/api/useExamTemplateQuery.ts";
 import {
@@ -42,9 +44,12 @@ export const useExamTemplateDetailPage = () => {
 
     const {
         data: availableSupervisors,
-        loading: availableSupervisorsLoading,
-        error: availableSupervisorsError,
+        isLoading: availableSupervisorsLoading,
+        error: availableSupervisorsQueryError,
     } = useSupervisors();
+    const availableSupervisorsError = computed(() =>
+        toAppErrorOrUndefined(availableSupervisorsQueryError.value),
+    );
 
     const loading = computed(
         () => examTemplateLoading.value || availableSupervisorsLoading.value,
@@ -102,6 +107,15 @@ export const useExamTemplateDetailPage = () => {
         () => examTemplate.value?.supporter ?? [],
     );
 
+    // the save sends the whole template back, which it can't with an exam type this GUI doesn't know
+    const supervisorsEditDisabled = computed(
+        () =>
+            unknownEnumValue(
+                EXAM_TEMPLATE_EXAM_TYPES,
+                examTemplate.value?.examType,
+            ) !== undefined,
+    );
+
     const clientGroups = computed<ClientGroupExisting[]>(
         () => examTemplate.value?.CLIENT_GROUP_TEMPLATES ?? [],
     );
@@ -124,7 +138,7 @@ export const useExamTemplateDetailPage = () => {
         // templates without a stored strategy render as APPLY_SEB_GROUPS (display only)
         collectionStrategy: computed(
             () =>
-                SCREEN_PROCTORING_COLLECTION_STRATEGY.find(
+                SCREEN_PROCTORING_COLLECTION_STRATEGY_VALUES.find(
                     (strategy) =>
                         strategy ===
                         examTemplate.value?.EXAM_ATTRIBUTES
@@ -192,6 +206,7 @@ export const useExamTemplateDetailPage = () => {
         indicators,
         availableSupervisors,
         selectedSupervisorIds,
+        supervisorsEditDisabled,
         clientGroups,
         screenProctoring,
         basicSettings,

@@ -1,9 +1,13 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
 
 import { expect, test } from "../fixtures/table-list-fixtures";
+import { getOnly, json } from "../mocks/mock-backend.ts";
+import { requestParam } from "../mocks/monitoring-mock-backend.ts";
 import {
+    ASK_KEY_GRANTED,
+    ASK_KEY_NOT_GRANTED,
     buildMonitoringOverview,
+    CLIENT_STATUS,
     connectionsInState,
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
@@ -34,12 +38,12 @@ test.describe("07 Monitoring - Overview", () => {
 
         await test.step("every state row shows its count", async () => {
             const states = [
-                ConnectionStatusEnum.CONNECTION_REQUESTED,
-                ConnectionStatusEnum.READY,
-                ConnectionStatusEnum.ACTIVE,
-                ConnectionStatusEnum.CLOSED,
-                ConnectionStatusEnum.DISABLED,
-                ConnectionStatusEnum.MISSING,
+                CLIENT_STATUS.CONNECTION_REQUESTED,
+                CLIENT_STATUS.READY,
+                CLIENT_STATUS.ACTIVE,
+                CLIENT_STATUS.CLOSED,
+                CLIENT_STATUS.DISABLED,
+                CLIENT_STATUS.MISSING,
             ] as const;
             for (const state of states) {
                 await monitoringOverview.expectStateCount(
@@ -70,7 +74,7 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringClients.expectRowNames(
                 connectionsInState(
                     MONITORING_CONNECTIONS,
-                    ConnectionStatusEnum.ACTIVE,
+                    CLIENT_STATUS.ACTIVE,
                 ).map((c) => c.examUserSessionId),
             );
         });
@@ -181,6 +185,123 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringOverview.expectMonitoringDisabledWarning(
                 en.monitoringOverview.warning.notRunning,
             );
+        });
+    });
+    test("G the app signature key dialog lists the keys and their connections", async ({
+        monitoringOverview,
+    }) => {
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+
+        await test.step("the overview counts the keys", async () => {
+            await monitoringOverview.expectAskKeyCount(2);
+        });
+
+        await test.step("the dialog shows each key with its grant and connections", async () => {
+            await monitoringOverview.openAskDialog();
+            await monitoringOverview.expectAskKey(ASK_KEY_NOT_GRANTED, {
+                granted: false,
+                connections: 2,
+            });
+            await monitoringOverview.expectAskKey(ASK_KEY_GRANTED, {
+                granted: true,
+                connections: 1,
+            });
+        });
+
+        await test.step("selecting a key lists its connections", async () => {
+            await monitoringOverview.selectAskKey(ASK_KEY_NOT_GRANTED);
+            await monitoringOverview.expectAskConnections([
+                "student-1",
+                "student-2",
+            ]);
+        });
+    });
+
+    test("H granting a key sends its tag and shows the key granted", async ({
+        monitoringOverview,
+    }) => {
+        const page = monitoringOverview.page;
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+        await monitoringOverview.openAskDialog();
+        await monitoringOverview.selectAskKey(ASK_KEY_NOT_GRANTED);
+
+        await test.step("grant sends POST grant/<first connection> with the tag", async () => {
+            const request = page.waitForRequest(
+                (r) =>
+                    r.method() === "POST" &&
+                    new RegExp(
+                        `/exam/${MONITORED_EXAM_ID}/grant/1(?:$|\\?)`,
+                    ).test(r.url()),
+            );
+            await monitoringOverview.grantAskKey("Room B laptops");
+            expect(requestParam(await request, "tag")).toBe("Room B laptops");
+        });
+
+        await test.step("the key shows granted", async () => {
+            await monitoringOverview.expectAskKey(ASK_KEY_NOT_GRANTED, {
+                granted: true,
+                connections: 2,
+            });
+        });
+    });
+
+    test("I removing a grant sends DELETE and shows the key not granted", async ({
+        monitoringOverview,
+    }) => {
+        const page = monitoringOverview.page;
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+        await monitoringOverview.openAskDialog();
+        await monitoringOverview.selectAskKey(ASK_KEY_GRANTED);
+
+        await test.step("remove sends DELETE grant/<grant id>", async () => {
+            const request = page.waitForRequest(
+                (r) =>
+                    r.method() === "DELETE" &&
+                    new RegExp(
+                        `/exam/${MONITORED_EXAM_ID}/grant/1(?:$|\\?)`,
+                    ).test(r.url()),
+            );
+            await monitoringOverview.removeAskGrant();
+            await request;
+        });
+
+        await test.step("the key shows not granted", async () => {
+            await monitoringOverview.expectAskKey(ASK_KEY_GRANTED, {
+                granted: false,
+                connections: 1,
+            });
+        });
+    });
+
+    test("J the indicators count their incidents and warnings and open the client list", async ({
+        page,
+        monitoringOverview,
+        monitoringClients,
+    }) => {
+        await page.route(
+            /\/api\/admin-api\/v1\/monitoring\/overview\/\d+(?:$|\?)/,
+            getOnly((route) =>
+                json(route, {
+                    ...buildMonitoringOverview(MONITORING_CONNECTIONS),
+                    indicators: {
+                        BATTERY_STATUS: { incident: 2, warning: 1 },
+                        WLAN_STATUS: { incident: 4 },
+                    },
+                }),
+            ),
+        );
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+
+        await test.step("each indicator shows its incidents plus its warnings", async () => {
+            await monitoringOverview.expectIndicatorCount(en.BATTERY_STATUS, 3);
+            await monitoringOverview.expectIndicatorCount(en.WLAN_STATUS, 4);
+        });
+
+        await test.step("clicking an indicator opens the client list filtered by it", async () => {
+            await monitoringOverview.clickIndicator(en.BATTERY_STATUS);
+            await monitoringClients.expectQuery(MONITORED_EXAM_ID, {
+                "show-indicators": "BATTERY_STATUS",
+            });
         });
     });
 });

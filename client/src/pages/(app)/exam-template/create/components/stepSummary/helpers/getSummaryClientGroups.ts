@@ -3,8 +3,8 @@ import {
     SummarySectionItem,
 } from "@/components/widgets/wizardSummary/types.ts";
 import i18n from "@/i18n";
+import { ClientGroup } from "@/models/clientGroup.ts";
 import { ExamTemplateCreate } from "@/models/examTemplate.ts";
-import { ClientGroup } from "@/models/seb-server/examTemplate.ts";
 import { getClientGroupTypeDetails } from "@/utils/clientGroup.ts";
 
 export const getSummaryClientGroups = (

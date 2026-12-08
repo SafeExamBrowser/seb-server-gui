@@ -1,14 +1,14 @@
-import { computed } from "vue";
+import { computed, type Ref } from "vue";
 
-import { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import { MonitoringRow } from "@/models/seb-server/monitoringClients.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import {
+    CONNECTION_STATUS,
+    CONNECTION_STATUS_VALUES,
+    type MonitoringClient,
+} from "@/models/monitoringConnection.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
-import * as generalUtils from "@/utils/generalUtils.ts";
 
 export const BULK_ACTION_DISPLAY_ORDER = [
     MonitoringBulkActionEnum.LOCK,
@@ -17,37 +17,37 @@ export const BULK_ACTION_DISPLAY_ORDER = [
     MonitoringBulkActionEnum.CANCEL,
 ] as const;
 
-const QUIT_STATUSES: string[] = [
-    ConnectionStatusEnum.ACTIVE,
-    ConnectionStatusEnum.READY,
-    ConnectionStatusEnum.CONNECTION_REQUESTED,
+const QUIT_STATUSES = [
+    CONNECTION_STATUS.ACTIVE,
+    CONNECTION_STATUS.READY,
+    CONNECTION_STATUS.CONNECTION_REQUESTED,
 ];
 
-const LOCK_STATUSES: string[] = [
-    ConnectionStatusEnum.ACTIVE,
-    ConnectionStatusEnum.READY,
-];
+const LOCK_STATUSES = [CONNECTION_STATUS.ACTIVE, CONNECTION_STATUS.READY];
 
 export function isBulkActionEligible(
     action: MonitoringBulkActionEnum,
-    row: MonitoringRow,
+    client: MonitoringClient,
 ): boolean {
     switch (action) {
         case MonitoringBulkActionEnum.LOCK:
             return (
-                !row.missing &&
-                LOCK_STATUSES.includes(row.status) &&
-                !row.pendingLockScreen
+                !client.missingPing &&
+                isKnownEnumValue(LOCK_STATUSES, client.status) &&
+                !client.pendingLockScreen
             );
         case MonitoringBulkActionEnum.UNLOCK:
-            return row.pendingLockScreen;
+            return client.pendingLockScreen;
         case MonitoringBulkActionEnum.QUIT:
-            return !row.missing && QUIT_STATUSES.includes(row.status);
+            return (
+                !client.missingPing &&
+                isKnownEnumValue(QUIT_STATUSES, client.status)
+            );
         case MonitoringBulkActionEnum.CANCEL:
             return (
-                row.status === ConnectionStatusEnum.CLOSED ||
-                row.status === ConnectionStatusEnum.MISSING ||
-                row.missing
+                client.status === CONNECTION_STATUS.CLOSED ||
+                (client.missingPing &&
+                    isKnownEnumValue(CONNECTION_STATUS_VALUES, client.status))
             );
     }
 }
@@ -81,23 +81,12 @@ export function selectionCellInnerStyle(active: boolean, rowIndex: number) {
     };
 }
 
-export function useMonitoringClientsActions(examId: string) {
+// the selection for the bulk actions among the displayed clients
+export function useMonitoringClientsActions(
+    displayedClients: Readonly<Ref<MonitoringClient[]>>,
+) {
     const monitoringStore = useMonitoringStore();
     const ability = useAbilities();
-
-    const displayedRows = computed<MonitoringRow[]>(() => {
-        const searchName = monitoringStore.searchName;
-        return Array.from(monitoringStore.monitoringData.values()).filter(
-            (row) => {
-                if (searchName == null) {
-                    return true;
-                }
-                return row.nameOrSession
-                    .toLowerCase()
-                    .includes(searchName.toLowerCase());
-            },
-        );
-    });
 
     const armedAction = computed(() => monitoringStore.armedBulkAction);
 
@@ -109,18 +98,18 @@ export function useMonitoringClientsActions(examId: string) {
             ) {
                 return false;
             }
-            return displayedRows.value.some((row) =>
+            return displayedClients.value.some((row) =>
                 isBulkActionEligible(action, row),
             );
         }),
     );
 
-    const eligibleRows = computed<MonitoringRow[]>(() => {
+    const eligibleRows = computed(() => {
         const action = armedAction.value;
         if (action == null) {
             return [];
         }
-        return displayedRows.value.filter((row) =>
+        return displayedClients.value.filter((row) =>
             isBulkActionEligible(action, row),
         );
     });
@@ -153,7 +142,7 @@ export function useMonitoringClientsActions(examId: string) {
         monitoringStore.selectedMonitoringIds = [];
     }
 
-    function isRowEligible(row: MonitoringRow): boolean {
+    function isRowEligible(row: MonitoringClient): boolean {
         const action = armedAction.value;
         if (action == null) {
             return false;
@@ -161,14 +150,14 @@ export function useMonitoringClientsActions(examId: string) {
         return isBulkActionEligible(action, row);
     }
 
-    function isRowSelected(row: MonitoringRow): boolean {
+    function isRowSelected(row: MonitoringClient): boolean {
         return (
             isRowEligible(row) &&
             monitoringStore.selectedMonitoringIds.includes(row.id)
         );
     }
 
-    function toggleRowSelection(row: MonitoringRow) {
+    function toggleRowSelection(row: MonitoringClient) {
         if (!isRowEligible(row)) {
             return;
         }
@@ -184,59 +173,6 @@ export function useMonitoringClientsActions(examId: string) {
             : [];
     }
 
-    async function applyArmedAction(lockMessage: string) {
-        const action = armedAction.value;
-        const rows = selectedEligibleRows.value;
-        if (action == null || rows.length === 0) {
-            return;
-        }
-
-        const connectionTokens = generalUtils.createStringCommaList(
-            rows.map((row) => row.connectionToken),
-        );
-
-        switch (action) {
-            case MonitoringBulkActionEnum.LOCK: {
-                const clientInstruction: ClientInstruction = {
-                    examId: parseInt(examId),
-                    connectionToken: connectionTokens,
-                    type: InstructionEnum.SEB_FORCE_LOCK_SCREEN,
-                    attributes: { message: lockMessage },
-                };
-                await monitoringService.registerInstruction(
-                    examId,
-                    clientInstruction,
-                );
-                break;
-            }
-            case MonitoringBulkActionEnum.QUIT: {
-                const clientInstruction: ClientInstruction = {
-                    examId: parseInt(examId),
-                    connectionToken: connectionTokens,
-                    type: InstructionEnum.SEB_QUIT,
-                };
-                await monitoringService.registerInstruction(
-                    examId,
-                    clientInstruction,
-                );
-                break;
-            }
-            case MonitoringBulkActionEnum.UNLOCK: {
-                await monitoringService.unlockScreens(examId, connectionTokens);
-                break;
-            }
-            case MonitoringBulkActionEnum.CANCEL: {
-                await monitoringService.disableConnections(
-                    examId,
-                    connectionTokens,
-                );
-                break;
-            }
-        }
-
-        disarm();
-    }
-
     return {
         armedAction,
         availableActions,
@@ -250,6 +186,5 @@ export function useMonitoringClientsActions(examId: string) {
         isRowSelected,
         toggleRowSelection,
         toggleSelectAll,
-        applyArmedAction,
     };
 }

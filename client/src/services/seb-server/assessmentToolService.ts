@@ -4,15 +4,15 @@ import {
     deactivateLmsSetup as deactivateLmsSetupSdk,
     deleteLmsSetup as deleteLmsSetupSdk,
     editLmsSetup as editLmsSetupSdk,
+    getActiveLmsSetups as getActiveLmsSetupsSdk,
     getLmsSetupById as getLmsSetupByIdSdk,
     getLmsSetups as getLmsSetupsSdk,
     testLms as testLmsSdk,
 } from "@/api/seb-server/generated/hey-api/sdk.gen.ts";
 import type {
-    EntityProcessingReport,
+    GetActiveLmsSetupsData,
     GetLmsSetupsData,
 } from "@/api/seb-server/generated/hey-api/types.gen.ts";
-import { zEntityProcessingReport } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { heySebServerClient as client } from "@/api/seb-server/http/heySebServerClient.ts";
 import {
     type AssessmentTool,
@@ -26,13 +26,26 @@ import {
     type AssessmentToolTestResult,
     assessmentToolTestResultSchema,
 } from "@/models/assessmentTool.ts";
-import { decodeWire, encodeWire } from "@/services/errors/wireCodec.ts";
+import { throwOnEntityProcessingErrors } from "@/services/errors/entityProcessingReport.ts";
+import {
+    decodePage,
+    decodeWire,
+    encodeWire,
+} from "@/services/errors/wireCodec.ts";
 
 export const getAssessmentTools = (
     query?: GetLmsSetupsData["query"],
 ): Promise<AssessmentToolPage> =>
-    getLmsSetupsSdk({ client, query }).then(({ data }) =>
-        decodeWire(assessmentToolPageSchema, data),
+    getLmsSetupsSdk({ client, query }).then(({ data, config }) =>
+        decodePage(assessmentToolPageSchema, data, config),
+    );
+
+export const getActiveAssessmentTools = (
+    query?: GetActiveLmsSetupsData["query"],
+): Promise<AssessmentTool[]> =>
+    getActiveLmsSetupsSdk({ client, query }).then(
+        ({ data, config }) =>
+            decodePage(assessmentToolPageSchema, data, config).content ?? [],
     );
 
 export const getAssessmentToolById = (
@@ -41,7 +54,9 @@ export const getAssessmentToolById = (
     getLmsSetupByIdSdk({
         client,
         path: { modelId },
-    }).then(({ data }) => decodeWire(assessmentToolSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(assessmentToolSchema, data, config),
+    );
 
 export const createAssessmentTool = (
     body: AssessmentToolCreateRequest,
@@ -49,7 +64,9 @@ export const createAssessmentTool = (
     createLmsSetupSdk({
         client,
         body: encodeWire(assessmentToolCreateSchema, body),
-    }).then(({ data }) => decodeWire(assessmentToolSchema, data));
+    }).then(({ data, config }) =>
+        decodeWire(assessmentToolSchema, data, config),
+    );
 
 export const editAssessmentTool = (
     body: AssessmentToolEditRequest,
@@ -57,32 +74,28 @@ export const editAssessmentTool = (
     editLmsSetupSdk({
         client,
         body: encodeWire(assessmentToolEditSchema, body),
-    }).then(({ data }) => decodeWire(assessmentToolSchema, data));
-
-export const deleteAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    deleteLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+    }).then(({ data, config }) =>
+        decodeWire(assessmentToolSchema, data, config),
     );
 
-export const activateAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    activateLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+export const deleteAssessmentTool = (modelId: string): Promise<void> =>
+    deleteLmsSetupSdk({ client, path: { modelId } }).then(({ data, config }) =>
+        throwOnEntityProcessingErrors(data, config),
     );
 
-export const deactivateAssessmentTool = (
-    modelId: string,
-): Promise<EntityProcessingReport> =>
-    deactivateLmsSetupSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(zEntityProcessingReport, data),
+export const activateAssessmentTool = (modelId: string): Promise<void> =>
+    activateLmsSetupSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
+    );
+
+export const deactivateAssessmentTool = (modelId: string): Promise<void> =>
+    deactivateLmsSetupSdk({ client, path: { modelId } }).then(
+        ({ data, config }) => throwOnEntityProcessingErrors(data, config),
     );
 
 export const testAssessmentTool = (
     modelId: number,
 ): Promise<AssessmentToolTestResult> =>
-    testLmsSdk({ client, path: { modelId } }).then(({ data }) =>
-        decodeWire(assessmentToolTestResultSchema, data),
+    testLmsSdk({ client, path: { modelId } }).then(({ data, config }) =>
+        decodeWire(assessmentToolTestResultSchema, data, config),
     );

@@ -66,6 +66,7 @@
                     :headers="list.headers"
                     :items="list.items"
                     :page-count="list.pageCount"
+                    :skipped-rows="list.skippedRows"
                     :items-per-page="list.options.itemsPerPage"
                     :options="list.options"
                     :loading="list.loading"

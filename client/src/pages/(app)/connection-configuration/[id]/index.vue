@@ -34,6 +34,19 @@
                     class="px-6 py-2"
                     data-testid="editConnectionConfiguration-info-text"
                 />
+                <v-alert
+                    v-if="unknownVdiSetup"
+                    type="warning"
+                    variant="tonal"
+                    density="compact"
+                    class="mx-6 mb-2"
+                    data-testid="editConnectionConfiguration-unknown-vdi-setup"
+                    :text="
+                        $t('connectionConfigurations.unknownVdiSetup', {
+                            value: unknownVdiSetup,
+                        })
+                    "
+                />
 
                 <v-row class="px-6 mt-2" no-gutters>
                     <v-col cols="8" class="pa-0">
@@ -181,7 +194,7 @@
                     <ConfirmButton
                         data-testid="editConnectionConfiguration-save-button"
                         text="general.saveButton"
-                        :disabled="!isDirty"
+                        :disabled="!isDirty || unknownVdiSetup !== undefined"
                         @click="submit()"
                     />
                 </div>
@@ -196,6 +209,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import {
+    VAlert,
     VCol,
     VDivider,
     VExpandTransition,
@@ -215,14 +229,17 @@ import FormDialog from "@/components/widgets/formDialog/FormDialog.vue";
 import HintText from "@/components/widgets/HintText.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SettingsNavigation from "@/components/widgets/navigation/SettingsNavigation.vue";
+import { useConnectionConfigurationQuery } from "@/composables/useConnectionConfigurationQuery.ts";
 import { useDirtyTracking } from "@/composables/useDirtyTracking.ts";
+import { isKnownEnumValue, unknownEnumValue } from "@/models/codecs.ts";
 import {
     connectionConfigurationCreateSchema,
     type ConnectionConfigurationEditRequest,
+    SEB_CONFIG_PURPOSES,
+    VDI_SETUPS,
 } from "@/models/connectionConfiguration.ts";
 import { useCertificateCreateForm } from "@/pages/(app)/certificate/composables/useCertificateCreateForm.ts";
 import { CertKey } from "@/pages/(app)/certificate/types/types.ts";
-import { useConnectionConfigurationQuery } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery.ts";
 import { useEditConnectionConfigurationMutation } from "@/pages/(app)/connection-configuration/api/useEditConnectionConfigurationMutation.ts";
 import {
     UPLOAD_CERTIFICATE_OPTION,
@@ -255,6 +272,7 @@ const {
     fallbackFormFields,
     name,
     configurationPurpose,
+    unknownPurpose,
     configurationPassword,
     confirmConfigurationPassword,
     encryptWithCertificate,
@@ -324,6 +342,11 @@ const { isDirty, snapshot } = useDirtyTracking(() => ({
     confirmQuitPassword: confirmQuitPassword.value ?? "",
 }));
 
+// the backend writes the VDI setup on every save, so an unknown one blocks it
+const unknownVdiSetup = computed(() =>
+    unknownEnumValue(VDI_SETUPS, config.value?.vdiSetup),
+);
+
 const toSeconds = (ms?: number) =>
     ms !== undefined ? Math.round(Number(ms) / 1000) : undefined;
 const toMs = (s: number) => Math.round(Number(s) * 1000);
@@ -333,7 +356,16 @@ watch(
     (fetched) => {
         if (!fetched) return;
         name.value = fetched.name;
-        configurationPurpose.value = fetched.sebConfigPurpose;
+        const purposeKnown = isKnownEnumValue(
+            SEB_CONFIG_PURPOSES,
+            fetched.sebConfigPurpose,
+        );
+        configurationPurpose.value = purposeKnown
+            ? fetched.sebConfigPurpose
+            : undefined;
+        unknownPurpose.value = purposeKnown
+            ? undefined
+            : fetched.sebConfigPurpose;
         pingInterval.value = toSeconds(fetched.sebServerPingTime) ?? 1;
         asymmetricOnlyEncryption.value = Boolean(fetched.cert_encryption_asym);
         encryptWithCertificate.value = fetched.cert_alias || undefined;
@@ -396,7 +428,13 @@ const CONNECTION_CONFIG_FIELD_ALIASES = {
 
 async function submit() {
     const mainResult = await mainFormRef.value?.validate();
-    if (!mainResult?.valid || !config.value) return;
+    if (
+        !mainResult?.valid ||
+        !config.value ||
+        unknownVdiSetup.value !== undefined
+    ) {
+        return;
+    }
 
     if (withFallback.value) {
         const fallbackResult = await fallbackFormRef.value?.validate();

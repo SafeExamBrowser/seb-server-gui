@@ -5,7 +5,7 @@
                 :id="titleId"
                 tag="h2"
                 class="text-title-large"
-                :text="getTitle()"
+                :text="$t(INSTRUCTION_TITLE_I18N_KEYS[action])"
             ></v-toolbar-title>
             <template #append>
                 <v-btn
@@ -19,21 +19,19 @@
             <!------------description------------->
             <v-row>
                 <v-col>
-                    {{ getDescription() }}
+                    {{ $t(INSTRUCTION_DESCRIPTION_I18N_KEYS[action]) }}
                 </v-col>
             </v-row>
 
             <!------------question confirm text (only for quit)------------->
-            <v-row v-if="instructionType == InstructionEnum.SEB_QUIT">
+            <v-row v-if="action === MonitoringBulkActionEnum.QUIT">
                 <v-col class="font-weight-bold">
-                    {{ getQuestionConfirmText() }}
+                    {{ $t("monitoringDialog.instructionConfirm.quitQuestion") }}
                 </v-col>
             </v-row>
 
             <!------------lock msg text field (only for lock)------------->
-            <v-row
-                v-if="instructionType == InstructionEnum.SEB_FORCE_LOCK_SCREEN"
-            >
+            <v-row v-if="action === MonitoringBulkActionEnum.LOCK">
                 <v-col>
                     <v-textarea
                         v-model="lockScreenText"
@@ -51,11 +49,7 @@
                         variant="outlined"
                         @click="emit('closeInstructionConfirmDialog')"
                     >
-                        {{
-                            translate(
-                                "monitoringDialog.instructionConfirm.cancel",
-                            )
-                        }}
+                        {{ $t("monitoringDialog.instructionConfirm.cancel") }}
                     </v-btn>
 
                     <v-btn
@@ -63,9 +57,10 @@
                         color="error"
                         rounded="sm"
                         variant="flat"
-                        @click="doAction"
+                        :loading="isPending"
+                        @click="handleConfirm"
                     >
-                        {{ getButtonText() }}
+                        {{ $t(INSTRUCTION_CONFIRM_I18N_KEYS[action]) }}
                     </v-btn>
                 </v-col>
             </v-row>
@@ -86,12 +81,9 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import { ClientInstruction } from "@/models/seb-server/clientInstruction.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import * as monitoringService from "@/services/seb-server/monitoringService.ts";
-import { translate } from "@/utils/generalUtils.ts";
-
-// exam
+import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useClientActions.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
+import { notify } from "@/services/notifications/notify.ts";
 
 // emits
 const emit = defineEmits<{
@@ -101,147 +93,68 @@ const emit = defineEmits<{
 // props
 const props = defineProps<{
     titleId: string;
-    examId: string;
-    instructionType: InstructionEnum | null;
-    isUnlockScreens: boolean;
-    connectionTokens: string;
+    examId: number;
+    action: MonitoringBulkActionEnum;
+    connectionTokens: string[];
 }>();
 
-const examId = props.examId;
+const INSTRUCTION_TITLE_I18N_KEYS: Record<MonitoringBulkActionEnum, string> = {
+    [MonitoringBulkActionEnum.LOCK]:
+        "monitoringDialog.instructionConfirm.lockSeb",
+    [MonitoringBulkActionEnum.UNLOCK]:
+        "monitoringDialog.instructionConfirm.unlockSeb",
+    [MonitoringBulkActionEnum.QUIT]:
+        "monitoringDialog.instructionConfirm.quitSeb",
+    [MonitoringBulkActionEnum.CANCEL]:
+        "monitoringDialog.instructionConfirm.cancelSeb",
+};
+
+const INSTRUCTION_DESCRIPTION_I18N_KEYS: Record<
+    MonitoringBulkActionEnum,
+    string
+> = {
+    [MonitoringBulkActionEnum.LOCK]:
+        "monitoringDialog.instructionConfirm.lockAction",
+    [MonitoringBulkActionEnum.UNLOCK]:
+        "monitoringDialog.instructionConfirm.unlockAction",
+    [MonitoringBulkActionEnum.QUIT]:
+        "monitoringDialog.instructionConfirm.quitAction",
+    [MonitoringBulkActionEnum.CANCEL]:
+        "monitoringDialog.instructionConfirm.cancelAction",
+};
+
+const INSTRUCTION_CONFIRM_I18N_KEYS: Record<MonitoringBulkActionEnum, string> =
+    {
+        [MonitoringBulkActionEnum.LOCK]:
+            "monitoringDialog.instructionConfirm.lock",
+        [MonitoringBulkActionEnum.UNLOCK]:
+            "monitoringDialog.instructionConfirm.unlock",
+        [MonitoringBulkActionEnum.QUIT]:
+            "monitoringDialog.instructionConfirm.quit",
+        [MonitoringBulkActionEnum.CANCEL]:
+            "monitoringDialog.instructionConfirm.markCancel",
+    };
 
 // lock screen text
 const lockScreenText = ref<string>("");
 
-function doAction(): void {
-    if (props.isUnlockScreens) {
-        unlockScreens();
+const { applyClientAction, isPending } = useClientActions();
+
+// a failed action keeps the dialog open, so it can be confirmed again
+async function handleConfirm() {
+    try {
+        await applyClientAction({
+            examId: props.examId,
+            action: props.action,
+            connectionTokens: props.connectionTokens,
+            lockMessage: lockScreenText.value,
+        });
+    } catch (error) {
+        notify.serverError(error, {
+            contextLabel: "monitoring.clientAction",
+        });
         return;
     }
-
-    if (props.instructionType == InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        cancelClients();
-        return;
-    }
-
-    registerInstruction();
-}
-
-function getTitle(): string {
-    if (props.isUnlockScreens) {
-        return translate("monitoringDialog.instructionConfirm.unlockSeb");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
-        return translate("monitoringDialog.instructionConfirm.lockSeb");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_QUIT) {
-        return translate("monitoringDialog.instructionConfirm.quitSeb");
-    }
-
-    if (props.instructionType == InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        return translate("monitoringDialog.instructionConfirm.cancelSeb");
-    }
-
-    return "";
-}
-
-function getDescription(): string {
-    if (props.isUnlockScreens) {
-        return translate("monitoringDialog.instructionConfirm.unlockAction");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
-        return translate("monitoringDialog.instructionConfirm.lockAction");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_QUIT) {
-        return translate("monitoringDialog.instructionConfirm.quitAction");
-    }
-
-    if (props.instructionType == InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        return translate("monitoringDialog.instructionConfirm.cancelAction");
-    }
-
-    return "";
-}
-
-function getQuestionConfirmText(): string {
-    if (props.instructionType === InstructionEnum.SEB_QUIT) {
-        return translate("monitoringDialog.instructionConfirm.quitQuestion");
-    }
-
-    return "";
-}
-
-function getButtonText(): string {
-    if (props.isUnlockScreens) {
-        return translate("monitoringDialog.instructionConfirm.unlock");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
-        return translate("monitoringDialog.instructionConfirm.lock");
-    }
-
-    if (props.instructionType === InstructionEnum.SEB_QUIT) {
-        return translate("monitoringDialog.instructionConfirm.quit");
-    }
-
-    if (props.instructionType == InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        return translate("monitoringDialog.instructionConfirm.markCancel");
-    }
-
-    return "";
-}
-
-//= ================client instructions===================
-async function registerInstruction() {
-    if (props.instructionType == null) {
-        return;
-    }
-
-    // create object
-    const clientInstruction: ClientInstruction = {
-        examId: parseInt(examId),
-        connectionToken: props.connectionTokens,
-        type: props.instructionType,
-    };
-
-    // add optional lock msg
-    if (props.instructionType === InstructionEnum.SEB_FORCE_LOCK_SCREEN) {
-        clientInstruction.attributes = {
-            message: lockScreenText.value,
-        };
-    }
-
-    // send instruction
-    await monitoringService.registerInstruction(examId, clientInstruction);
-    emit("closeInstructionConfirmDialog");
-}
-
-async function cancelClients() {
-    if (props.instructionType != InstructionEnum.SEB_MARK_AS_CANCELLED) {
-        return;
-    }
-
-    // send disable (cancel) instructions
-    monitoringService.disableConnections(examId, props.connectionTokens);
-
-    emit("closeInstructionConfirmDialog");
-}
-
-async function unlockScreens() {
-    if (
-        !props.isUnlockScreens &&
-        props.instructionType != InstructionEnum.NOTIFICATION_CONFIRM
-    ) {
-        return;
-    }
-
-    monitoringService.unlockScreens(examId, props.connectionTokens);
-
     emit("closeInstructionConfirmDialog");
 }
 </script>
-
-<style scoped></style>

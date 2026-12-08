@@ -1,14 +1,6 @@
 import type { RouteLocationAsRelative } from "vue-router";
 
 import { OptionalParSearchSessions } from "@/models/screen-proctoring/optionalParamters";
-import {
-    ExamStatusEnum,
-    ExamTypeEnum,
-} from "@/models/seb-server/examFiltersEnum";
-import {
-    OptionalParGetExams,
-    OptionalParGetMonitoringClientLogs,
-} from "@/models/seb-server/optionalParamters";
 import { ServerTablePaging } from "@/models/types";
 import router from "@/router/router";
 import { BasicListParams, SortOrder } from "@/services/types";
@@ -60,46 +52,6 @@ export function sortTable(key: number, headerRefs: HeaderRefs) {
     }
 }
 
-export function assignExamSelectPagingOptions(
-    serverTablePaging: ServerTablePaging,
-    name: string | undefined,
-    startTimestamp: number | null,
-    activeTypeFilter: ExamTypeEnum | string | undefined,
-    activeStatusFilter: ExamStatusEnum | string | undefined,
-): OptionalParGetExams {
-    const optionalParGetExams: OptionalParGetExams = {};
-
-    optionalParGetExams.page_size = serverTablePaging.itemsPerPage;
-    optionalParGetExams.page_number = serverTablePaging.page;
-
-    if (activeTypeFilter != null) {
-        optionalParGetExams.type = activeTypeFilter;
-    }
-
-    if (activeStatusFilter != null) {
-        optionalParGetExams.status = activeStatusFilter;
-    }
-
-    if (name != null) {
-        optionalParGetExams.quizName = name;
-    }
-
-    if (startTimestamp != null) {
-        optionalParGetExams.start_timestamp_millis = startTimestamp;
-    }
-
-    if (serverTablePaging.sortBy.length !== 0) {
-        let sortString: string = serverTablePaging.sortBy[0].key;
-        if (serverTablePaging.sortBy[0].order === "desc") {
-            sortString = "-" + sortString;
-        }
-
-        optionalParGetExams.sort = sortString;
-    }
-
-    return optionalParGetExams;
-}
-
 export function getSessionListIndex(day: string): number {
     const tableStore = useTableStore();
     return tableStore.isIpDisplayList.findIndex((i) => i.day === day);
@@ -122,36 +74,6 @@ export function assignPagingOptions(
     }
 
     return pagingParameters;
-}
-
-export function assignClientLogDetailsPagingOptions(
-    serverTablePaging: ServerTablePaging,
-    name: string | undefined,
-    type: string | undefined,
-): OptionalParGetMonitoringClientLogs {
-    const optionalParGetMonitoringClientLogs: OptionalParGetMonitoringClientLogs =
-        {};
-
-    optionalParGetMonitoringClientLogs.page_size =
-        serverTablePaging.itemsPerPage;
-    optionalParGetMonitoringClientLogs.page_number = serverTablePaging.page;
-
-    if (name != null && name !== "") {
-        optionalParGetMonitoringClientLogs.text = name;
-    }
-    if (type != null && type !== "all") {
-        optionalParGetMonitoringClientLogs.type = type;
-    }
-    if (serverTablePaging.sortBy.length !== 0) {
-        let sortString: string = serverTablePaging.sortBy[0].key;
-        if (serverTablePaging.sortBy[0].order === "desc") {
-            sortString = "-" + sortString;
-        }
-
-        optionalParGetMonitoringClientLogs.sort = sortString;
-    }
-
-    return optionalParGetMonitoringClientLogs;
 }
 
 const sortOrderToSortString = (sortOrder: SortOrder): string => {
@@ -186,3 +108,23 @@ export const toServerPageQuery = (paging: ServerTablePaging) => {
         sortOrder,
     });
 };
+
+export const toExamListQuery = ({
+    paging,
+    quizName,
+    startTimestamp,
+    type,
+    status,
+}: {
+    paging: ServerTablePaging;
+    quizName?: string;
+    startTimestamp?: number;
+    type?: string;
+    status?: string;
+}) => ({
+    ...toServerPageQuery(paging),
+    quizName,
+    type,
+    status,
+    start_timestamp_millis: startTimestamp,
+});

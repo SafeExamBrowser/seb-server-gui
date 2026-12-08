@@ -15,6 +15,7 @@ import { getSummaryQuitPassword } from "@/pages/(app)/exam/create/components/ste
 import { getSummarySupervisors } from "@/pages/(app)/exam/create/components/stepSummary/helpers/getSummarySupervisors.ts";
 import { useStepSupervisorsStore } from "@/pages/(app)/exam/create/components/stepSupervisors/composables/store/useStepSupervisorsStore.ts";
 import { useCreateExamStore } from "@/pages/(app)/exam/create/composables/store/useCreateExamStore";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { getScreenProctoringFallbackGroupForTemplate } from "@/utils/clientGroup.ts";
 
 export const useSummary = () => {
@@ -27,14 +28,14 @@ export const useSummary = () => {
 
     const {
         data: assessmentTools,
-        loading: loadingAssessmentTools,
-        error: errorAssessmentTools,
+        isLoading: loadingAssessmentTools,
+        error: assessmentToolsQueryError,
     } = useAssessmentTools();
 
     const {
         data: supervisors,
-        loading: loadingSupervisors,
-        error: errorSupervisors,
+        isLoading: loadingSupervisors,
+        error: supervisorsQueryError,
     } = useSupervisors();
 
     const loading = computed(
@@ -42,9 +43,10 @@ export const useSummary = () => {
     );
 
     const errors = computed(() =>
-        [errorAssessmentTools.value, errorSupervisors.value].filter(
-            (error) => error !== undefined,
-        ),
+        [
+            toAppErrorOrUndefined(assessmentToolsQueryError.value),
+            toAppErrorOrUndefined(supervisorsQueryError.value),
+        ].filter((error) => error !== undefined),
     );
 
     const fallbackGroup = computed(() =>
@@ -77,7 +79,7 @@ export const useSummary = () => {
         return [
             getSummaryAssessmentTool(
                 assessmentToolStore.selectedAssessmentToolId,
-                assessmentTools.value?.content ?? [],
+                assessmentTools.value ?? [],
             ),
             getSummaryExamTemplate(examTemplateStore.selectedExamTemplate),
             getSummaryClientGroups(

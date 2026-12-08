@@ -7,8 +7,8 @@ import {
 } from "@/components/widgets/formBuilder/types.ts";
 import { IndicatorTransient } from "@/components/widgets/indicatorsTable/types.ts";
 import i18n from "@/i18n";
-import { IndicatorExisting } from "@/models/seb-server/examTemplate.ts";
-import { IndicatorEnum } from "@/models/seb-server/monitoringEnums.ts";
+import { IndicatorExisting } from "@/models/examTemplate.ts";
+import { INDICATOR_TYPE } from "@/models/indicator.ts";
 
 import { useFormFieldsThreshold } from "./useFormFieldsThreshold.ts";
 
@@ -22,7 +22,7 @@ export const useFormFields = (indicators: Ref<IndicatorExisting[]>) => {
             switch (indicatorType) {
                 case undefined:
                     return [];
-                case IndicatorEnum.BATTERY_STATUS:
+                case INDICATOR_TYPE.BATTERY_STATUS:
                     return [
                         {
                             value: 20,
@@ -33,7 +33,7 @@ export const useFormFields = (indicators: Ref<IndicatorExisting[]>) => {
                             color: "#ed1c24",
                         },
                     ];
-                case IndicatorEnum.WLAN_STATUS:
+                case INDICATOR_TYPE.WLAN_STATUS:
                     return [
                         {
                             value: 40,
@@ -116,8 +116,8 @@ export const useFormFields = (indicators: Ref<IndicatorExisting[]>) => {
                 name: "type",
                 model: type,
                 options: [
-                    IndicatorEnum.BATTERY_STATUS,
-                    IndicatorEnum.WLAN_STATUS,
+                    INDICATOR_TYPE.BATTERY_STATUS,
+                    INDICATOR_TYPE.WLAN_STATUS,
                 ].map((value) => ({
                     value,
                     text: i18n.global.t(

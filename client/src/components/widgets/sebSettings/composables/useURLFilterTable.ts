@@ -1,20 +1,18 @@
 import { computed, Ref, ref } from "vue";
 
 import {
+    booleanCellValue,
     getBooleanValue,
-    getSettingId,
+    getCellsToSave,
     getStringValue,
 } from "@/components/widgets/sebSettings/helpers/settingsTable.ts";
 import {
     SEBSettingsSingeValueModel,
     SEBSettingsTableModel,
     SettingsTable,
-} from "@/components/widgets/sebSettings/types.ts";
-import {
-    SEBSettingsTableRowValues,
-    SEBSettingsValue,
     URLFilterRule,
-} from "@/models/seb-server/sebSettings.ts";
+} from "@/components/widgets/sebSettings/types.ts";
+import type { SEBSettingsTableRow } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 export const HeaderRefs = ref<(HTMLElement | null)[]>([]);
@@ -24,7 +22,7 @@ export const useURLFilterRuleTable = (
     singleValues: Ref<SEBSettingsSingeValueModel | undefined>,
 ) => {
     const dialog = ref<boolean>(false);
-    const selectedRow = ref<URLFilterRule | null>(null);
+    const selectedRow = ref<URLFilterRule>();
     const table = ref<URLFilterRule[]>([]);
     const tableHeaders = ref([
         {
@@ -70,14 +68,19 @@ export const useURLFilterRuleTable = (
     ]);
 
     const urlFilterRuleTable = computed(() => {
-        if (!tableModel.value) return undefined;
+        if (!tableModel.value) {
+            return undefined;
+        }
 
-        const fileTypes = tableModel.value.tableValues.get("URLFilterRules");
-        if (!fileTypes) return undefined;
+        const urlFilterRules =
+            tableModel.value.tableValues.get("URLFilterRules");
+        if (!urlFilterRules) {
+            return undefined;
+        }
 
-        updateTable(fileTypes);
+        updateTable(urlFilterRules);
 
-        return {
+        const settingsTable: SettingsTable<URLFilterRule> = {
             table: table,
             selectedRow: selectedRow,
             dialog: dialog,
@@ -86,50 +89,32 @@ export const useURLFilterRuleTable = (
             newRow: newURLFilterRule,
             deleteRow: urlFilterRuleDelete,
             closeDialog: closeEditURLFilterRuleDialog,
-        } as SettingsTable<URLFilterRule>;
+        };
+        return settingsTable;
     });
 
     // ********* URL Filter Rule functions *********************
-    function updateTable(urlFilterRules: SEBSettingsTableRowValues[]) {
+    function updateTable(urlFilterRules: SEBSettingsTableRow[]) {
         table.value.splice(0);
-        urlFilterRules.forEach((item) => {
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(item.rowValues),
-            );
-            insertURLFilter(item.listIndex, rowVals);
-        });
+        urlFilterRules.forEach(insertURLFilter);
     }
 
-    function insertURLFilter(
-        index: number,
-        rowVals: Map<string, SEBSettingsValue>,
-    ) {
-        if (!singleValues.value) return;
+    function insertURLFilter(row: SEBSettingsTableRow) {
+        if (!singleValues.value) {
+            return;
+        }
         const attributes = singleValues.value.attributes;
-        table.value.splice(index, 0, {
-            index,
-            active: getBooleanValue(
-                rowVals,
-                attributes,
-                "URLFilterRules.active",
-            ),
-            regex: getBooleanValue(rowVals, attributes, "URLFilterRules.regex"),
+        table.value.splice(row.listIndex, 0, {
+            index: row.listIndex,
+            active: getBooleanValue(row, attributes, "URLFilterRules.active"),
+            regex: getBooleanValue(row, attributes, "URLFilterRules.regex"),
             expression: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "URLFilterRules.expression",
             ),
-            action: getStringValue(
-                rowVals,
-                attributes,
-                "URLFilterRules.action",
-            ),
-            ids: {
-                active: getSettingId(rowVals, "URLFilterRules.active"),
-                regex: getSettingId(rowVals, "URLFilterRules.regex"),
-                expression: getSettingId(rowVals, "URLFilterRules.expression"),
-                action: getSettingId(rowVals, "URLFilterRules.action"),
-            },
+            action: getStringValue(row, attributes, "URLFilterRules.action"),
+            cells: row.rowValues,
         });
     }
 
@@ -140,20 +125,17 @@ export const useURLFilterRuleTable = (
             regex: false,
             expression: "",
             action: "0",
-            ids: { active: -1, regex: -1, expression: -1, action: -1 },
+            cells: new Map(),
         };
         dialog.value = true;
     }
 
     async function urlFilterRuleDelete(index: number) {
-        if (!tableModel.value) return;
+        if (!tableModel.value) {
+            return;
+        }
 
-        const resp = await tableModel.value.deleteTableRow(
-            "URLFilterRules",
-            index,
-        );
-        if (resp == null) return;
-        updateTable(resp);
+        await tableModel.value.deleteTableRow("URLFilterRules", index);
     }
 
     function urlFilterRuleOpenEditDialog(index: number) {
@@ -164,41 +146,27 @@ export const useURLFilterRuleTable = (
     async function closeEditURLFilterRuleDialog(apply?: boolean) {
         dialog.value = false;
 
-        if (!tableModel.value) return;
-        if (!apply || selectedRow.value == null) return;
-        if (selectedRow.value?.index === -1) {
-            const resp = await tableModel.value.addTableRow("URLFilterRules");
-            if (resp == null) return;
-
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(resp.rowValues),
-            );
-
-            insertURLFilter(resp.listIndex, rowVals);
-            selectedRow.value.index = resp.listIndex;
-            selectedRow.value.ids = table.value[resp.listIndex].ids;
+        const rule = selectedRow.value;
+        if (!tableModel.value || !apply || !rule) {
+            return;
+        }
+        if (rule.index === -1) {
+            const added = await tableModel.value.addTableRow("URLFilterRules");
+            if (!added) {
+                return;
+            }
+            rule.index = added.listIndex;
+            rule.cells = added.rowValues;
         }
 
-        tableModel.value.saveTableRow([
-            {
-                id: selectedRow.value.ids.active,
-                value: selectedRow.value.active ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.regex,
-                value: selectedRow.value.regex ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.expression,
-                value: selectedRow.value.expression,
-            },
-            {
-                id: selectedRow.value.ids.action,
-                value: selectedRow.value.action,
-            },
-        ]);
-
-        table.value[selectedRow.value.index] = selectedRow.value;
+        await tableModel.value.saveTableRow(
+            getCellsToSave(rule.cells, {
+                "URLFilterRules.active": booleanCellValue(rule.active),
+                "URLFilterRules.regex": booleanCellValue(rule.regex),
+                "URLFilterRules.expression": rule.expression,
+                "URLFilterRules.action": rule.action,
+            }),
+        );
     }
 
     return {

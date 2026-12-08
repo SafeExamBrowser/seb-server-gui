@@ -1,13 +1,15 @@
-import { AppSignatureKeysWithGrantValues } from "@/models/seb-server/appSignatureKey.ts";
-import { SebClientConnection } from "@/models/seb-server/clientConnectionList.ts";
+import type { AppSignatureKeyGrant } from "@/models/appSignatureKey.ts";
+import type { ClientConnection } from "@/models/clientConnection.ts";
 
 export type AskConnectionEntry = {
     id: number;
     name: string;
-    conn: SebClientConnection | undefined;
+    conn?: ClientConnection;
 };
 
-export type EnrichedAsk = AppSignatureKeysWithGrantValues & {
+export type EnrichedAsk = {
+    keyValue?: string;
+    grant?: AppSignatureKeyGrant;
     entries: AskConnectionEntry[];
     sebVersion: string;
     osName: string;

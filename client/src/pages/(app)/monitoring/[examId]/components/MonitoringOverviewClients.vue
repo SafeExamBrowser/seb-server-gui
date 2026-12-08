@@ -7,75 +7,70 @@
         </div>
         <v-divider />
 
-        <LoadingFallbackComponent :loading="loading">
-            <div
-                class="flex-grow-1 d-flex flex-wrap align-center justify-center ga-4 pa-5"
+        <div
+            class="flex-grow-1 d-flex flex-wrap align-center justify-center ga-4 pa-5"
+        >
+            <v-sheet
+                color="transparent"
+                width="132"
+                height="132"
+                class="position-relative flex-shrink-0"
             >
-                <v-sheet
-                    color="transparent"
-                    width="132"
-                    height="132"
-                    class="position-relative flex-shrink-0"
-                >
-                    <Doughnut :data="chartData" :options="chartOptions" />
-                    <div
-                        class="position-absolute text-center"
-                        :style="{
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                        }"
-                    >
-                        <div class="text-headline-small font-weight-bold">
-                            {{
-                                monitoringStore.monitoringOverviewData
-                                    ?.clientStates.total
-                            }}
-                        </div>
-                        <div
-                            class="text-body-small font-weight-bold text-uppercase text-medium-emphasis"
-                        >
-                            {{ $t("monitoringOverview.clients.total") }}
-                        </div>
-                    </div>
-                </v-sheet>
-
+                <Doughnut :data="chartData" :options="chartOptions" />
                 <div
-                    class="flex-grow-1 d-flex flex-column ga-1"
-                    :style="{ minWidth: '150px', maxWidth: '260px' }"
+                    class="position-absolute text-center"
+                    :style="{
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                    }"
                 >
-                    <v-hover
-                        v-for="(state, index) in clientStates"
-                        :key="index"
-                        v-slot="{ isHovering, props: hoverProps }"
+                    <div class="text-headline-small font-weight-bold">
+                        {{ overview.clientStates?.total }}
+                    </div>
+                    <div
+                        class="text-body-small font-weight-bold text-uppercase text-medium-emphasis"
                     >
-                        <div
-                            v-bind="hoverProps"
-                            class="d-flex align-center ga-2 pa-2 rounded-lg"
-                            :class="isHovering ? 'bg-background' : ''"
-                            :style="{ cursor: 'pointer' }"
-                            @click="
-                                goToMonitoring(
-                                    MonitoringHeaderEnum.SHOW_STATES,
-                                    state,
-                                    examId,
-                                )
-                            "
-                        >
-                            <v-avatar :color="clientColors[index]" size="11" />
-                            <span
-                                class="flex-grow-1 text-body-medium font-weight-medium"
-                            >
-                                {{ translate(state) }}
-                            </span>
-                            <span class="text-body-medium font-weight-bold">
-                                {{ clientData[index] }}
-                            </span>
-                        </div>
-                    </v-hover>
+                        {{ $t("monitoringOverview.clients.total") }}
+                    </div>
                 </div>
+            </v-sheet>
+
+            <div
+                class="flex-grow-1 d-flex flex-column ga-1"
+                :style="{ minWidth: '150px', maxWidth: '260px' }"
+            >
+                <v-hover
+                    v-for="(state, index) in clientStates"
+                    :key="index"
+                    v-slot="{ isHovering, props: hoverProps }"
+                >
+                    <div
+                        v-bind="hoverProps"
+                        class="d-flex align-center ga-2 pa-2 rounded-lg"
+                        :class="isHovering ? 'bg-background' : ''"
+                        :style="{ cursor: 'pointer' }"
+                        @click="
+                            goToMonitoring(
+                                MonitoringHeaderEnum.SHOW_STATES,
+                                state,
+                                examId,
+                            )
+                        "
+                    >
+                        <v-avatar :color="clientColors[index]" size="11" />
+                        <span
+                            class="flex-grow-1 text-body-medium font-weight-medium"
+                        >
+                            {{ translate(state) }}
+                        </span>
+                        <span class="text-body-medium font-weight-bold">
+                            {{ clientData[index] }}
+                        </span>
+                    </div>
+                </v-hover>
             </div>
-        </LoadingFallbackComponent>
+        </div>
     </v-card>
 </template>
 
@@ -86,22 +81,21 @@ import { Doughnut } from "vue-chartjs";
 import { useI18n } from "vue-i18n";
 import { VAvatar, VCard, VDivider, VHover, VSheet } from "vuetify/components";
 
-import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
+import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
-    CONNECTION_STATUS_DISPLAY_ORDER,
+    CLIENT_STATE_DISPLAY_ORDER,
     getConnectionStatusColor,
 } from "@/utils/monitoringUtils.ts";
 
 const props = defineProps<{
     examId: string;
+    overview: MonitoringOverview;
 }>();
 
 const i18n = useI18n();
-const monitoringStore = useMonitoringStore();
 const examId = props.examId;
 
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -117,17 +111,13 @@ const chartOptions = ref({
     },
 });
 
-const clientStates = CONNECTION_STATUS_DISPLAY_ORDER;
+const clientStates = CLIENT_STATE_DISPLAY_ORDER;
 const clientColors = clientStates.map((state) =>
     getConnectionStatusColor(state),
 );
 
-const loading = computed(() => {
-    return monitoringStore.monitoringOverviewData == null;
-});
-
 const clientData = computed(() => {
-    const states = monitoringStore.monitoringOverviewData?.clientStates;
+    const states = props.overview.clientStates;
     return clientStates.map((state) => states?.[state] ?? 0);
 });
 

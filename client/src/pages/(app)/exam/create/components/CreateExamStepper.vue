@@ -41,17 +41,19 @@
 </template>
 
 <script setup lang="ts">
-import { watch, watchEffect } from "vue";
+import { useQueryClient } from "@tanstack/vue-query";
+import { watch } from "vue";
 import { useRouter } from "vue-router";
 import { VCard } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import StepperFooterActions from "@/components/widgets/stepperVertical/StepperFooterActions.vue";
 import StepperSidebar from "@/components/widgets/stepperVertical/StepperSidebar.vue";
+import { currentUserQueryOptions } from "@/composables/useCurrentUser.ts";
+import { useCreateExamMutation } from "@/pages/(app)/exam/api/useCreateExamMutation.ts";
+import { useCreateExamWithURLMutation } from "@/pages/(app)/exam/api/useCreateExamWithURLMutation.ts";
 import SelectedQuizPreview from "@/pages/(app)/exam/create/components/stepQuiz/components/SelectedQuizPreview.vue";
 import { useStepQuizStore } from "@/pages/(app)/exam/create/components/stepQuiz/composables/store/useStepQuizStore.ts";
-import { useCreateExam } from "@/pages/(app)/exam/create/composables/api/useCreateExam.ts";
-import { useCreateExamWithURL } from "@/pages/(app)/exam/create/composables/api/useCreateExamWithURL";
 import { useCreateExamStore } from "@/pages/(app)/exam/create/composables/store/useCreateExamStore";
 import { stepComponents } from "@/pages/(app)/exam/create/types/types.ts";
 
@@ -62,33 +64,9 @@ defineProps<{
 const store = useCreateExamStore();
 const quizStore = useStepQuizStore();
 const router = useRouter();
-const { create: createExam, data: createExamResult } = useCreateExam();
-const { createWithURL: createExamWithURL, data: createExamWithURLResult } =
-    useCreateExamWithURL();
-
-watchEffect(() => {
-    if (!createExamResult.value) {
-        return;
-    }
-    const { examId } = createExamResult.value;
-    store.$reset();
-    router.push({
-        name: "/(app)/exam/[id]/",
-        params: { id: examId },
-    });
-});
-
-watchEffect(() => {
-    if (!createExamWithURLResult.value) {
-        return;
-    }
-    const { examId } = createExamWithURLResult.value;
-    store.$reset();
-    router.push({
-        name: "/(app)/exam/[id]/",
-        params: { id: examId },
-    });
-});
+const queryClient = useQueryClient();
+const { mutateAsync: createExam } = useCreateExamMutation();
+const { mutateAsync: createExamWithURL } = useCreateExamWithURLMutation();
 
 watch(
     () => store.currentStep.componentName,
@@ -107,11 +85,27 @@ const handleStepperPrev = () => {
     store.decreaseCurrentStepIndex();
 };
 
+const createSelectedExam = async () => {
+    const { institutionId } = await queryClient.ensureQueryData(
+        currentUserQueryOptions(),
+    );
+    return store.createWithURL
+        ? createExamWithURL(store.createExamWithURLPayload(institutionId))
+        : createExam(store.createExamPayload(institutionId));
+};
+
 const handleStepperFinish = async () => {
-    if (store.createWithURL) {
-        createExamWithURL(store.createExamWithURLPayload);
-    } else {
-        createExam(store.createExamPayload);
+    let examId;
+    try {
+        examId = await createSelectedExam();
+    } catch {
+        return;
     }
+
+    store.$reset();
+    router.push({
+        name: "/(app)/exam/[id]/",
+        params: { id: examId },
+    });
 };
 </script>

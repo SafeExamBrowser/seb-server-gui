@@ -9,6 +9,7 @@
                 <v-col cols="5">
                     <v-text-field
                         v-model="searchName"
+                        data-testid="create-exam-quiz-search"
                         :label="$t('createExam.steps.quiz.fields.search.label')"
                         :placeholder="
                             $t(
@@ -58,6 +59,7 @@
             :headers="headers"
             :items="quizzes?.content ?? []"
             :page-count="pageCount"
+            :skipped-rows="quizzes?.skipped ?? []"
             :options="options"
             :loading="loading"
             :cell-formatters="cellFormatters"

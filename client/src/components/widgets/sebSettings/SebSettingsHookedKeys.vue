@@ -200,7 +200,7 @@
 import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";
 import SettingsTitle from "./components/SettingsTitle.vue";
@@ -212,9 +212,5 @@ const props = defineProps<{
 }>();
 
 const { singleValues, loadingSebSettingsView, errorSebSettingsView } =
-    useSEBSettingValues(
-        props.context.isExam,
-        props.context.containerId,
-        ViewType.HOOKED_KEYS,
-    );
+    useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.HOOKED_KEYS);
 </script>

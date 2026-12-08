@@ -8,6 +8,12 @@ import {
     zScheduledDeleteViewInfo,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { TableItem } from "@/components/widgets/entity-table/types";
+import {
+    isKnownEnumValue,
+    tolerantEnum,
+    withUnknownValues,
+} from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 export enum ScheduledDeleteStatusEnum {
     PENDING = "PENDING",
@@ -48,12 +54,28 @@ const STATE_TO_WIRE: Record<
     [ScheduledDeleteStatusEnum.FINISHED]: "FINISHED",
 };
 
+const WIRE_STATES = zScheduledDelete.shape.state.options;
+export const SCHEDULED_DELETE_STATES = Object.values(ScheduledDeleteStatusEnum);
+
 const stateCodec = z.codec(
-    zScheduledDelete.shape.state,
-    z.enum(ScheduledDeleteStatusEnum),
+    tolerantEnum(zScheduledDelete.shape.state),
+    withUnknownValues(z.enum(ScheduledDeleteStatusEnum)),
     {
-        decode: (state) => STATE_FROM_WIRE[state],
-        encode: (state) => STATE_TO_WIRE[state],
+        decode: (state) =>
+            isKnownEnumValue(WIRE_STATES, state)
+                ? STATE_FROM_WIRE[state]
+                : state,
+        encode: (state, ctx) => {
+            if (isKnownEnumValue(SCHEDULED_DELETE_STATES, state)) {
+                return STATE_TO_WIRE[state];
+            }
+            ctx.issues.push({
+                code: "custom",
+                message: `Can't write the state "${state}", which this version of the GUI doesn't know`,
+                input: state,
+            });
+            return z.NEVER;
+        },
     },
 );
 
@@ -97,7 +119,9 @@ export const scheduledDeletePageSchema = zPageScheduledDelete
         content: z.array(scheduledDeleteSchema).optional(),
     });
 
-export type ScheduledDeletePage = z.infer<typeof scheduledDeletePageSchema>;
+export type ScheduledDeletePage = DecodedPage<
+    z.infer<typeof scheduledDeletePageSchema>
+>;
 
 export const spsGroupInfoSchema = zGroupInfo.pick({
     groupName: true,
@@ -127,9 +151,15 @@ export const deletionInfoSchema = zScheduledDeleteViewInfo
     .extend({
         examStartTime: examStartTimeCodec,
         spsGroups: z.array(spsGroupInfoSchema).optional(),
+        errorType: tolerantEnum(
+            zScheduledDeleteViewInfo.shape.errorType.unwrap(),
+        ).optional(),
     });
 
 export type DeletionInfo = z.infer<typeof deletionInfoSchema>;
+
+export const DELETION_ERROR_TYPES =
+    zScheduledDeleteViewInfo.shape.errorType.unwrap().options;
 
 export const scheduledDeleteReportSchema = zScheduledDeleteReport
     .pick({

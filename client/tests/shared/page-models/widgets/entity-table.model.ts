@@ -8,6 +8,9 @@ export class EntityTableModel {
     readonly root: Locator;
     readonly pagination: Locator;
     readonly itemsPerPage: Locator;
+    // the notice above the table for rows the GUI couldn't read, and its "Copy details"
+    readonly skippedRowsNotice: Locator;
+    readonly skippedRowsCopyButton: Locator;
 
     constructor(page: Page, testIdBase: string) {
         this.page = page;
@@ -15,6 +18,10 @@ export class EntityTableModel {
         this.root = page.getByTestId(`${testIdBase}-table`);
         this.pagination = page.getByTestId(`${testIdBase}-pagination`);
         this.itemsPerPage = page.getByTestId(`${testIdBase}-items-per-page`);
+        this.skippedRowsNotice = page.getByTestId(`${testIdBase}-skipped-rows`);
+        this.skippedRowsCopyButton = page.getByTestId(
+            `${testIdBase}-skipped-rows-copy`,
+        );
     }
 
     async expectVisible() {
@@ -98,6 +105,31 @@ export class EntityTableModel {
 
     async expectRowAbsent(id: string | number) {
         await expect(this.row(id)).toHaveCount(0);
+    }
+
+    // the ids of the rows the table shows, top to bottom
+    async rowIds() {
+        const prefix = `${this.testIdBase}-row-`;
+        const testIds = await this.root
+            .locator("tbody tr[data-testid]")
+            .evaluateAll((elements) =>
+                elements.map(
+                    (element) => element.getAttribute("data-testid") ?? "",
+                ),
+            );
+        return testIds.map((testId) => testId.slice(prefix.length));
+    }
+
+    // the rows the table shows, top to bottom, exactly these
+    async expectRows(ids: readonly (string | number)[]) {
+        await expect.poll(() => this.rowIds()).toEqual(ids.map(String));
+    }
+
+    // the rows the table shows, exactly these, in any order (for a list the backend doesn't sort)
+    async expectRowsInAnyOrder(ids: readonly (string | number)[]) {
+        await expect
+            .poll(async () => (await this.rowIds()).sort())
+            .toEqual(ids.map(String).sort());
     }
 
     async expectStatusText(id: string | number, text: "Active" | "Inactive") {

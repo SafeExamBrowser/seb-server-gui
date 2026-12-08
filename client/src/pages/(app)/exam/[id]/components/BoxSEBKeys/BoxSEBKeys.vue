@@ -1,47 +1,41 @@
 <template>
     <DetailBox :title="$t('examDetail.boxes.sebKeys.title')">
         <template #action>
-            <SebKeysEditDialog
-                :exam-id="examId"
-                :disabled="editDisabled"
-                @change="saveSEBKeys.mutateAsync"
-            />
+            <SebKeysEditDialog :exam-id="examId" :disabled="editDisabled" />
         </template>
 
-        <LoadingFallbackComponent :loading="lastModifiedLoading">
-            <KeyValueList
-                v-if="items.value && items.value.length > 0"
-                :items="items.value"
-                class="pt-4"
-            />
+        <LoadingFallbackComponent
+            :loading="lastModifiedLoading || loading"
+            :errors="error ? [error] : []"
+        >
+            <KeyValueList v-if="items.length > 0" :items="items" class="pt-4" />
         </LoadingFallbackComponent>
     </DetailBox>
 </template>
 
 <script setup lang="ts">
-import { Ref } from "vue";
+import { toRef } from "vue";
 
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import KeyValueList from "@/components/widgets/keyValueList/KeyValueList.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ConfigurationNodeInfo } from "@/models/seb-server/configurationNode.ts";
-import { SEBKeys } from "@/models/seb-server/sebKeys.ts";
-import { useSaveSEBKeys } from "@/pages/(app)/exam/[id]/components/BoxSEBKeys/composables/api/useSaveSEBKeys.ts";
 
 import SebKeysEditDialog from "./components/SebKeysEditDialog.vue";
+import { useSEBKeyItems } from "./composables/useSEBKeyItems.ts";
 
 const props = defineProps<{
-    // hasBEK: boolean;
     examId: number;
+    // exams with URL have no assessment tool to check browser exam keys
+    hasBrowserExamKeys: boolean;
     lastModifiedItems: KeyValueItem[];
     lastModifiedLoading: boolean;
     editDisabled: boolean;
-
-    items: Ref<KeyValueItem[] | undefined>;
-    sebKeys: Ref<SEBKeys | undefined>;
-    configNode: Ref<ConfigurationNodeInfo | undefined>;
 }>();
 
-const saveSEBKeys = useSaveSEBKeys(props.sebKeys);
+const { items, loading, error } = useSEBKeyItems(
+    props.examId,
+    toRef(() => props.hasBrowserExamKeys),
+    toRef(() => props.lastModifiedItems),
+);
 </script>

@@ -2,23 +2,23 @@ import { computed, Ref } from "vue";
 
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
+import { useImportSEBSettingsMutation } from "@/pages/(app)/exam-template/api/useImportSEBSettingsMutation.ts";
+import { SEB_SETTINGS_IMPORT_FIELD } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/sebSettingsImportFormConfig.ts";
 import {
     SEBSettingsImportItemTransient,
     toCSEBSettingsImportItem,
 } from "@/pages/(app)/exam-template/create/components/stepSEBSettings/types";
-
-import { useSEBSettingsImport } from "./api/useSEBSettingsImport";
+import { markErrorHandled } from "@/services/errors/handledErrors.ts";
 
 export const useSEBSettingsImportForm = (
-    configurationTemplateId: string,
+    configurationTemplateId: number,
     {
         onSuccess,
     }: {
         onSuccess: () => void;
     },
 ) => {
-    const { mutateData: importSEBSettings, error: uploadError } =
-        useSEBSettingsImport();
+    const { mutateAsync: importSEBSettings } = useImportSEBSettingsMutation();
 
     const getEmptyItem = (): SEBSettingsImportItemTransient => ({
         file: undefined,
@@ -53,7 +53,7 @@ export const useSEBSettingsImportForm = (
         return [
             {
                 type: "file" as const,
-                name: "file",
+                name: SEB_SETTINGS_IMPORT_FIELD.file,
                 model: file,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.file.label",
@@ -67,7 +67,7 @@ export const useSEBSettingsImportForm = (
             },
             {
                 type: "password" as const,
-                name: "password",
+                name: SEB_SETTINGS_IMPORT_FIELD.password,
                 model: password,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.password.label",
@@ -75,7 +75,7 @@ export const useSEBSettingsImportForm = (
             },
             {
                 type: "password" as const,
-                name: "quitPassword",
+                name: SEB_SETTINGS_IMPORT_FIELD.quitPassword,
                 model: quitPassword,
                 label: i18n.global.t(
                     "sebSettings.importDialog.fields.quitPassword.label",
@@ -89,17 +89,19 @@ export const useSEBSettingsImportForm = (
     ): Promise<void> => {
         const item = toCSEBSettingsImportItem(itemTransient);
 
-        await importSEBSettings({
-            file: item.file,
-            fileName: item.file.name,
-            configurationTemplateId: configurationTemplateId,
-            password: item.password,
-            quitPassword: item.quitPassword,
-        });
-
-        if (uploadError.value) {
+        try {
+            await importSEBSettings({
+                configurationNodeId: configurationTemplateId,
+                file: item.file,
+                password: item.password,
+                quitPassword: item.quitPassword,
+            });
+        } catch (error) {
+            // the dialog shows the generic message instead of the backend's
+            markErrorHandled(error);
             throw new Error(
                 i18n.global.t("sebSettings.importDialog.errors.generic"),
+                { cause: error },
             );
         }
 

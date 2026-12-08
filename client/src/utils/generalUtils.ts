@@ -1,18 +1,10 @@
 import i18n from "@/i18n";
+import { isKnownEnumValue } from "@/models/codecs.ts";
+import { EXAM_STATUS_VALUES, examStatusColor } from "@/models/exam.ts";
 import {
     scheduledDeleteStatusColor,
     ScheduledDeleteStatusEnum,
 } from "@/models/scheduledDeletion.ts";
-import {
-    LMSFeatureEnum,
-    LMSTypeEnum,
-    LMSTypeFeatureMappig,
-} from "@/models/seb-server/assessmentToolEnums";
-import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum";
-import {
-    examStatusColor,
-    ExamStatusEnum,
-} from "@/models/seb-server/examFiltersEnum";
 
 type I18nLike = { t: (key: string, ...args: unknown[]) => string };
 
@@ -28,24 +20,14 @@ export function translate(
     return i18n.global.t(key);
 }
 
-export function findEnumValue<T extends Record<string, string | number>>(
-    enumObj: T,
-    value: string | undefined | null,
-): T[keyof T] | null {
-    if (value == null) {
-        return null;
+export function getExamStatusFilterColor(status: unknown) {
+    if (
+        typeof status !== "string" ||
+        !isKnownEnumValue(EXAM_STATUS_VALUES, status)
+    ) {
+        return "";
     }
-
-    return Object.values(enumObj).includes(value)
-        ? (value as T[keyof T])
-        : null;
-}
-
-export function getExamStatusFilterColor(
-    status: ExamStatusEnum | null,
-): string {
-    if (!status) return "";
-    return examStatusColor[status] ?? "";
+    return examStatusColor[status];
 }
 
 export function getScheduledDeleteStatusFilterColor(
@@ -53,22 +35,6 @@ export function getScheduledDeleteStatusFilterColor(
 ): string {
     if (!status) return "";
     return scheduledDeleteStatusColor[status] ?? "";
-}
-
-export function getClientGroupDescription(
-    clientGroup: ClientGroupEnum | null,
-    i18nParam: I18nLike | null,
-): string {
-    if (clientGroup === ClientGroupEnum.IP_V4_RANGE) {
-        return translate("clientGroups.description.ip[0]", i18nParam);
-    }
-    if (clientGroup === ClientGroupEnum.CLIENT_OS) {
-        return translate("clientGroups.description.os[0]", i18nParam);
-    }
-    if (clientGroup === ClientGroupEnum.NAME_ALPHABETICAL_RANGE) {
-        return translate("clientGroups.description.alphabetical[0]", i18nParam);
-    }
-    return "";
 }
 
 export function createStringCommaList(values: number[] | string[]): string {
@@ -95,39 +61,8 @@ export function createNumberIdList(ids: string | null | undefined): number[] {
     return ids.split(",").map((id) => parseInt(id));
 }
 
-export function hasLMSFeature(
-    lmsTypeString: string,
-    feature: LMSFeatureEnum,
-): boolean {
-    const type: LMSTypeEnum | null = findEnumValue(LMSTypeEnum, lmsTypeString);
-    if (type == null) {
-        return false;
-    }
-
-    const features: LMSFeatureEnum[] | undefined =
-        LMSTypeFeatureMappig.get(type);
-    if (features == null) {
-        return false;
-    }
-
-    return features.includes(feature);
-}
-
-export function stringToBoolean(booleanValue: string): boolean {
-    return (
-        booleanValue === "true" ||
-        booleanValue === "True" ||
-        booleanValue === "TRUE"
-    );
-}
-
 export function wait(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export function parseIfNumber(value: string): string | number {
-    const num = Number(value);
-    return !isNaN(num) ? num : value;
 }
 
 export function formatPing(milliseconds: number | null): string {

@@ -37,17 +37,14 @@ const props = defineProps<{
     modelValue: SEBSettingsSingeValueModel;
     name: string;
     label: string;
-    labels?: boolean;
+    optionLabelI18nKeys?: Record<string, string>;
     tooltip?: boolean;
     disabled?: boolean;
 }>();
 
 const selectValue = ref<string>(props.modelValue.getStringValue(props.name));
 const selectAttributes = ref<SEBValueAttributes[]>(
-    props.modelValue.getAttributes(
-        props.name,
-        props.labels ? props.label : null,
-    ),
+    props.modelValue.getAttributes(props.name, props.optionLabelI18nKeys),
 );
 
 // defineExpose({

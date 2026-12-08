@@ -200,6 +200,25 @@ export const EXAM_TEMPLATE_NAMES = [9201, 9202].map((id) => ({
     name: `e2e-exam-template-${id}`,
 }));
 
+// The client groups of the VDI template, which the exam create wizard offers (6.2 C).
+export const VDI_TEMPLATE_OS_GROUP = {
+    id: 1,
+    examTemplateId: 8,
+    name: "e2e-template-vdi-group-os",
+    type: "CLIENT_OS",
+    clientOS: "WINDOWS",
+    screenProctoringEnabled: false,
+};
+export const VDI_TEMPLATE_IP_GROUP = {
+    id: 2,
+    examTemplateId: 8,
+    name: "e2e-template-vdi-group-ip",
+    type: "IP_V4_RANGE",
+    ipRangeStart: "10.0.0.1",
+    ipRangeEnd: "10.0.0.50",
+    screenProctoringEnabled: false,
+};
+
 export const EXAM_TEMPLATES = [
     {
         id: 7,
@@ -253,7 +272,7 @@ export const EXAM_TEMPLATES = [
         lmsIntegration: true,
         clientConfigurationId: 1001,
         indicatorTemplates: [],
-        CLIENT_GROUP_TEMPLATES: [],
+        CLIENT_GROUP_TEMPLATES: [VDI_TEMPLATE_OS_GROUP, VDI_TEMPLATE_IP_GROUP],
         EXAM_ATTRIBUTES: {
             spsCollectingStrategy: "APPLY_SEB_GROUPS",
             spsCollectingGroupName: "Fallback Group",
@@ -471,8 +490,10 @@ export const EXAM_TEMPLATE_1 = {
 
 // The configuration template (SEB Settings) referenced by EXAM_TEMPLATE_1.configurationTemplateId.
 export const EXAM_TEMPLATE_1_CONFIGURATION_NODE = {
-    id: String(EXAM_TEMPLATE_1.configurationTemplateId),
+    id: EXAM_TEMPLATE_1.configurationTemplateId,
+    institutionId: EXAM_TEMPLATE_1.institutionId,
     name: EXAM_TEMPLATE_1.name,
+    type: "TEMPLATE",
     lastUpdateTime: "2026-11-11T10:25:00.000Z",
     lastUpdateUserName: "jdoe (Doe John)",
 };
@@ -712,6 +733,17 @@ export function userAccountRows(browser: string) {
     ];
 }
 
+// The exam configuration the mock backend maps every exam to (the real backend creates one per
+// exam). The SEB settings and SEB keys boxes of the exam detail page read it.
+export const DEFAULT_EXAM_CONFIGURATION_NODE = {
+    id: 9361,
+    institutionId: 11,
+    name: "e2e-exam-configuration",
+    type: "EXAM_CONFIG",
+    lastUpdateTime: "2026-11-18T09:30:00.000Z",
+    lastUpdateUserName: "jdoe (Doe John)",
+};
+
 // e2e-authored fixture rows for the 06-exam/07-monitoring/08-analyze/09-archive
 // specs (no upstream Flyway seed to mirror here: exam/monitoring/analyze/
 // archive have no dedicated *ListConfig.ts and instead hit `/exam` and
@@ -720,6 +752,7 @@ export function userAccountRows(browser: string) {
 export const UPCOMING_EXAM = {
     id: 9201,
     institutionId: 11,
+    externalId: "e2e-getall-quiz-01",
     quizName: "e2e-getall-exam-01",
     quizStartTime: "2026-01-10T08:00:00.000Z",
     quizEndTime: "2026-01-10T10:00:00.000Z",
@@ -737,6 +770,7 @@ export const UPCOMING_EXAM = {
 export const URL_EXAM = {
     id: 9202,
     institutionId: 11,
+    externalId: "e2e-getall-quiz-02",
     quizName: "e2e-getall-exam-02",
     quizStartTime: "2026-01-11T08:00:00.000Z",
     quizEndTime: "2026-01-11T10:00:00.000Z",
@@ -756,6 +790,7 @@ export const EXAMS = [
     {
         id: 9203,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-03",
         quizName: "e2e-getall-exam-03",
         quizStartTime: "2026-01-12T08:00:00.000Z",
         quizEndTime: "2026-01-12T10:00:00.000Z",
@@ -766,6 +801,7 @@ export const EXAMS = [
     {
         id: 9204,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-04",
         quizName: "e2e-getall-exam-04",
         quizStartTime: "2026-01-13T08:00:00.000Z",
         quizEndTime: "2026-01-13T10:00:00.000Z",
@@ -777,6 +813,7 @@ export const EXAMS = [
     {
         id: 9205,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-05",
         quizName: "e2e-getall-exam-05",
         quizStartTime: "2026-01-14T08:00:00.000Z",
         quizEndTime: "2026-01-14T10:00:00.000Z",
@@ -787,6 +824,7 @@ export const EXAMS = [
     {
         id: 9206,
         institutionId: 11,
+        externalId: "e2e-getall-quiz-06",
         quizName: "e2e-getall-exam-06",
         quizStartTime: "2026-01-15T08:00:00.000Z",
         quizEndTime: "2026-01-15T10:00:00.000Z",

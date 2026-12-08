@@ -1,8 +1,12 @@
+import type { Request } from "@playwright/test";
+
+import en from "@/i18n/locales/en.json" with { type: "json" };
+
 import { ARCHIVE_COLUMN } from "../../shared/page-models/models/archive/archive-list.model.ts";
 import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
-// useArchiveExams.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
+// useArchiveList.ts defaults status to "ARCHIVED,FINISHED,RUNNING" whenever
 // no status filter is selected, so the up-coming/test-run seeded exams are
 // never visible here without an explicit (and irrelevant) filter.
 const searchName = "e2e-getall-exam";
@@ -123,14 +127,16 @@ test.describe("09 Archive - READ Get All", () => {
     test("D shows error UI when the list request fails with 500", async ({
         archiveExams,
     }) => {
-        await archiveExams.page.route(/\/api\/exam(?:$|\?)/i, (route) =>
-            route.fulfill({
-                status: 500,
-                contentType: "application/json",
-                body: JSON.stringify({
-                    message: "Internal Server Error (forced by Playwright)",
+        await archiveExams.page.route(
+            /\/api\/admin-api\/v1\/exam(?:$|\?)/i,
+            (route) =>
+                route.fulfill({
+                    status: 500,
+                    contentType: "application/json",
+                    body: JSON.stringify({
+                        message: "Internal Server Error (forced by Playwright)",
+                    }),
                 }),
-            }),
         );
 
         await archiveExams.page.goto(archiveExams.config.route);
@@ -161,7 +167,9 @@ test.describe("09 Archive - READ Get All", () => {
             await expectNoRequest({
                 page: archiveExams.page,
                 method: "PATCH",
-                urlRegex: new RegExp(`/api/exam/${finishedSpsId}/archive`),
+                urlRegex: new RegExp(
+                    `/api/admin-api/v1/exam/${finishedSpsId}/archive`,
+                ),
                 action: () => archiveExams.archiveDialogCancelButton().click(),
             });
 
@@ -195,5 +203,98 @@ test.describe("09 Archive - READ Get All", () => {
         await expect(
             archiveExams.page.getByText("No Data Available"),
         ).toBeVisible();
+    });
+
+    test("H asks for running, finished and archived exams unless one of them is selected", async ({
+        archiveExams,
+    }) => {
+        const archiveStatuses =
+            /[?&]status=ARCHIVED(?:,|%2C)FINISHED(?:,|%2C)RUNNING(?:&|$)/;
+
+        await test.step("without a status filter", async () => {
+            await archiveExams.goto();
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.search(searchName),
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an up-coming status from the URL", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                async () => {
+                    await archiveExams.page.goto(
+                        `${archiveExams.config.route}?search=${searchName}&status=UP_COMING`,
+                    );
+                },
+                { urlMustContain: [archiveStatuses] },
+            );
+        });
+
+        await test.step("with an archive status", async () => {
+            await archiveExams.expectListRequestSucceeded(
+                () => archiveExams.toggleStatusFilter("FINISHED"),
+                { urlMustContain: [/[?&]status=FINISHED(?:&|$)/] },
+            );
+        });
+    });
+
+    test("I confirming the archive dialog archives the exam", async ({
+        archiveExams,
+    }) => {
+        const isArchive = (request: Request) =>
+            request.method() === "PATCH" &&
+            new RegExp(`/api/admin-api/v1/exam/${finishedSpsId}/archive$`).test(
+                new URL(request.url()).pathname,
+            );
+        await archiveExams.goto();
+        await archiveExams.expectListRequestSucceeded(() =>
+            archiveExams.search(searchName),
+        );
+
+        await test.step("archive the finished exam", async () => {
+            const request = archiveExams.page.waitForRequest(isArchive);
+            await archiveExams.archive(finishedSpsId);
+            await request;
+        });
+
+        await test.step("the row shows it archived and offers no archive any more", async () => {
+            await expect(
+                archiveExams.table.cell(finishedSpsId, ARCHIVE_COLUMN.status),
+            ).toHaveText(en.ARCHIVED);
+            await expect(archiveExams.archiveButton(finishedSpsId)).toHaveCount(
+                0,
+            );
+        });
+    });
+
+    test("J the switch of an archived exam sends the change of its exclusion from deletion", async ({
+        archiveExams,
+    }) => {
+        const isUnmark = (request: Request) =>
+            request.method() === "POST" &&
+            new RegExp(
+                `/api/admin-api/v1/scheduled-delete/${archivedId}/unmark-exclude$`,
+            ).test(new URL(request.url()).pathname);
+        await archiveExams.goto();
+        await archiveExams.expectListRequestSucceeded(() =>
+            archiveExams.search(searchName),
+        );
+
+        await test.step("only the archived exam has the switch, and it is on", async () => {
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(archivedId),
+            ).toBeChecked();
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(finishedUndefinedId),
+            ).toHaveCount(0);
+        });
+
+        await test.step("switching it off unmarks the exam and reloads the list", async () => {
+            const unmarkRequest = archiveExams.page.waitForRequest(isUnmark);
+            await archiveExams.expectListRequestSucceeded(() =>
+                archiveExams.excludeFromDeletionSwitch(archivedId).click(),
+            );
+            await unmarkRequest;
+        });
     });
 });

@@ -25,7 +25,7 @@ import CrudTable from "@/components/widgets/crudTable/CrudTable.vue";
 import { useTable } from "@/components/widgets/indicatorsTable/composables/useTable.ts";
 import { IndicatorsTableDeps } from "@/components/widgets/indicatorsTable/types.ts";
 import type { HeadingLevel } from "@/components/widgets/types";
-import { IndicatorExisting } from "@/models/seb-server/examTemplate.ts";
+import { IndicatorExisting } from "@/models/examTemplate.ts";
 
 const { deps, headingLevel = undefined } = defineProps<{
     deps: IndicatorsTableDeps;

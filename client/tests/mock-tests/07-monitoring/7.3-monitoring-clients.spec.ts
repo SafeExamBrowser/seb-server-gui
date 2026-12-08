@@ -1,21 +1,25 @@
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
-import { MonitoringBulkActionEnum } from "@/models/seb-server/monitoringEnums.ts";
+import {
+    CLIENT_INSTRUCTION_TYPE,
+    type DisplayedClientState,
+} from "@/models/monitoringConnection.ts";
+import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
 
 import { MONITORING_CLIENTS_FILTER } from "../../shared/page-models/models/monitoring/monitoring-clients.model.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import { parseFilterHeaders } from "../mocks/monitoring-mock-backend.ts";
 import {
+    CLIENT_STATUS,
     connectionsInState,
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
+    NOTIFICATION_FLAGS,
 } from "../mocks/monitoring-mock-data.ts";
 
 const ALL_CLIENTS = { "show-all": "true" };
 
-const sessionNames = (...states: ConnectionStatusEnum[]) =>
+const sessionNames = (...states: DisplayedClientState[]) =>
     MONITORING_CONNECTIONS.filter((c) => states.includes(c.status)).map(
         (c) => c.examUserSessionId,
     );
@@ -84,10 +88,7 @@ test.describe("07 Monitoring - Client list", () => {
 
         await test.step("only active and missing clients are listed", async () => {
             await monitoringClients.expectRowNames(
-                sessionNames(
-                    ConnectionStatusEnum.ACTIVE,
-                    ConnectionStatusEnum.MISSING,
-                ),
+                sessionNames(CLIENT_STATUS.ACTIVE, CLIENT_STATUS.MISSING),
             );
         });
     });
@@ -100,7 +101,7 @@ test.describe("07 Monitoring - Client list", () => {
         await test.step("toggle the Ready state filter", async () => {
             await monitoringClients.toggleFilter(
                 MONITORING_CLIENTS_FILTER.states,
-                ConnectionStatusEnum.READY,
+                CLIENT_STATUS.READY,
             );
         });
 
@@ -109,7 +110,7 @@ test.describe("07 Monitoring - Client list", () => {
                 "show-states": "READY",
             });
             await monitoringClients.expectRowNames(
-                sessionNames(ConnectionStatusEnum.READY),
+                sessionNames(CLIENT_STATUS.READY),
             );
         });
 
@@ -170,7 +171,7 @@ test.describe("07 Monitoring - Client list", () => {
             );
             await monitoringClients.confirmAction();
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_FORCE_LOCK_SCREEN,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_FORCE_LOCK_SCREEN,
                 connectionToken: "token-2,token-3,token-8",
                 attributes: { message },
             });
@@ -201,7 +202,7 @@ test.describe("07 Monitoring - Client list", () => {
             );
             await monitoringClients.confirmAction();
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_QUIT,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_QUIT,
                 connectionToken: "token-1,token-2,token-3",
             });
         });
@@ -282,7 +283,7 @@ test.describe("07 Monitoring - Client list", () => {
         const activeQuery = { "show-states": "ACTIVE" };
         const activeNames = connectionsInState(
             MONITORING_CONNECTIONS,
-            ConnectionStatusEnum.ACTIVE,
+            CLIENT_STATUS.ACTIVE,
         ).map((c) => c.examUserSessionId);
 
         await test.step("open the client list with a state filter", async () => {
@@ -304,6 +305,105 @@ test.describe("07 Monitoring - Client list", () => {
             await monitoringClient.backToClientList();
             await monitoringClients.expectQuery(MONITORED_EXAM_ID, activeQuery);
             await monitoringClients.expectRowNames(activeNames);
+        });
+    });
+
+    test("K a group chip opens the values of the group", async ({
+        monitoringClients,
+    }) => {
+        const roomA = MONITORING_CLIENT_GROUPS[0];
+        const [ipRangeStart, ipRangeEnd] = roomA.typeValue.split(" - ");
+        const member = MONITORING_CONNECTIONS.find((c) =>
+            c.groupIds.includes(roomA.id),
+        );
+        if (!member) {
+            throw new Error("the mock data needs a client in Room A");
+        }
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+
+        await test.step("open the group of a client", async () => {
+            await monitoringClients.openGroupDialog(
+                member.examUserSessionId,
+                roomA.name,
+            );
+        });
+
+        await test.step("the dialog shows its name and IP range", async () => {
+            await monitoringClients.expectGroupDialogValues({
+                name: roomA.name,
+                ipRangeStart,
+                ipRangeEnd,
+            });
+        });
+    });
+
+    test("L a raised hand shows after the next poll, also in a hidden tab", async ({
+        monitoringClients,
+        mockBackend,
+    }) => {
+        const client = MONITORING_CONNECTIONS.find(
+            (c) => c.status === CLIENT_STATUS.ACTIVE && c.flags === 0,
+        );
+        const connection =
+            client && mockBackend.connections.get(client.connectionToken);
+        if (!client || !connection) {
+            throw new Error(
+                "the mock data needs an active client without notifications",
+            );
+        }
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+        await monitoringClients.expectRaiseHandIcon(
+            client.examUserSessionId,
+            false,
+        );
+
+        await test.step("the tab goes to the background", async () => {
+            await monitoringClients.hideTab();
+        });
+
+        await test.step("the client raises its hand", async () => {
+            connection.flags |= NOTIFICATION_FLAGS.RAISE_HAND;
+        });
+
+        await test.step("the table shows it after the next poll (every 2 s)", async () => {
+            await monitoringClients.expectRaiseHandIcon(
+                client.examUserSessionId,
+                true,
+            );
+        });
+    });
+
+    test("M sorting by name or connection info orders the rows", async ({
+        monitoringClients,
+    }) => {
+        const byName = MONITORING_CONNECTIONS.map(
+            (c) => c.examUserSessionId,
+        ).sort((a, b) => a.localeCompare(b, "en"));
+        // the sort is stable: clients with the same connection info keep their order
+        const byConnectionInfo = [...MONITORING_CONNECTIONS]
+            .sort((a, b) => a.sebInfo.localeCompare(b.sebInfo, "en"))
+            .map((c) => c.examUserSessionId);
+        await monitoringClients.gotoWithQuery(MONITORED_EXAM_ID, ALL_CLIENTS);
+
+        await test.step("a click on the name header sorts ascending", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderNameSession,
+            );
+            await monitoringClients.expectRowOrder(byName);
+        });
+
+        await test.step("a second click sorts descending", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderNameSession,
+            );
+            await monitoringClients.expectRowOrder([...byName].reverse());
+        });
+
+        await test.step("a click on the connection info header sorts by it", async () => {
+            await monitoringClients.sortBy(
+                en.monitoringClients.main.tableHeaderConnectionInfo,
+            );
+            await monitoringClients.expectRowOrder(byConnectionInfo);
         });
     });
 });

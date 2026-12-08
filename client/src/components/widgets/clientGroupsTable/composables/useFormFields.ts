@@ -5,8 +5,7 @@ import {
     RuleAliases,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
-import { ClientGroupEnum } from "@/models/seb-server/clientGroupEnum.ts";
-import { ClientGroupExisting } from "@/models/seb-server/examTemplate.ts";
+import { ClientGroupExisting } from "@/models/clientGroup.ts";
 
 import { useFormFieldsBasic } from "./useFormFieldsBasic.ts";
 import { useFormFieldsScreenProctoring } from "./useFormFieldsScreenProctoring.ts";
@@ -24,13 +23,13 @@ export const useFormFields = (
     ): FormField[] =>
         [
             useFormFieldsBasic(clientGroup, rules, groups),
-            clientGroup.value.type === ClientGroupEnum.IP_V4_RANGE
+            clientGroup.value.type === "IP_V4_RANGE"
                 ? useFormFieldsTypeIPRange(clientGroup, rules)
                 : [],
-            clientGroup.value.type === ClientGroupEnum.CLIENT_OS
+            clientGroup.value.type === "CLIENT_OS"
                 ? useFormFieldsTypeClientOS(clientGroup)
                 : [],
-            clientGroup.value.type === ClientGroupEnum.NAME_ALPHABETICAL_RANGE
+            clientGroup.value.type === "NAME_ALPHABETICAL_RANGE"
                 ? useFormFieldsTypeNameAlphabeticalRange(clientGroup, rules)
                 : [],
             useFormFieldsScreenProctoring(

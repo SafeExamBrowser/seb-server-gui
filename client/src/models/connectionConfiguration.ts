@@ -1,40 +1,26 @@
 import { z } from "zod";
 
 import {
+    zEntityName,
     zPageSebClientConfig,
     zSebClientConfig,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { isoDateTimeCodec } from "@/models/codecs.ts";
+import {
+    isoDateTimeCodec,
+    requiredInt,
+    tolerantEnum,
+} from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
-// The generated id / institutionId are optional (server-assigned on create); promote
-// them to required app values via a codec (keeps the wire input optional so decode stays
-// type-safe) instead of .unwrap().
-const requiredId = z.codec(zSebClientConfig.shape.id, z.int(), {
-    decode: (id) => {
-        if (id === undefined) {
-            throw new Error(
-                "Connection configuration response is missing its id",
-            );
-        }
-        return id;
-    },
-    encode: (id) => id,
-});
+// The generated id / institutionId are optional (server-assigned on create).
+const requiredId = requiredInt(
+    zSebClientConfig.shape.id,
+    "Connection configuration response is missing its id",
+);
 
-const requiredInstitutionId = z.codec(
+const requiredInstitutionId = requiredInt(
     zSebClientConfig.shape.institutionId,
-    z.int(),
-    {
-        decode: (institutionId) => {
-            if (institutionId === undefined) {
-                throw new Error(
-                    "Connection configuration response is missing its institution id",
-                );
-            }
-            return institutionId;
-        },
-        encode: (institutionId) => institutionId,
-    },
+    "Connection configuration response is missing its institution id",
 );
 
 // Read model: keep the fields the app uses, drop the write-only password/secret fields
@@ -64,6 +50,10 @@ export const connectionConfigurationSchema = zSebClientConfig
         institutionId: requiredInstitutionId,
         date: isoDateTimeCodec.optional(),
         lastUpdateTime: isoDateTimeCodec.optional(),
+        sebConfigPurpose: tolerantEnum(zSebClientConfig.shape.sebConfigPurpose),
+        vdiSetup: tolerantEnum(
+            zSebClientConfig.shape.vdiSetup.unwrap(),
+        ).optional(),
     });
 export type ConnectionConfiguration = z.infer<
     typeof connectionConfigurationSchema
@@ -79,8 +69,16 @@ export const connectionConfigurationPageSchema = zPageSebClientConfig
     .extend({
         content: z.array(connectionConfigurationSchema).optional(),
     });
-export type ConnectionConfigurationPage = z.infer<
-    typeof connectionConfigurationPageSchema
+export type ConnectionConfigurationPage = DecodedPage<
+    z.infer<typeof connectionConfigurationPageSchema>
+>;
+
+export const connectionConfigurationNameSchema = zEntityName.pick({
+    modelId: true,
+    name: true,
+});
+export type ConnectionConfigurationName = z.infer<
+    typeof connectionConfigurationNameSchema
 >;
 
 // Create/edit body is the SebClientConfig entity (T == M). Pick the writable fields;
@@ -113,6 +111,7 @@ export type ConnectionConfigurationCreateRequest = z.infer<
 // Derived from the generated enum so the value set can't drift from the backend.
 export const SEB_CONFIG_PURPOSES =
     connectionConfigurationCreateSchema.shape.sebConfigPurpose.options;
+export const VDI_SETUPS = zSebClientConfig.shape.vdiSetup.unwrap().options;
 
 // Edit is a JSON PUT of the full entity: the create body plus the persisted id and
 // the institution it belongs to.

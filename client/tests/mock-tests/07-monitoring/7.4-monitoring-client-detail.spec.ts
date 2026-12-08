@@ -1,32 +1,34 @@
 import type { Request } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
-import { ConnectionStatusEnum } from "@/models/seb-server/connectionStatusEnum.ts";
-import { InstructionEnum } from "@/models/seb-server/instructionEnum.ts";
+import { CLIENT_INSTRUCTION_TYPE } from "@/models/monitoringConnection.ts";
 
 import type { ClientAction } from "../../shared/page-models/models/monitoring/monitoring-client.model.ts";
 import { expect, test } from "../fixtures/table-list-fixtures";
 import {
     CLIENT_EVENTS,
+    CLIENT_STATUS,
     connectionsInState,
     LOCK_MESSAGE,
     MONITORED_EXAM_ID,
     MONITORED_EXAM_WITH_SPS_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
+    notification,
+    NOTIFICATION_FLAGS,
     RAISE_HAND_TEXT,
 } from "../mocks/monitoring-mock-data.ts";
 
 const ACTION_STATES = [
-    ConnectionStatusEnum.ACTIVE,
-    ConnectionStatusEnum.MISSING,
-    ConnectionStatusEnum.CLOSED,
-    ConnectionStatusEnum.DISABLED,
+    CLIENT_STATUS.ACTIVE,
+    CLIENT_STATUS.MISSING,
+    CLIENT_STATUS.CLOSED,
+    CLIENT_STATUS.DISABLED,
 ] as const;
 
 const CLIENT_ACTIONS = ["lock", "quit", "markCancelled"] as const;
 
-// the per-state rules of connectionStateBehavior in MonitoringDetailsContextPanel.vue
+// the per-state rules of CLIENT_STATE_BEHAVIOR in MonitoringDetailsContextPanel.vue
 const ALLOWED_ACTIONS: Record<
     (typeof ACTION_STATES)[number],
     Record<ClientAction, boolean>
@@ -42,6 +44,9 @@ const isPost = (path: RegExp) => (request: Request) =>
 
 const isLogSearch = (request: Request) =>
     request.url().includes("/seb-client-event/search");
+
+// the page refreshes the connection and its notifications every 5 s
+const NEXT_POLL = { timeout: 10_000 };
 
 // newest first, like the log table
 const logTexts = (type?: string) =>
@@ -122,7 +127,7 @@ test.describe("07 Monitoring - Client detail", () => {
 
         await test.step("the request is SEB_FORCE_LOCK_SCREEN with the message", async () => {
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_FORCE_LOCK_SCREEN,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_FORCE_LOCK_SCREEN,
                 connectionToken: "token-3",
                 attributes: { message },
             });
@@ -196,7 +201,7 @@ test.describe("07 Monitoring - Client detail", () => {
 
         await test.step("the request is SEB_QUIT", async () => {
             expect((await request).postDataJSON()).toMatchObject({
-                type: InstructionEnum.SEB_QUIT,
+                type: CLIENT_INSTRUCTION_TYPE.SEB_QUIT,
                 connectionToken: "token-3",
             });
         });
@@ -233,9 +238,13 @@ test.describe("07 Monitoring - Client detail", () => {
         monitoringClient,
     }) => {
         const page = monitoringClient.page;
+        const firstRequest = page.waitForRequest(isLogSearch);
         await monitoringClient.gotoClient(MONITORED_EXAM_ID, "token-1");
 
-        await test.step("the first page of logs is listed", async () => {
+        await test.step("the first page of logs is listed, newest first", async () => {
+            expect(
+                new URL((await firstRequest).url()).searchParams.get("sort"),
+            ).toBe("-serverTime");
             await monitoringClient.expectLogRows(logTexts().slice(0, 10));
         });
 
@@ -296,6 +305,48 @@ test.describe("07 Monitoring - Client detail", () => {
                 en.monitoringDetails.main.clientLogs,
             );
             await monitoringClient.expectLogRows(logTexts().slice(0, 10));
+        });
+    });
+    test("J a raised hand and a missing ping show after the next poll, also in a hidden tab", async ({
+        monitoringClient,
+        mockBackend,
+    }) => {
+        const client = MONITORING_CONNECTIONS.find(
+            (c) => c.status === CLIENT_STATUS.ACTIVE && c.flags === 0,
+        );
+        const connection =
+            client && mockBackend.connections.get(client.connectionToken);
+        if (!client || !connection) {
+            throw new Error(
+                "the mock data needs an active client without notifications",
+            );
+        }
+        await monitoringClient.gotoClient(
+            MONITORED_EXAM_ID,
+            client.connectionToken,
+        );
+        await monitoringClient.expectStatus(en.ACTIVE);
+
+        await test.step("the tab goes to the background", async () => {
+            await monitoringClient.hideTab();
+        });
+
+        await test.step("the client raises its hand, then its ping goes missing", async () => {
+            connection.flags |=
+                NOTIFICATION_FLAGS.RAISE_HAND | NOTIFICATION_FLAGS.MISSING;
+            mockBackend.notifications.set(client.connectionToken, [
+                notification(client.id, "RAISE_HAND", RAISE_HAND_TEXT),
+            ]);
+        });
+
+        await test.step("the page shows both after the next poll", async () => {
+            await expect(async () => {
+                await monitoringClient.expectNotificationCard(
+                    RAISE_HAND_TEXT,
+                    true,
+                );
+                await monitoringClient.expectStatus(en.MISSING);
+            }).toPass(NEXT_POLL);
         });
     });
 });

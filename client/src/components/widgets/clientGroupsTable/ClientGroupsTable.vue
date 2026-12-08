@@ -1,4 +1,8 @@
 <template>
+    <SkippedRowsNotice
+        :skipped-rows="deps.skippedRows?.value ?? []"
+        :data-test-id="clientGroupsTableConfig.testIdBase"
+    />
     <CrudTable :config="tableConfig" :heading-level="headingLevel">
         <template #item.type="{ item }">
             {{ getTranslatedType(item) }}
@@ -7,6 +11,7 @@
             <FieldScreenProctoringEnabled
                 :item="item"
                 :show="showScreenProctoring(item)"
+                :data-testid="`${clientGroupsTableConfig.testIdBase}-screen-proctoring`"
             />
         </template>
     </CrudTable>
@@ -17,17 +22,19 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRules } from "vuetify";
 
+import { clientGroupsTableConfig } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import FieldScreenProctoringEnabled from "@/components/widgets/clientGroupsTable/components/FieldScreenProctoringEnabled.vue";
 import { useTable } from "@/components/widgets/clientGroupsTable/composables/useTable.ts";
 import {
     ClientGroupForTable,
     ClientGroupsTableDeps,
     isFallbackGroup,
+    isScreenProctoringAllowedForGroups,
     TYPE_LABEL_I18N_KEYS,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import CrudTable from "@/components/widgets/crudTable/CrudTable.vue";
+import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { HeadingLevel } from "@/components/widgets/types";
-import { isScreenProctoringAllowedForGroups } from "@/models/seb-server/screenProctoring.ts";
 
 const { deps, headingLevel = undefined } = defineProps<{
     deps: ClientGroupsTableDeps;

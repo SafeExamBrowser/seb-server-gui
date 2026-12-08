@@ -48,6 +48,7 @@
                     :headers="list.headers"
                     :items="list.items"
                     :page-count="list.pageCount"
+                    :skipped-rows="list.skippedRows"
                     :items-per-page="list.options.itemsPerPage"
                     :options="list.options"
                     :loading="list.loading"
@@ -65,7 +66,7 @@
                     <template #cell-status="{ value, formattedValue }">
                         <EnumChip
                             :label="formattedValue"
-                            :color="examStatusColor[value as ExamStatusEnum]"
+                            :color="getExamStatusFilterColor(value)"
                         />
                     </template>
                     <template #cell-excludeFromDeletion="{ item, value }">
@@ -103,11 +104,8 @@ import {
     Prerequisite,
     useActionPrerequisites,
 } from "@/composables/useActionPrerequisites.ts";
-import {
-    examStatusColor,
-    ExamStatusEnum,
-} from "@/models/seb-server/examFiltersEnum.ts";
 import { GUIAction, GUIComponent, useAbilities } from "@/services/ability.ts";
+import { getExamStatusFilterColor } from "@/utils/generalUtils.ts";
 
 import { useExamOverview } from "./composables/useExamOverview.ts";
 

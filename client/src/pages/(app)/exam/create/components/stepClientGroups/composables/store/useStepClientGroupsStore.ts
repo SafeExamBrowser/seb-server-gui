@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { ClientGroup } from "@/models/seb-server/clientGroup.ts";
+import type { ClientGroupExisting } from "@/models/clientGroup.ts";
 
 const getInitialState = () => ({
     selectedClientGroups: [],
@@ -10,7 +10,7 @@ const getInitialState = () => ({
 export const useStepClientGroupsStore = defineStore(
     "createExam_stepClientGroups",
     () => {
-        const selectedClientGroups = ref<ClientGroup[]>(
+        const selectedClientGroups = ref<ClientGroupExisting[]>(
             getInitialState().selectedClientGroups,
         );
 

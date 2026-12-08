@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, type Ref } from "vue";
 import { useRoute } from "vue-router";
 
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
@@ -7,13 +7,14 @@ import type {
     FilterSectionDef,
 } from "@/components/widgets/filters/filterTypes.ts";
 import { parseFilterValues } from "@/components/widgets/filters/filterValues.ts";
-import { MonitoringHeaderEnum } from "@/models/seb-server/monitoringEnums.ts";
+import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
 import * as useMonitoringNavigation from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
+import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
-    CONNECTION_STATUS_DISPLAY_ORDER,
+    CLIENT_STATE_DISPLAY_ORDER,
     getConnectionStatusColor,
+    getConnectionStatusLabel,
 } from "@/utils/monitoringUtils.ts";
 
 const FILTER_KEYS = [
@@ -23,9 +24,10 @@ const FILTER_KEYS = [
     MonitoringHeaderEnum.SHOW_INDICATORS,
 ];
 
-export function useMonitoringClientsFilters() {
+export function useMonitoringClientsFilters(
+    overview: Readonly<Ref<MonitoringOverview | undefined>>,
+) {
     const route = useRoute();
-    const monitoringStore = useMonitoringStore();
 
     const filterValues = computed<TableFilters>(() => {
         const values: TableFilters = {};
@@ -35,6 +37,25 @@ export function useMonitoringClientsFilters() {
                 typeof queryValue === "string" ? queryValue : undefined;
         }
         return values;
+    });
+
+    // the list's request headers: every client without a filter in the url
+    const clientsFilter = computed(() => {
+        if (
+            Object.keys(route.query).length === 0 ||
+            route.query[MonitoringHeaderEnum.SHOW_ALL]
+        ) {
+            return { "show-all": true };
+        }
+        return {
+            "show-client-groups":
+                filterValues.value[MonitoringHeaderEnum.SHOW_CLIENT_GROUPS],
+            "show-states": filterValues.value[MonitoringHeaderEnum.SHOW_STATES],
+            "show-notifications":
+                filterValues.value[MonitoringHeaderEnum.SHOW_NOTIFCATION],
+            "show-indicators":
+                filterValues.value[MonitoringHeaderEnum.SHOW_INDICATORS],
+        };
     });
 
     const filterSections = computed<FilterSectionDef[]>(() => [
@@ -69,30 +90,27 @@ export function useMonitoringClientsFilters() {
     ]);
 
     function buildClientGroupOptions(): FilterOption[] {
-        const clientGroups =
-            monitoringStore.monitoringOverviewData?.clientGroups ?? [];
+        const clientGroups = overview.value?.clientGroups ?? [];
 
         return clientGroups.map((clientGroup) => ({
             value: clientGroup.id.toString(),
-            label: clientGroup.name,
+            label: clientGroup.name ?? "",
         }));
     }
 
     function buildClientStateOptions(): FilterOption[] {
-        const clientStates =
-            monitoringStore.monitoringOverviewData?.clientStates;
+        const clientStates = overview.value?.clientStates;
 
-        return CONNECTION_STATUS_DISPLAY_ORDER.map((state) => ({
+        return CLIENT_STATE_DISPLAY_ORDER.map((state) => ({
             value: state,
-            label: translate(state),
+            label: getConnectionStatusLabel(state),
             color: getConnectionStatusColor(state),
             count: clientStates?.[state] ?? 0,
         }));
     }
 
     function buildNotificationOptions(): FilterOption[] {
-        const notifications =
-            monitoringStore.monitoringOverviewData?.notifications ?? {};
+        const notifications = overview.value?.notifications ?? {};
 
         return Object.keys(notifications)
             .filter((notification) => notification !== "total")
@@ -103,8 +121,7 @@ export function useMonitoringClientsFilters() {
     }
 
     function buildIndicatorOptions(): FilterOption[] {
-        const indicators =
-            monitoringStore.monitoringOverviewData?.indicators ?? {};
+        const indicators = overview.value?.indicators ?? {};
 
         return Object.keys(indicators).map((indicator) => ({
             value: indicator,
@@ -142,6 +159,7 @@ export function useMonitoringClientsFilters() {
     }
 
     return {
+        clientsFilter,
         filterValues,
         filterSections,
         applyFilterValues,

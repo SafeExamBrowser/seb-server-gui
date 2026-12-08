@@ -2,14 +2,12 @@ import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 import i18n from "@/i18n";
-import { BasicSettings } from "@/models/seb-server/exam.ts";
-import {
-    ExamTypeEnum,
-    toSelectableExamType,
-} from "@/models/seb-server/examFiltersEnum.ts";
+import { EXAM_TYPE_VALUES } from "@/models/exam.ts";
+import type { BasicSettings } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
+import { useConsecutiveExamNamesQuery } from "@/pages/(app)/exam/api/useConsecutiveExamNamesQuery.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
-
-import { useConsecutiveExamNames } from "./api/useConsecutiveExamNames.ts";
 
 export const useBasicSettingsItems = (
     examId: number,
@@ -18,14 +16,12 @@ export const useBasicSettingsItems = (
 ) => {
     const {
         data: consecutiveExamNames,
-        loading: loadingConsecutiveExamNames,
-        error: errorConsecutiveExamNames,
-    } = useConsecutiveExamNames(String(examId));
-
-    const loading = computed(() => loadingConsecutiveExamNames.value);
+        isLoading: loading,
+        error: consecutiveExamNamesQueryError,
+    } = useConsecutiveExamNamesQuery(examId);
 
     const errors = computed(() =>
-        [errorConsecutiveExamNames.value].filter(
+        [toAppErrorOrUndefined(consecutiveExamNamesQueryError.value)].filter(
             (error) => error !== undefined,
         ),
     );
@@ -52,7 +48,10 @@ export const useBasicSettingsItems = (
                 key: "name",
                 type: "basic",
                 label: i18n.global.t("examDetail.info.name"),
-                value: { type: "string", value: basicSettings.value.quizName },
+                value: {
+                    type: "string",
+                    value: basicSettings.value.quizName ?? "",
+                },
             },
         ];
 
@@ -63,7 +62,7 @@ export const useBasicSettingsItems = (
                 label: i18n.global.t("examDetail.info.description"),
                 value: {
                     type: "string",
-                    value: basicSettings.value.quiz_description,
+                    value: basicSettings.value.quiz_description ?? "",
                 },
             });
         }
@@ -74,7 +73,7 @@ export const useBasicSettingsItems = (
             label: i18n.global.t("examDetail.info.url"),
             value: {
                 type: "link",
-                value: basicSettings.value.quiz_start_url,
+                value: basicSettings.value.quiz_start_url ?? "",
             },
         });
 
@@ -84,7 +83,7 @@ export const useBasicSettingsItems = (
             label: i18n.global.t("examDetail.info.start"),
             value: {
                 type: "string",
-                value: timeUtils.formatIsoToReadableDateTime(
+                value: timeUtils.formatDateToReadableDateTime(
                     basicSettings.value.quizStartTime,
                 ),
             },
@@ -96,7 +95,7 @@ export const useBasicSettingsItems = (
             label: i18n.global.t("examDetail.info.end"),
             value: {
                 type: "string",
-                value: timeUtils.formatIsoToReadableDateTime(
+                value: timeUtils.formatDateToReadableDateTime(
                     basicSettings.value.quizEndTime,
                 ),
             },
@@ -108,9 +107,10 @@ export const useBasicSettingsItems = (
             label: i18n.global.t("examDetail.info.type"),
             value: {
                 type: "string",
-                value: i18n.global.t(
-                    toSelectableExamType(basicSettings.value.type) ??
-                        ExamTypeEnum.UNDEFINED,
+                value: enumValueLabel(
+                    EXAM_TYPE_VALUES,
+                    basicSettings.value.type,
+                    (type) => i18n.global.t(type),
                 ),
             },
         });

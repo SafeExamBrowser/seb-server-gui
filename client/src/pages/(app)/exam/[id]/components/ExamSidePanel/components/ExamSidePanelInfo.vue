@@ -6,7 +6,7 @@
             {{ $t("examDetail.info.status") }}
         </span>
         <v-chip
-            v-if="statusEnum"
+            v-if="exam"
             :color="statusColor"
             size="small"
             variant="tonal"
@@ -39,8 +39,8 @@ import { computed } from "vue";
 import { VChip } from "vuetify/components";
 
 import { useExamTemplateNames } from "@/composables/useExamTemplateNames.ts";
-import { Exam } from "@/models/seb-server/exam.ts";
-import { ExamStatusEnum } from "@/models/seb-server/examFiltersEnum.ts";
+import { type Exam, EXAM_STATUS_VALUES } from "@/models/exam.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as generalUtils from "@/utils/generalUtils.ts";
 
 const props = defineProps<{
@@ -57,13 +57,17 @@ const examTemplateName = computed(
         )?.name,
 );
 
-const statusEnum = computed(() =>
-    generalUtils.findEnumValue(ExamStatusEnum, props.exam?.status),
+const statusLabel = computed(() =>
+    props.exam
+        ? enumValueLabel(
+              EXAM_STATUS_VALUES,
+              props.exam.status,
+              generalUtils.translate,
+          )
+        : "",
 );
 
-const statusLabel = computed(() => generalUtils.translate(statusEnum.value));
-
 const statusColor = computed(() =>
-    generalUtils.getExamStatusFilterColor(statusEnum.value),
+    generalUtils.getExamStatusFilterColor(props.exam?.status),
 );
 </script>

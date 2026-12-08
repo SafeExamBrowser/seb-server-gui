@@ -18,6 +18,7 @@
                                 <v-btn
                                     v-if="urlFilterRuleTable"
                                     color="primary"
+                                    data-testid="seb-settings-url-filter-rule-add"
                                     density="compact"
                                     :disabled="context.readonly"
                                     icon="mdi-plus-circle-outline"
@@ -59,7 +60,9 @@
                                 v-model="singleValues"
                                 name="URLFilterMessage"
                                 label="sebSettings.networkView.URLFilterMessage"
-                                :labels="true"
+                                :option-label-i18n-keys="
+                                    URL_FILTER_MESSAGE_I18N_KEYS
+                                "
                                 :tooltip="true"
                                 :disabled="
                                     context.readonly ||
@@ -72,6 +75,7 @@
                         <v-data-table
                             v-if="urlFilterRuleTable"
                             class="rounded-lg elevation-2"
+                            data-testid="seb-settings-url-filter-rules"
                             density="compact"
                             :headers="tableHeaders"
                             item-value="id"
@@ -101,12 +105,26 @@
 
                             <!-------active hook------->
                             <template #item.active="{ item }">
-                                {{ translate("general." + item.active, i18n) }}
+                                {{
+                                    translate(
+                                        item.active
+                                            ? "general.true"
+                                            : "general.false",
+                                        i18n,
+                                    )
+                                }}
                             </template>
 
                             <!-------regex hook------->
                             <template #item.regex="{ item }">
-                                {{ translate("general." + item.regex, i18n) }}
+                                {{
+                                    translate(
+                                        item.regex
+                                            ? "general.true"
+                                            : "general.false",
+                                        i18n,
+                                    )
+                                }}
                             </template>
 
                             <!-------OS hook------->
@@ -135,6 +153,7 @@
                             <!-------delete button------->
                             <template #item.delete="{ item }">
                                 <v-btn
+                                    data-testid="seb-settings-url-filter-rule-delete"
                                     :disabled="context.readonly"
                                     icon="mdi-delete-outline"
                                     variant="text"
@@ -611,7 +630,8 @@ import {
 } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import { URL_FILTER_MESSAGE_I18N_KEYS } from "@/components/widgets/sebSettings/selectionOptionI18nKeys.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import TableHeaders from "@/utils/table/TableHeaders.vue";
 import * as tableUtils from "@/utils/table/tableUtils.ts";
@@ -640,11 +660,7 @@ const {
     tableValues,
     loadingSebSettingsView,
     errorSebSettingsView,
-} = useSEBSettingValues(
-    props.context.isExam,
-    props.context.containerId,
-    ViewType.NETWORK,
-);
+} = useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.NETWORK);
 
 const urlFilterRuleDialogTitleId = useId();
 

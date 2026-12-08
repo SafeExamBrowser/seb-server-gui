@@ -1,9 +1,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { ERROR_STATE_TEST_ID } from "@/components/widgets/errorState/errorStateContracts.ts";
 import en from "@/i18n/locales/en.json" with { type: "json" };
 
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
+import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
+import { SEBSettingsDialogModel } from "../../widgets/seb-settings-dialog.model.ts";
 
 const ROUTE = "/exam/:id";
 const PREFIX = "examDetail";
@@ -17,13 +20,34 @@ export type ExamBasicSettingsExpectation = {
     examType: string;
 };
 
+// What the basic settings dialog changes; a field left out keeps its value. Name and URL can only
+// be edited on an exam with URL. Labels are the ones the dialog shows (e.g. EXAM_TYPE_LABELS).
+export type ExamBasicSettingsChanges = {
+    name?: string;
+    url?: string;
+    typeLabel?: string;
+    consecutiveExamName?: string;
+    quitPassword?: string;
+    encryptPassword?: string;
+    screenProctoring?: boolean;
+};
+
 export class ExamModel extends DetailPageModel {
+    readonly clientGroups: ClientGroupsTableModel;
+
     constructor(page: Page) {
         super(page, {
             route: ROUTE,
             testPrefix: PREFIX,
             pageTestId: PAGE_TEST_ID,
         });
+        this.clientGroups = new ClientGroupsTableModel(page);
+    }
+
+    // waits for the detail page of a newly created exam and returns its id
+    async expectCreatedExamPage() {
+        await expect(this.page).toHaveURL(/\/exam\/\d+$/);
+        return Number(/\/exam\/(\d+)$/.exec(this.page.url())?.[1]);
     }
 
     async expectExamTitleVisible(title: string) {
@@ -50,7 +74,26 @@ export class ExamModel extends DetailPageModel {
         );
     }
 
+    // a password row shows dots until its eye button reveals the value
+    async expectPasswordSettingText(label: string, value: string) {
+        const setting = this.basicSettingValue(label);
+        await setting
+            .getByRole("button", { name: en.general.showPassword })
+            .click();
+        await expect(setting).toHaveText(value);
+    }
+
     //------------side panel-------------
+    // the SEB settings and the SEB keys box both show who last changed the exam configuration
+    async expectLastModified(boxTitle: string, value: string | RegExp) {
+        await expect(
+            this.basicSettingValue(
+                en.examDetail.boxes.lastModifiedBy,
+                this.box(boxTitle),
+            ),
+        ).toHaveText(value);
+    }
+
     async expectSidePanelStatus(statusLabel: string) {
         await expect(
             this.page.getByTestId("exam-side-panel-status"),
@@ -87,6 +130,41 @@ export class ExamModel extends DetailPageModel {
         });
     }
 
+    // without a default connection configuration on the exam, a dialog asks which one to download
+    async startConnectionDownload(configurationName?: string) {
+        await this.sidePanelAction(
+            en.examDetail.sidePanel.actions.downloadExamConnection,
+        ).click();
+        if (configurationName === undefined) {
+            return;
+        }
+        const dialog = this.connectionDialog();
+        const select = dialog.getByTestId(
+            "exam-connection-configuration-select",
+        );
+        // wait until the dialog stopped animating
+        await select.click({ trial: true });
+        await select.click();
+        // The select lists every active connection configuration, more than its virtual list
+        // renders at once, and scrolling it to an option re-renders the options. Typing the name
+        // scrolls to it, like in a native select.
+        await this.page.keyboard.type(configurationName);
+        await this.page
+            .locator(".v-overlay--active")
+            .getByRole("option", { name: configurationName, exact: true })
+            .click();
+        await dialog
+            .getByRole("button", { name: en.general.downloadButton })
+            .click();
+    }
+
+    // resolves with the download the connection download starts
+    async downloadConnection(configurationName?: string) {
+        const download = this.page.waitForEvent("download");
+        await this.startConnectionDownload(configurationName);
+        return download;
+    }
+
     //------------box edit dialogs-------------
     // the pencil button of a box is labelled like the dialog it opens
     async openEditDialog(label: string): Promise<Locator> {
@@ -96,6 +174,31 @@ export class ExamModel extends DetailPageModel {
         const dialog = this.page.getByRole("dialog", { name: label });
         await expect(dialog).toBeVisible();
         return dialog;
+    }
+
+    async openSEBSettingsDialog() {
+        return new SEBSettingsDialogModel(
+            await this.openEditDialog(en.examDetail.boxes.sebSettings.edit),
+        );
+    }
+
+    // a box that can only be viewed has an eye button instead, labelled the same way
+    async expectBoxButtonVisible(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeVisible();
+    }
+
+    async expectBoxButtonHidden(label: string) {
+        await expect(
+            this.page.getByRole("button", { name: label, exact: true }),
+        ).toBeHidden();
+    }
+
+    async expectBoxError(boxTitle: string) {
+        await expect(
+            this.box(boxTitle).getByTestId(ERROR_STATE_TEST_ID),
+        ).toBeVisible();
     }
 
     // the pencil buttons (BoxActionButton) are only disabled by style: they have neither
@@ -113,28 +216,72 @@ export class ExamModel extends DetailPageModel {
         await expect(dialog).toBeHidden();
     }
 
-    async changeExamType(typeLabel: string) {
+    async editBasicSettings(changes: ExamBasicSettingsChanges) {
         const dialog = await this.openEditDialog(
             en.examDetail.boxes.basicSettings.title,
         );
-        const typeSelect = dialog
-            .locator(".v-select")
-            .filter({ hasText: en.examDetail.info.type });
+        if (changes.name !== undefined) {
+            await dialog.getByLabel(en.examDetail.info.name).fill(changes.name);
+        }
+        if (changes.url !== undefined) {
+            await dialog.getByLabel(en.examDetail.info.url).fill(changes.url);
+        }
+        if (changes.typeLabel !== undefined) {
+            await this.selectInDialog(
+                dialog,
+                en.examDetail.info.type,
+                changes.typeLabel,
+            );
+        }
+        if (changes.consecutiveExamName !== undefined) {
+            await this.selectInDialog(
+                dialog,
+                en.examDetail.info.consecutiveExam,
+                changes.consecutiveExamName,
+            );
+        }
+        if (changes.quitPassword !== undefined) {
+            await dialog
+                .getByLabel(en.examDetail.info.quitPassword)
+                .fill(changes.quitPassword);
+        }
+        if (changes.encryptPassword !== undefined) {
+            // the eye icon that reveals the password carries the label too
+            await dialog
+                .getByRole("textbox", {
+                    name: en.examDetail.info.encryptPassword,
+                })
+                .fill(changes.encryptPassword);
+        }
+        if (changes.screenProctoring !== undefined) {
+            await dialog
+                .getByRole("checkbox", {
+                    name: en.screenProctoring.enabled.label,
+                })
+                .setChecked(changes.screenProctoring);
+        }
+        await this.saveEditDialog(dialog);
+    }
+
+    private async selectInDialog(
+        dialog: Locator,
+        label: string,
+        optionLabel: string,
+    ) {
+        const select = dialog.locator(".v-select").filter({ hasText: label });
         // the helper clicks with force; wait until the dialog stopped animating,
         // otherwise the click can hit the backdrop and close the dialog
-        await typeSelect.click({ trial: true });
-        await selectVuetifyOptionByName(this.page, typeSelect, typeLabel);
-        await this.saveEditDialog(dialog);
+        await select.click({ trial: true });
+        await selectVuetifyOptionByName(this.page, select, optionLabel);
+    }
+
+    async changeExamType(typeLabel: string) {
+        await this.editBasicSettings({ typeLabel });
     }
 
     // name and url can only be edited on an exam with URL
     async changeNameAndUrl(name: string, url: string) {
-        const dialog = await this.openEditDialog(
-            en.examDetail.boxes.basicSettings.title,
-        );
-        await dialog.getByLabel(en.examDetail.info.name).fill(name);
-        await dialog.getByLabel(en.examDetail.info.url).fill(url);
-        await this.saveEditDialog(dialog);
+        await this.editBasicSettings({ name, url });
     }
 
     // clicks the given supervisors in the "available" list of the picker
@@ -148,62 +295,6 @@ export class ExamModel extends DetailPageModel {
                 .click();
         }
         await this.saveEditDialog(dialog);
-    }
-
-    //------------client groups-------------
-    async addIPRangeGroup(group: {
-        name: string;
-        ipRangeStart: string;
-        ipRangeEnd: string;
-    }) {
-        await this.crudTable(en.clientGroups.entityNamePlural)
-            .getByRole("button", { name: en.clientGroups.addDialogTitle })
-            .click();
-        const dialog = this.page.getByRole("dialog", {
-            name: en.clientGroups.addDialogTitle,
-        });
-        await dialog
-            .getByLabel(en.clientGroups.fields.name.label)
-            .fill(group.name);
-        const typeSelect = dialog
-            .locator(".v-select")
-            .filter({ hasText: en.clientGroups.fields.type.label });
-        // the helper clicks with force; wait until the dialog stopped animating
-        await typeSelect.click({ trial: true });
-        await selectVuetifyOptionByName(
-            this.page,
-            typeSelect,
-            en.clientGroups.fields.type.types.IP_V4_RANGE,
-        );
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeStart.label)
-            .fill(group.ipRangeStart);
-        await dialog
-            .getByLabel(en.clientGroups.fields.ipRangeEnd.label)
-            .fill(group.ipRangeEnd);
-        await dialog
-            .getByRole("button", { name: en.general.createButton })
-            .click();
-        await expect(dialog).toBeHidden();
-    }
-
-    async deleteClientGroup(name: string) {
-        await this.tableRow(
-            this.crudTable(en.clientGroups.entityNamePlural),
-            name,
-        )
-            .getByRole("button", { name: en.general.deleteButton })
-            .click();
-        const dialog = this.page.getByRole("dialog", {
-            name: en.clientGroups.deleteDialog.title,
-        });
-        await dialog
-            .getByRole("button", {
-                name: en.clientGroups.deleteDialog.action,
-                exact: true,
-            })
-            .click();
-        await expect(dialog).toBeHidden();
     }
 
     async setBrowserExamKeys(keys: string) {

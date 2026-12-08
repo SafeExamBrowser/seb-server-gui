@@ -119,7 +119,7 @@ test.describe("07 Monitoring - READ Get All", () => {
         monitoringExams,
     }) => {
         await monitoringExams.page.route(
-            /\/api\/monitoring(?:$|\?)/i,
+            /\/api\/admin-api\/v1\/monitoring(?:$|\?)/i,
             (route) =>
                 route.fulfill({
                     status: 500,

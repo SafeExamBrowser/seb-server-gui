@@ -29,8 +29,8 @@ import { useRoute, useRouter } from "vue-router";
 
 import NotFoundPage from "@/components/layout/pages/NotFoundPage.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { useAssessmentToolQuery } from "@/composables/useAssessmentToolQuery.ts";
 import type { AssessmentToolEditRequest } from "@/models/assessmentTool.ts";
-import { useAssessmentToolQuery } from "@/pages/(app)/assessment-tool/api/useAssessmentToolQuery.ts";
 import { useEditAssessmentToolMutation } from "@/pages/(app)/assessment-tool/api/useEditAssessmentToolMutation.ts";
 import { assessmentToolFormConfig } from "@/pages/(app)/assessment-tool/assessmentToolFormConfig.ts";
 import AssessmentToolForm from "@/pages/(app)/assessment-tool/components/AssessmentToolForm.vue";

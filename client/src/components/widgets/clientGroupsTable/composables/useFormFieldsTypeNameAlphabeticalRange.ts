@@ -1,5 +1,6 @@
 import { computed, Ref } from "vue";
 
+import { CLIENT_GROUP_FIELD } from "@/components/widgets/clientGroupsTable/clientGroupsTableConfig.ts";
 import {
     ClientGroupTransient,
     RuleAliases,
@@ -34,7 +35,7 @@ export const useFormFieldsTypeNameAlphabeticalRange = (
     return [
         {
             type: "text" as const,
-            name: "nameRangeStartLetter",
+            name: CLIENT_GROUP_FIELD.nameRangeStartLetter,
             model: nameRangeStartLetter,
             label: i18n.global.t(
                 "clientGroups.fields.nameRangeStartLetter.label",
@@ -51,7 +52,7 @@ export const useFormFieldsTypeNameAlphabeticalRange = (
         },
         {
             type: "text" as const,
-            name: "nameRangeEndLetter",
+            name: CLIENT_GROUP_FIELD.nameRangeEndLetter,
             model: nameRangeEndLetter,
             label: i18n.global.t(
                 "clientGroups.fields.nameRangeEndLetter.label",

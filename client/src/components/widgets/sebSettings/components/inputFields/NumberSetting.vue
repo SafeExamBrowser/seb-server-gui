@@ -44,9 +44,7 @@ const props = defineProps<{
     precision?: number;
 }>();
 
-const numberValue = ref<number>(
-    Number(props.modelValue.getStringValue(props.name)),
-);
+const numberValue = ref(props.modelValue.getNumberValue(props.name));
 
 defineExpose({
     numberValue,
@@ -54,17 +52,12 @@ defineExpose({
 
 async function saveValue() {
     if (numberValue.value) {
-        props.modelValue.saveSingleValue(
-            props.name,
-            numberValue.value.toString(),
-        );
-    } else {
-        if (props.min !== undefined) {
-            numberValue.value = props.min;
-            props.modelValue.saveSingleValue(props.name, props.min.toString());
-        } else {
-            props.modelValue.saveSingleValue(props.name, "");
-        }
+        props.modelValue.saveNumberValue(props.name, numberValue.value);
+        return;
     }
+    if (props.min !== undefined) {
+        numberValue.value = props.min;
+    }
+    props.modelValue.saveNumberValue(props.name, props.min);
 }
 </script>

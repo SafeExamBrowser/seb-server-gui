@@ -289,6 +289,9 @@ export type Exam = {
     lmsSetupId?: number;
     externalId: string;
     lmsAvailable?: boolean;
+    /**
+     * The quiz name. An exam without a quiz name reads as its external id in square brackets, which can exceed the maximum length.
+     */
     quizName?: string;
     quizStartTime?: string;
     quizEndTime?: string;
@@ -424,12 +427,8 @@ export type ExamConfigurationMap = {
     examStatus?: 'UP_COMING' | 'TEST_RUN' | 'RUNNING' | 'FINISHED' | 'ARCHIVED';
     configurationNodeId: number;
     clientGroupId?: number;
-    encryptSecret?: {
-        empty?: boolean;
-    };
-    confirm_encrypt_secret?: {
-        empty?: boolean;
-    };
+    encryptSecret?: string;
+    confirm_encrypt_secret?: string;
     name?: string;
     description?: string;
     status?: 'CONSTRUCTION' | 'READY_TO_USE' | 'IN_USE' | 'ARCHIVED';
@@ -817,9 +816,7 @@ export type SecurityKey = {
     id?: number;
     institutionId: number;
     keyType: 'UNDEFINED' | 'CONFIG_KEY' | 'BROWSER_EXAM_KEY' | 'APP_SIGNATURE_KEY';
-    keyValue: {
-        empty?: boolean;
-    };
+    keyValue: string;
     tag?: string;
     examId?: number;
     examTemplateId?: number;
@@ -1339,11 +1336,11 @@ export type ClientMonitoringDataView = {
     grantDenied?: boolean;
     sebversionDenied?: boolean;
     st?: 'UNDEFINED' | 'CONNECTION_REQUESTED' | 'READY' | 'ACTIVE' | 'CLOSED' | 'DISABLED';
-    nf?: number;
     lat?: number;
     iv?: {
         [key: string]: string;
     };
+    nf?: number;
     id?: number;
 };
 
@@ -1392,7 +1389,7 @@ export type ClientStatesData = {
 
 export type ExamMonitoringOverviewData = {
     clientStates?: ClientStatesData;
-    clientGroups?: Array<ClientGroup>;
+    clientGroups?: Array<MonitoringOverviewClientGroup>;
     indicators?: Indicators;
     notifications?: NotificationData;
 };
@@ -1406,6 +1403,16 @@ export type IndicatorData = {
 export type Indicators = {
     WLAN_STATUS?: IndicatorData;
     BATTERY_STATUS?: IndicatorData;
+};
+
+export type MonitoringOverviewClientGroup = {
+    id?: number;
+    name?: string;
+    spsGroupUUID?: string;
+    type?: 'NONE' | 'IP_V4_RANGE' | 'CLIENT_OS' | 'NAME_ALPHABETICAL_RANGE' | 'SP_FALLBACK_GROUP';
+    typeValue?: string;
+    clientAmount?: number;
+    activeClients?: number;
 };
 
 export type NotificationData = {
@@ -4345,6 +4352,10 @@ export type GetIndicatorsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters indicators by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/indicator';
 };
@@ -4568,6 +4579,26 @@ export type GetExamAdministrationsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: one status or a comma-separated list, e.g. RUNNING,FINISHED.
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
+        /**
+         * Filters exams by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/exam';
 };
@@ -5224,6 +5255,98 @@ export type SaveIndicatorTemplateResponses = {
 };
 
 export type SaveIndicatorTemplateResponse = SaveIndicatorTemplateResponses[keyof SaveIndicatorTemplateResponses];
+
+export type CreateExamTemplateClientGroupData = {
+    body?: ClientGroupTemplate;
+    path?: never;
+    query?: never;
+    url: '/admin-api/v1/exam-template/client-group';
+};
+
+export type CreateExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type CreateExamTemplateClientGroupError = CreateExamTemplateClientGroupErrors[keyof CreateExamTemplateClientGroupErrors];
+
+export type CreateExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: ClientGroupTemplate;
+};
+
+export type CreateExamTemplateClientGroupResponse = CreateExamTemplateClientGroupResponses[keyof CreateExamTemplateClientGroupResponses];
+
+export type EditExamTemplateClientGroupData = {
+    body: ClientGroupTemplate;
+    path?: never;
+    query?: {
+        institutionId?: number;
+    };
+    url: '/admin-api/v1/exam-template/client-group';
+};
+
+export type EditExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type EditExamTemplateClientGroupError = EditExamTemplateClientGroupErrors[keyof EditExamTemplateClientGroupErrors];
+
+export type EditExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: ClientGroupTemplate;
+};
+
+export type EditExamTemplateClientGroupResponse = EditExamTemplateClientGroupResponses[keyof EditExamTemplateClientGroupResponses];
 
 export type DeleteAllExamConfigurationMappingsData = {
     body?: {
@@ -6803,6 +6926,10 @@ export type GetClientGroupsData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters client groups by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/client-group';
 };
@@ -8924,7 +9051,7 @@ export type ScreenProctoringActivationResponses = {
 
 export type ScreenProctoringActivationResponse = ScreenProctoringActivationResponses[keyof ScreenProctoringActivationResponses];
 
-export type GetSebSettingsData = {
+export type GetExamSebSettingsData = {
     body?: never;
     path: {
         modelId: number;
@@ -8935,7 +9062,7 @@ export type GetSebSettingsData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}';
 };
 
-export type GetSebSettingsErrors = {
+export type GetExamSebSettingsErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -8962,18 +9089,18 @@ export type GetSebSettingsErrors = {
     500: Array<ApiMessage>;
 };
 
-export type GetSebSettingsError = GetSebSettingsErrors[keyof GetSebSettingsErrors];
+export type GetExamSebSettingsError = GetExamSebSettingsErrors[keyof GetExamSebSettingsErrors];
 
-export type GetSebSettingsResponses = {
+export type GetExamSebSettingsResponses = {
     /**
      * OK
      */
     200: SebSettingsView;
 };
 
-export type GetSebSettingsResponse = GetSebSettingsResponses[keyof GetSebSettingsResponses];
+export type GetExamSebSettingsResponse = GetExamSebSettingsResponses[keyof GetExamSebSettingsResponses];
 
-export type SaveSingleValueData = {
+export type SaveExamSebSettingsValueData = {
     body?: {
         id: number;
         value?: string;
@@ -8985,7 +9112,7 @@ export type SaveSingleValueData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}';
 };
 
-export type SaveSingleValueErrors = {
+export type SaveExamSebSettingsValueErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9012,18 +9139,18 @@ export type SaveSingleValueErrors = {
     500: Array<ApiMessage>;
 };
 
-export type SaveSingleValueError = SaveSingleValueErrors[keyof SaveSingleValueErrors];
+export type SaveExamSebSettingsValueError = SaveExamSebSettingsValueErrors[keyof SaveExamSebSettingsValueErrors];
 
-export type SaveSingleValueResponses = {
+export type SaveExamSebSettingsValueResponses = {
     /**
      * OK
      */
     200: Value;
 };
 
-export type SaveSingleValueResponse = SaveSingleValueResponses[keyof SaveSingleValueResponses];
+export type SaveExamSebSettingsValueResponse = SaveExamSebSettingsValueResponses[keyof SaveExamSebSettingsValueResponses];
 
-export type UndoChangesData = {
+export type UndoExamSebSettingsChangesData = {
     body?: never;
     path: {
         modelId: number;
@@ -9032,7 +9159,7 @@ export type UndoChangesData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}/undo-changes';
 };
 
-export type UndoChangesErrors = {
+export type UndoExamSebSettingsChangesErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9059,18 +9186,18 @@ export type UndoChangesErrors = {
     500: Array<ApiMessage>;
 };
 
-export type UndoChangesError = UndoChangesErrors[keyof UndoChangesErrors];
+export type UndoExamSebSettingsChangesError = UndoExamSebSettingsChangesErrors[keyof UndoExamSebSettingsChangesErrors];
 
-export type UndoChangesResponses = {
+export type UndoExamSebSettingsChangesResponses = {
     /**
      * OK
      */
     200: Exam;
 };
 
-export type UndoChangesResponse = UndoChangesResponses[keyof UndoChangesResponses];
+export type UndoExamSebSettingsChangesResponse = UndoExamSebSettingsChangesResponses[keyof UndoExamSebSettingsChangesResponses];
 
-export type DeleteTableRowData = {
+export type DeleteExamSebSettingsTableRowData = {
     body?: never;
     path: {
         modelId: number;
@@ -9082,7 +9209,7 @@ export type DeleteTableRowData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}/table/row';
 };
 
-export type DeleteTableRowErrors = {
+export type DeleteExamSebSettingsTableRowErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9109,19 +9236,24 @@ export type DeleteTableRowErrors = {
     500: Array<ApiMessage>;
 };
 
-export type DeleteTableRowError = DeleteTableRowErrors[keyof DeleteTableRowErrors];
+export type DeleteExamSebSettingsTableRowError = DeleteExamSebSettingsTableRowErrors[keyof DeleteExamSebSettingsTableRowErrors];
 
-export type DeleteTableRowResponses = {
+export type DeleteExamSebSettingsTableRowResponses = {
     /**
      * OK
      */
     200: Array<TableRowValues>;
 };
 
-export type DeleteTableRowResponse = DeleteTableRowResponses[keyof DeleteTableRowResponses];
+export type DeleteExamSebSettingsTableRowResponse = DeleteExamSebSettingsTableRowResponses[keyof DeleteExamSebSettingsTableRowResponses];
 
-export type AddNewTableRowData = {
-    body?: string;
+export type AddExamSebSettingsTableRowData = {
+    body?: {
+        /**
+         * The name of the table attribute.
+         */
+        name: string;
+    };
     path: {
         modelId: number;
     };
@@ -9129,7 +9261,7 @@ export type AddNewTableRowData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}/table/row';
 };
 
-export type AddNewTableRowErrors = {
+export type AddExamSebSettingsTableRowErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9156,18 +9288,18 @@ export type AddNewTableRowErrors = {
     500: Array<ApiMessage>;
 };
 
-export type AddNewTableRowError = AddNewTableRowErrors[keyof AddNewTableRowErrors];
+export type AddExamSebSettingsTableRowError = AddExamSebSettingsTableRowErrors[keyof AddExamSebSettingsTableRowErrors];
 
-export type AddNewTableRowResponses = {
+export type AddExamSebSettingsTableRowResponses = {
     /**
      * OK
      */
     200: TableRowValues;
 };
 
-export type AddNewTableRowResponse = AddNewTableRowResponses[keyof AddNewTableRowResponses];
+export type AddExamSebSettingsTableRowResponse = AddExamSebSettingsTableRowResponses[keyof AddExamSebSettingsTableRowResponses];
 
-export type PublishData = {
+export type PublishExamSebSettingsData = {
     body?: never;
     path: {
         modelId: number;
@@ -9176,7 +9308,7 @@ export type PublishData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}/publish';
 };
 
-export type PublishErrors = {
+export type PublishExamSebSettingsErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9203,16 +9335,16 @@ export type PublishErrors = {
     500: Array<ApiMessage>;
 };
 
-export type PublishError = PublishErrors[keyof PublishErrors];
+export type PublishExamSebSettingsError = PublishExamSebSettingsErrors[keyof PublishExamSebSettingsErrors];
 
-export type PublishResponses = {
+export type PublishExamSebSettingsResponses = {
     /**
      * OK
      */
     200: Exam;
 };
 
-export type PublishResponse = PublishResponses[keyof PublishResponses];
+export type PublishExamSebSettingsResponse = PublishExamSebSettingsResponses[keyof PublishExamSebSettingsResponses];
 
 export type CopyExamTemplateData = {
     body?: never;
@@ -9547,9 +9679,19 @@ export type SetQuitPasswordResponses = {
 export type SetQuitPasswordResponse = SetQuitPasswordResponses[keyof SetQuitPasswordResponses];
 
 export type ImportExamConfigOnExistingConfigData = {
-    body?: never;
+    body: Blob | File;
     headers?: {
+        /**
+         * File name of the imported SEB settings file.
+         */
+        importFile?: string;
+        /**
+         * Password of a password protected SEB settings file.
+         */
         importFilePassword?: string;
+        /**
+         * Quit password the configuration gets after the import.
+         */
         quitPassword?: string;
     };
     path: {
@@ -9652,7 +9794,7 @@ export type ImportExamConfigResponses = {
 
 export type ImportExamConfigResponse = ImportExamConfigResponses[keyof ImportExamConfigResponses];
 
-export type GetSebSettings1Data = {
+export type GetTemplateSebSettingsData = {
     body?: never;
     path: {
         modelId: number;
@@ -9663,7 +9805,7 @@ export type GetSebSettings1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}';
 };
 
-export type GetSebSettings1Errors = {
+export type GetTemplateSebSettingsErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9690,18 +9832,18 @@ export type GetSebSettings1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type GetSebSettings1Error = GetSebSettings1Errors[keyof GetSebSettings1Errors];
+export type GetTemplateSebSettingsError = GetTemplateSebSettingsErrors[keyof GetTemplateSebSettingsErrors];
 
-export type GetSebSettings1Responses = {
+export type GetTemplateSebSettingsResponses = {
     /**
      * OK
      */
     200: SebSettingsView;
 };
 
-export type GetSebSettings1Response = GetSebSettings1Responses[keyof GetSebSettings1Responses];
+export type GetTemplateSebSettingsResponse = GetTemplateSebSettingsResponses[keyof GetTemplateSebSettingsResponses];
 
-export type SaveSingleValue1Data = {
+export type SaveTemplateSebSettingsValueData = {
     body?: {
         id: number;
         value?: string;
@@ -9713,7 +9855,7 @@ export type SaveSingleValue1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}';
 };
 
-export type SaveSingleValue1Errors = {
+export type SaveTemplateSebSettingsValueErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9740,18 +9882,18 @@ export type SaveSingleValue1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type SaveSingleValue1Error = SaveSingleValue1Errors[keyof SaveSingleValue1Errors];
+export type SaveTemplateSebSettingsValueError = SaveTemplateSebSettingsValueErrors[keyof SaveTemplateSebSettingsValueErrors];
 
-export type SaveSingleValue1Responses = {
+export type SaveTemplateSebSettingsValueResponses = {
     /**
      * OK
      */
     200: Value;
 };
 
-export type SaveSingleValue1Response = SaveSingleValue1Responses[keyof SaveSingleValue1Responses];
+export type SaveTemplateSebSettingsValueResponse = SaveTemplateSebSettingsValueResponses[keyof SaveTemplateSebSettingsValueResponses];
 
-export type UndoChanges1Data = {
+export type UndoTemplateSebSettingsChangesData = {
     body?: never;
     path: {
         modelId: number;
@@ -9760,7 +9902,7 @@ export type UndoChanges1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}/undo-changes';
 };
 
-export type UndoChanges1Errors = {
+export type UndoTemplateSebSettingsChangesErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9787,16 +9929,16 @@ export type UndoChanges1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type UndoChanges1Error = UndoChanges1Errors[keyof UndoChanges1Errors];
+export type UndoTemplateSebSettingsChangesError = UndoTemplateSebSettingsChangesErrors[keyof UndoTemplateSebSettingsChangesErrors];
 
-export type UndoChanges1Responses = {
+export type UndoTemplateSebSettingsChangesResponses = {
     /**
-     * OK
+     * The changes are undone.
      */
     200: unknown;
 };
 
-export type DeleteTableRow1Data = {
+export type DeleteTemplateSebSettingsTableRowData = {
     body?: never;
     path: {
         modelId: number;
@@ -9808,7 +9950,7 @@ export type DeleteTableRow1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}/table/row';
 };
 
-export type DeleteTableRow1Errors = {
+export type DeleteTemplateSebSettingsTableRowErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9835,19 +9977,24 @@ export type DeleteTableRow1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type DeleteTableRow1Error = DeleteTableRow1Errors[keyof DeleteTableRow1Errors];
+export type DeleteTemplateSebSettingsTableRowError = DeleteTemplateSebSettingsTableRowErrors[keyof DeleteTemplateSebSettingsTableRowErrors];
 
-export type DeleteTableRow1Responses = {
+export type DeleteTemplateSebSettingsTableRowResponses = {
     /**
      * OK
      */
     200: Array<TableRowValues>;
 };
 
-export type DeleteTableRow1Response = DeleteTableRow1Responses[keyof DeleteTableRow1Responses];
+export type DeleteTemplateSebSettingsTableRowResponse = DeleteTemplateSebSettingsTableRowResponses[keyof DeleteTemplateSebSettingsTableRowResponses];
 
-export type AddNewTableRow1Data = {
-    body?: string;
+export type AddTemplateSebSettingsTableRowData = {
+    body?: {
+        /**
+         * The name of the table attribute.
+         */
+        name: string;
+    };
     path: {
         modelId: number;
     };
@@ -9855,7 +10002,7 @@ export type AddNewTableRow1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}/table/row';
 };
 
-export type AddNewTableRow1Errors = {
+export type AddTemplateSebSettingsTableRowErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9882,18 +10029,18 @@ export type AddNewTableRow1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type AddNewTableRow1Error = AddNewTableRow1Errors[keyof AddNewTableRow1Errors];
+export type AddTemplateSebSettingsTableRowError = AddTemplateSebSettingsTableRowErrors[keyof AddTemplateSebSettingsTableRowErrors];
 
-export type AddNewTableRow1Responses = {
+export type AddTemplateSebSettingsTableRowResponses = {
     /**
      * OK
      */
     200: TableRowValues;
 };
 
-export type AddNewTableRow1Response = AddNewTableRow1Responses[keyof AddNewTableRow1Responses];
+export type AddTemplateSebSettingsTableRowResponse = AddTemplateSebSettingsTableRowResponses[keyof AddTemplateSebSettingsTableRowResponses];
 
-export type Publish1Data = {
+export type PublishTemplateSebSettingsData = {
     body?: never;
     path: {
         modelId: number;
@@ -9902,7 +10049,7 @@ export type Publish1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}/publish';
 };
 
-export type Publish1Errors = {
+export type PublishTemplateSebSettingsErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -9929,11 +10076,11 @@ export type Publish1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type Publish1Error = Publish1Errors[keyof Publish1Errors];
+export type PublishTemplateSebSettingsError = PublishTemplateSebSettingsErrors[keyof PublishTemplateSebSettingsErrors];
 
-export type Publish1Responses = {
+export type PublishTemplateSebSettingsResponses = {
     /**
-     * OK
+     * The changes are published.
      */
     200: unknown;
 };
@@ -10205,7 +10352,7 @@ export type ImportCertificateResponses = {
 
 export type ImportCertificateResponse = ImportCertificateResponses[keyof ImportCertificateResponses];
 
-export type ArchiveData = {
+export type ArchiveExamData = {
     body?: never;
     path: {
         modelId: number;
@@ -10216,7 +10363,7 @@ export type ArchiveData = {
     url: '/admin-api/v1/exam/{modelId}/archive';
 };
 
-export type ArchiveErrors = {
+export type ArchiveExamErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -10243,16 +10390,16 @@ export type ArchiveErrors = {
     500: Array<ApiMessage>;
 };
 
-export type ArchiveError = ArchiveErrors[keyof ArchiveErrors];
+export type ArchiveExamError = ArchiveExamErrors[keyof ArchiveExamErrors];
 
-export type ArchiveResponses = {
+export type ArchiveExamResponses = {
     /**
      * OK
      */
     200: Exam;
 };
 
-export type ArchiveResponse = ArchiveResponses[keyof ArchiveResponses];
+export type ArchiveExamResponse = ArchiveExamResponses[keyof ArchiveExamResponses];
 
 export type ResetTemplateAttributeValuesData = {
     body?: number;
@@ -11049,6 +11196,34 @@ export type GetUserAccountNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters user accounts by first or full name.
+         */
+        name?: string;
+        /**
+         * Filters user accounts by surname.
+         */
+        surname?: string;
+        /**
+         * Filters user accounts by login username.
+         */
+        username?: string;
+        /**
+         * Filters user accounts by email address.
+         */
+        email?: string;
+        /**
+         * Filters user accounts by language.
+         */
+        language?: string;
+        /**
+         * Filters user accounts by role.
+         */
+        role?: string;
+        /**
+         * Filters user accounts by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/useraccount/names';
 };
@@ -11580,7 +11755,7 @@ export type GetClientEventDependenciesResponse = GetClientEventDependenciesRespo
 export type GetExtendedPageData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
         /**
          * The number of the page to get from the whole list. If the page does not exists, the API retruns with the first page.
          */
@@ -11599,10 +11774,17 @@ export type GetExtendedPageData = {
          */
         institutionId?: number;
         /**
-         * Additional filter criterias
-         * For OpenAPI 3 input please use the form: {"columnName":"filterValue"}
+         * Filters the events by the SEB client connection that sent them.
          */
-        filterCriteria: MultiValueMapStringStringWritable;
+        clientConnectionId?: number;
+        /**
+         * Filters the events by type.
+         */
+        type?: 'UNKNOWN' | 'DEBUG_LOG' | 'INFO_LOG' | 'WARN_LOG' | 'ERROR_LOG' | 'NOTIFICATION' | 'NOTIFICATION_CONFIRMED';
+        /**
+         * Filters the events by text (contains).
+         */
+        text?: string;
     };
     url: '/admin-api/v1/seb-client-event/search';
 };
@@ -11750,12 +11932,15 @@ export type ExportEventsData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * Exports the events of the SEB client connections of this exam.
+         */
+        examId?: number;
         institutionId?: number;
         exportType: 'CSV';
         includeConnectionDetails?: boolean;
         includeExamDetails?: boolean;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/seb-client-event/export';
 };
@@ -11791,10 +11976,12 @@ export type ExportEventsError = ExportEventsErrors[keyof ExportEventsErrors];
 
 export type ExportEventsResponses = {
     /**
-     * OK
+     * The SEB client events in the requested export format.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type ExportEventsResponse = ExportEventsResponses[keyof ExportEventsResponses];
 
 export type DeleteClientConnectionData = {
     body?: unknown;
@@ -12902,12 +13089,27 @@ export type GetOrientationsByIdsResponse = GetOrientationsByIdsResponses[keyof G
 export type GetExamMonitoringsData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: RUNNING, TEST_RUN or both comma-separated (the default).
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
         institutionId?: number;
         page_number?: number;
         page_size?: number;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/monitoring';
 };
@@ -13309,12 +13511,31 @@ export type GetOverviewDataResponse = GetOverviewDataResponses[keyof GetOverview
 export type GetFinishedExamsPageData = {
     body?: never;
     path?: never;
-    query: {
+    query?: {
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: FINISHED, ARCHIVED or both comma-separated (the default).
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) in the current user's time zone.
+         */
+        start_timestamp_millis?: number;
+        /**
+         * Filters exams by active state. Default: active exams only.
+         */
+        active?: boolean;
         institutionId?: number;
         page_number?: number;
         page_size?: number;
         sort?: string;
-        allRequestParams: MultiValueMapStringStringWritable;
     };
     url: '/admin-api/v1/monitoring/finishedexams';
 };
@@ -13360,10 +13581,25 @@ export type GetFinishedExamsPageResponse = GetFinishedExamsPageResponses[keyof G
 export type GetMonitoringExamListDataData = {
     body?: never;
     headers?: {
+        /**
+         * If true, lists every client connection of the exam and ignores the filter headers. Otherwise a client is listed if it matches every filter header that is set, and without any the list is empty.
+         */
         'show-all'?: boolean;
+        /**
+         * Comma-separated client states to list (CONNECTION_REQUESTED, READY, ACTIVE, CLOSED, DISABLED), or MISSING for the clients without a recent ping. A client without a recent ping matches only MISSING.
+         */
         'show-states'?: string;
+        /**
+         * Comma-separated ids of the client groups whose clients to list; 0 lists the clients in no group.
+         */
         'show-client-groups'?: string;
+        /**
+         * Comma-separated indicator types (BATTERY_STATUS, WLAN_STATUS): lists the active clients with a warning or an incident of one of them.
+         */
         'show-indicators'?: string;
+        /**
+         * Comma-separated notification types (LOCK_SCREEN, RAISE_HAND): lists the clients with one of them pending.
+         */
         'show-notifications'?: string;
     };
     path: {
@@ -13646,6 +13882,18 @@ export type GetLmsSetupNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters assessment tools by name.
+         */
+        name?: string;
+        /**
+         * Filters assessment tools by LMS type.
+         */
+        lms_type?: string;
+        /**
+         * Filters assessment tools by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/lms-setup/names';
 };
@@ -14093,6 +14341,14 @@ export type GetInstitutionNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters institutions by name.
+         */
+        name?: string;
+        /**
+         * Filters institutions by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/institution/names';
 };
@@ -14540,6 +14796,10 @@ export type GetIndicatorNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters indicators by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/indicator/names';
 };
@@ -15102,7 +15362,7 @@ export type GetChaptersResponses = {
 
 export type GetChaptersResponse = GetChaptersResponses[keyof GetChaptersResponses];
 
-export type GetTableValuesData = {
+export type GetExamSebSettingsTableValuesData = {
     body?: never;
     path: {
         modelId: number;
@@ -15113,7 +15373,7 @@ export type GetTableValuesData = {
     url: '/admin-api/v1/exam/seb-settings/{modelId}/table';
 };
 
-export type GetTableValuesErrors = {
+export type GetExamSebSettingsTableValuesErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -15140,16 +15400,16 @@ export type GetTableValuesErrors = {
     500: Array<ApiMessage>;
 };
 
-export type GetTableValuesError = GetTableValuesErrors[keyof GetTableValuesErrors];
+export type GetExamSebSettingsTableValuesError = GetExamSebSettingsTableValuesErrors[keyof GetExamSebSettingsTableValuesErrors];
 
-export type GetTableValuesResponses = {
+export type GetExamSebSettingsTableValuesResponses = {
     /**
      * OK
      */
     200: Array<TableRowValues>;
 };
 
-export type GetTableValuesResponse = GetTableValuesResponses[keyof GetTableValuesResponses];
+export type GetExamSebSettingsTableValuesResponse = GetExamSebSettingsTableValuesResponses[keyof GetExamSebSettingsTableValuesResponses];
 
 export type GetExamConfigMappingsData = {
     body?: never;
@@ -15254,6 +15514,22 @@ export type GetExamAdministrationNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exams by quiz name (contains).
+         */
+        quizName?: string;
+        /**
+         * Filters exams by status: one status or a comma-separated list, e.g. RUNNING,FINISHED.
+         */
+        status?: string;
+        /**
+         * Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.
+         */
+        type?: string;
+        /**
+         * Filters exams by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/exam/names';
 };
@@ -15579,6 +15855,14 @@ export type GetExamTemplateNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters exam templates by name.
+         */
+        name?: string;
+        /**
+         * Filters exam templates by exam type.
+         */
+        examType?: string;
     };
     url: '/admin-api/v1/exam-template/names';
 };
@@ -17126,10 +17410,12 @@ export type DownloadPlainXmlConfigError = DownloadPlainXmlConfigErrors[keyof Dow
 
 export type DownloadPlainXmlConfigResponses = {
     /**
-     * OK
+     * The SEB settings of the configuration as a plain XML SEB settings file.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type DownloadPlainXmlConfigResponse = DownloadPlainXmlConfigResponses[keyof DownloadPlainXmlConfigResponses];
 
 export type GetConfigurationNodeDependenciesData = {
     body?: never;
@@ -17347,7 +17633,7 @@ export type GetConfigurationNodesByIdsResponses = {
 
 export type GetConfigurationNodesByIdsResponse = GetConfigurationNodesByIdsResponses[keyof GetConfigurationNodesByIdsResponses];
 
-export type GetTableValues1Data = {
+export type GetTemplateSebSettingsTableValuesData = {
     body?: never;
     path: {
         modelId: number;
@@ -17358,7 +17644,7 @@ export type GetTableValues1Data = {
     url: '/admin-api/v1/config-template/seb-settings/{modelId}/table';
 };
 
-export type GetTableValues1Errors = {
+export type GetTemplateSebSettingsTableValuesErrors = {
     /**
      * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
      */
@@ -17385,16 +17671,16 @@ export type GetTableValues1Errors = {
     500: Array<ApiMessage>;
 };
 
-export type GetTableValues1Error = GetTableValues1Errors[keyof GetTableValues1Errors];
+export type GetTemplateSebSettingsTableValuesError = GetTemplateSebSettingsTableValuesErrors[keyof GetTemplateSebSettingsTableValuesErrors];
 
-export type GetTableValues1Responses = {
+export type GetTemplateSebSettingsTableValuesResponses = {
     /**
      * OK
      */
     200: Array<TableRowValues>;
 };
 
-export type GetTableValues1Response = GetTableValues1Responses[keyof GetTableValues1Responses];
+export type GetTemplateSebSettingsTableValuesResponse = GetTemplateSebSettingsTableValuesResponses[keyof GetTemplateSebSettingsTableValuesResponses];
 
 export type DeleteSebClientConfigData = {
     body?: unknown;
@@ -17580,6 +17866,14 @@ export type GetSebClientConfigNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters connection configurations by name.
+         */
+        name?: string;
+        /**
+         * Filters connection configurations by active state.
+         */
+        active?: boolean;
     };
     url: '/admin-api/v1/client_configuration/names';
 };
@@ -17778,10 +18072,12 @@ export type DownloadSebConfigError = DownloadSebConfigErrors[keyof DownloadSebCo
 
 export type DownloadSebConfigResponses = {
     /**
-     * OK
+     * The connection configuration as a SEB configuration file.
      */
-    200: unknown;
+    200: Blob | File;
 };
+
+export type DownloadSebConfigResponse = DownloadSebConfigResponses[keyof DownloadSebConfigResponses];
 
 export type GetClientCredentialsData = {
     body?: never;
@@ -18079,6 +18375,10 @@ export type GetClientGroupNamesData = {
          * Default is the institution identifier of the institution of the current user
          */
         institutionId?: number;
+        /**
+         * Filters client groups by their exam.
+         */
+        examId?: number;
     };
     url: '/admin-api/v1/client-group/names';
 };
@@ -19200,6 +19500,56 @@ export type DeleteIndicatorTemplateResponses = {
 };
 
 export type DeleteIndicatorTemplateResponse = DeleteIndicatorTemplateResponses[keyof DeleteIndicatorTemplateResponses];
+
+export type DeleteExamTemplateClientGroupData = {
+    body?: never;
+    path: {
+        parentModelId: string;
+        modelId: string;
+    };
+    query?: {
+        institutionId?: number;
+    };
+    url: '/admin-api/v1/exam-template/{parentModelId}/client-group/{modelId}';
+};
+
+export type DeleteExamTemplateClientGroupErrors = {
+    /**
+     * Bad request, e.g. field validation or an illegal argument. The body is usually a list of APIMessage, but may be absent for some illegal-argument cases.
+     */
+    400: Array<ApiMessage>;
+    /**
+     * Unauthorized. Body is an APIMessage or a list of APIMessage.
+     */
+    401: ApiMessage | Array<ApiMessage>;
+    /**
+     * Forbidden. Body is a list of APIMessage.
+     */
+    403: Array<ApiMessage>;
+    /**
+     * Resource not found. Body is a list of APIMessage.
+     */
+    404: Array<ApiMessage>;
+    /**
+     * Too many requests (rate limit). Body is the rate-limit code as plain text.
+     */
+    429: string;
+    /**
+     * Unexpected internal server error. Body is a list of APIMessage.
+     */
+    500: Array<ApiMessage>;
+};
+
+export type DeleteExamTemplateClientGroupError = DeleteExamTemplateClientGroupErrors[keyof DeleteExamTemplateClientGroupErrors];
+
+export type DeleteExamTemplateClientGroupResponses = {
+    /**
+     * OK
+     */
+    200: EntityKey;
+};
+
+export type DeleteExamTemplateClientGroupResponse = DeleteExamTemplateClientGroupResponses[keyof DeleteExamTemplateClientGroupResponses];
 
 export type ForceDeleteExamTemplateData = {
     body?: unknown;

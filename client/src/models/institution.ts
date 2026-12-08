@@ -5,19 +5,15 @@ import {
     zInstitution,
     zPageInstitution,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import { requiredInt } from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 // T == M (ActivatableEntityController<Institution, Institution>): no zInstitutionMod.
-// id is optional on the wire (omitted on create) but required on a persisted
-// entity, so the codec keeps the input optional and promotes it on decode.
-const requiredId = z.codec(zInstitution.shape.id, z.int(), {
-    decode: (id) => {
-        if (id === undefined) {
-            throw new Error("Institution response is missing its id");
-        }
-        return id;
-    },
-    encode: (id) => id,
-});
+// id is optional on the wire (omitted on create) but required on a persisted entity.
+const requiredId = requiredInt(
+    zInstitution.shape.id,
+    "Institution response is missing its id",
+);
 
 // logoImage is wire base64 but a File/data-URL in the app, so it stays out of
 // the schemas and institutionService converts it (a File encode can't be a codec).
@@ -51,9 +47,11 @@ export const institutionPageSchema = zPageInstitution
         sort: true,
     })
     .extend({ content: z.array(institutionSchema).optional() });
-export type InstitutionPage = z.infer<typeof institutionPageSchema> & {
-    content?: Institution[];
-};
+export type InstitutionPage = DecodedPage<
+    z.infer<typeof institutionPageSchema> & {
+        content?: Institution[];
+    }
+>;
 
 // Lookup/dropdown shape (EntityName) for the institution name endpoints.
 export const institutionNameSchema = zEntityName.pick({

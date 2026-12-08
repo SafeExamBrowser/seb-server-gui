@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
 import ActionButton from "./ActionButton.vue";

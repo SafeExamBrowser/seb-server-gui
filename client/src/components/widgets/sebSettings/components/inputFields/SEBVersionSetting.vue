@@ -31,7 +31,7 @@ const props = defineProps<{
 }>();
 
 const sebAllowedVersions = ref<string>(
-    toSEBVersion(props.modelValue.getStringValue(props.name)),
+    props.modelValue.getListValue(props.name).join("\n"),
 );
 
 async function saveAllowedVersion(focusIn: boolean) {
@@ -39,16 +39,14 @@ async function saveAllowedVersion(focusIn: boolean) {
         return;
     }
     if (sebAllowedVersions.value == null) {
-        props.modelValue.saveSingleValue("sebAllowedVersions", "");
+        props.modelValue.saveListValue("sebAllowedVersions", []);
         return;
     }
 
-    const versions = sebAllowedVersions.value.split("\n");
-    var valToSave = "";
-    for (let v of versions) {
-        valToSave += (valToSave.length > 0 ? "," : "") + v;
-    }
-    props.modelValue.saveSingleValue("sebAllowedVersions", valToSave);
+    props.modelValue.saveListValue(
+        "sebAllowedVersions",
+        sebAllowedVersions.value.split("\n"),
+    );
 }
 
 var sebVersionsValid = true;
@@ -138,13 +136,5 @@ function isSEBVersionValid(version: string): boolean {
     }
 
     return true;
-}
-
-function toSEBVersion(versions: string): string {
-    if (versions == null) {
-        return versions;
-    }
-
-    return versions.replaceAll(",", "\n");
 }
 </script>

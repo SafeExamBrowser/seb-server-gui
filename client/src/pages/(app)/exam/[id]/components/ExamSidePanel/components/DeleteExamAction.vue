@@ -25,7 +25,7 @@ import { computed, ref } from "vue";
 import { VIcon } from "vuetify/components";
 
 import DeleteConfirmDialog from "@/components/widgets/confirmDialog/DeleteConfirmDialog.vue";
-import { Exam } from "@/models/seb-server/exam.ts";
+import type { Exam } from "@/models/exam.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
 import ActionButton from "./ActionButton.vue";

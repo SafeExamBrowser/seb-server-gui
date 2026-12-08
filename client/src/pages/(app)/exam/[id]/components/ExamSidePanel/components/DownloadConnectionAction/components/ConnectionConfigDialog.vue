@@ -15,6 +15,7 @@
                 <v-select
                     v-model="selectedConnectionId"
                     class="mt-4"
+                    data-testid="exam-connection-configuration-select"
                     density="compact"
                     hide-details
                     item-title="name"
@@ -54,7 +55,7 @@ import {
     VSelect,
 } from "vuetify/components";
 
-import { ConnectionConfiguration } from "@/models/seb-server/connectionConfiguration.ts";
+import type { ConnectionConfiguration } from "@/models/connectionConfiguration.ts";
 
 const model = defineModel<boolean>({ required: true });
 const titleId = useId();
@@ -64,7 +65,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    confirm: [connectionId: number];
+    confirm: [connectionConfigurationId: number];
 }>();
 
 const selectedConnectionId = ref<number>();

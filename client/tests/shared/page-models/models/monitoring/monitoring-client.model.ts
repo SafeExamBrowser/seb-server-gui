@@ -32,6 +32,7 @@ const DIALOG = en.monitoringDialog.instructionConfirm;
 
 export class MonitoringClientModel extends BasicPageModel {
     readonly logTable: EntityTableModel;
+    readonly notificationsSkippedNotice: Locator;
 
     constructor(page: Page) {
         super(page, {
@@ -40,6 +41,9 @@ export class MonitoringClientModel extends BasicPageModel {
             pageTestId: PAGE_TEST_ID,
         });
         this.logTable = new EntityTableModel(page, "monitoring-client-logs");
+        this.notificationsSkippedNotice = page.getByTestId(
+            "monitoring-client-detail-notifications-skipped-rows",
+        );
     }
 
     async gotoClient(examId: number, connectionToken: string) {
@@ -69,9 +73,10 @@ export class MonitoringClientModel extends BasicPageModel {
     }
 
     async expectStatus(statusLabel: string) {
-        await expect(
-            this.page.getByTestId("monitoring-client-detail-status"),
-        ).toHaveText(statusLabel);
+        const status = this.page.getByTestId("monitoring-client-detail-status");
+        await expect(status).toHaveText(statusLabel);
+        // the chip shrinks to nothing when it isn't kept from shrinking in a long panel
+        await expect(status).toBeVisible();
     }
 
     async expectGroups(groupNames: string[]) {
@@ -203,11 +208,17 @@ export class MonitoringClientModel extends BasicPageModel {
         return this.logTable.root.locator("tbody tr");
     }
 
+    private logTextCells(): Locator {
+        return this.logTable.root.locator('[data-testid$="-cell-text"]');
+    }
+
     // the message column, newest first
     async expectLogRows(texts: string[]) {
-        await expect(
-            this.logTable.root.locator('[data-testid$="-cell-text"]'),
-        ).toHaveText(texts);
+        await expect(this.logTextCells()).toHaveText(texts);
+    }
+
+    async expectLogRowCount(count: number) {
+        await expect(this.logTextCells()).toHaveCount(count);
     }
 
     async selectLogTab(tab: ClientLogTab) {

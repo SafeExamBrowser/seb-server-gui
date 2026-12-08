@@ -37,6 +37,7 @@
                     :headers="list.headers"
                     :items="list.items"
                     :page-count="list.pageCount"
+                    :skipped-rows="list.skippedRows"
                     :items-per-page="list.options.itemsPerPage"
                     :options="list.options"
                     :loading="list.loading"
@@ -53,7 +54,7 @@
                     <template #cell-status="{ value, formattedValue }">
                         <EnumChip
                             :label="formattedValue"
-                            :color="examStatusColor[value as ExamStatusEnum]"
+                            :color="getExamStatusFilterColor(value)"
                         />
                     </template>
                 </EntityTable>
@@ -70,11 +71,8 @@ import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vu
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SearchBar from "@/components/widgets/searches/SearchBar.vue";
-import {
-    examStatusColor,
-    ExamStatusEnum,
-} from "@/models/seb-server/examFiltersEnum.ts";
 import { useAnalyzeOverview } from "@/pages/(app)/analyze/composables/useAnalyzeOverview.ts";
+import { getExamStatusFilterColor } from "@/utils/generalUtils.ts";
 
 definePage({
     meta: {

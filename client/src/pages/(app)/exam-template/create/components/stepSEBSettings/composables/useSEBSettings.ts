@@ -1,55 +1,59 @@
-import { computed, ref } from "vue";
+import { computed } from "vue";
 
-import type { ConfigurationTemplateKey } from "@/models/examTemplate.ts";
+import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQuery.ts";
 import { useCreateTemporaryConfigTemplateMutation } from "@/pages/(app)/exam-template/api/useCreateTemporaryConfigTemplateMutation.ts";
 import { useStepNamingStore } from "@/pages/(app)/exam-template/create/components/stepNaming/composables/store/useStepNamingStore.ts";
-import { toAppError } from "@/services/errors/toAppError.ts";
-import type { AppError } from "@/services/errors/types.ts";
-import { getConfigurationTemplate } from "@/services/seb-server/configurationNodeService.ts";
+import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 
 export const useSEBSettings = () => {
     const stepNamingStore = useStepNamingStore();
 
-    const temporaryConfigTemplateKey = ref<ConfigurationTemplateKey>();
-    // starts true so the settings panel never mounts (and fetches) before the
-    // configuration template id is known
-    const loading = ref(true);
-    const error = ref<AppError>();
+    // the step mounts again when the user comes back to it, and then looks up the configuration
+    // template it created on the first visit
+    const existingTemplateId = stepNamingStore.configurationTemplate;
+
+    const existingTemplateQuery = useConfigurationNodeQuery(
+        computed(() =>
+            existingTemplateId === undefined
+                ? undefined
+                : Number(existingTemplateId),
+        ),
+    );
 
     const createTemporaryConfigTemplateMutation =
         useCreateTemporaryConfigTemplateMutation();
 
-    const initialize = async () => {
-        try {
-            const existingTemplateId = stepNamingStore.configurationTemplate;
+    if (existingTemplateId === undefined) {
+        createTemporaryConfigTemplateMutation.mutate();
+    }
 
-            if (existingTemplateId) {
-                const template =
-                    await getConfigurationTemplate(existingTemplateId);
-                temporaryConfigTemplateKey.value = {
-                    id: Number(template.id),
-                    name: template.name,
-                };
-                return;
-            }
-
-            temporaryConfigTemplateKey.value =
-                await createTemporaryConfigTemplateMutation.mutateAsync();
-        } catch (initializeError) {
-            error.value = toAppError(initializeError);
-        } finally {
-            loading.value = false;
-        }
-    };
-
-    void initialize();
+    const configurationTemplateId = computed(
+        () =>
+            (
+                existingTemplateQuery.data.value ??
+                createTemporaryConfigTemplateMutation.data.value
+            )?.id,
+    );
 
     const errors = computed(() =>
-        [error.value].filter((initError) => initError !== undefined),
+        [
+            toAppErrorOrUndefined(existingTemplateQuery.error.value),
+            toAppErrorOrUndefined(
+                createTemporaryConfigTemplateMutation.error.value,
+            ),
+        ].filter((initError) => initError !== undefined),
+    );
+
+    // stays true until the configuration template id is known, so the settings panel never mounts
+    // (and fetches) without it
+    const loading = computed(
+        () =>
+            configurationTemplateId.value === undefined &&
+            errors.value.length === 0,
     );
 
     return {
-        temporaryConfigTemplateKey,
+        configurationTemplateId,
         loading,
         errors,
     };

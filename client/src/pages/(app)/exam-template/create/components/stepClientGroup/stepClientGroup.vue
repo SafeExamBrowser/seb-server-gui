@@ -2,12 +2,9 @@
     <StepItem
         :title="$t('createTemplateExam.steps.clientGroup.title')"
         :subtitle="$t('createTemplateExam.steps.clientGroup.subtitle')"
+        data-testid="exam-template-step5"
     >
-        <ClientGroupsTable
-            :deps="tableDeps"
-            data-testid="exam-template-step5"
-            :heading-level="3"
-        />
+        <ClientGroupsTable :deps="tableDeps" :heading-level="3" />
     </StepItem>
 </template>
 
@@ -18,11 +15,8 @@ import { computed } from "vue";
 import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGroupsTable.vue";
 import { ClientGroupsTableDeps } from "@/components/widgets/clientGroupsTable/types.ts";
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
-import {
-    ClientGroup,
-    ClientGroupExisting,
-} from "@/models/seb-server/examTemplate.ts";
-import { ScreenProctoringCollectionStrategy } from "@/models/seb-server/screenProctoring.ts";
+import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
+import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
 import { useScreenProctoringStore } from "@/pages/(app)/exam-template/create/composables/store/useScreenProctoringStore.ts";
 
 import { useStepClientGroupStore } from "./composables/store/useStepClientGroupStore.ts";

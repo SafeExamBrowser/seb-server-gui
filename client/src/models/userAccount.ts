@@ -7,7 +7,12 @@ import {
     zUserInfo,
     zUserMod,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { isoDateTimeCodec } from "@/models/codecs.ts";
+import {
+    isKnownEnumValue,
+    isoDateTimeCodec,
+    tolerantEnum,
+} from "@/models/codecs.ts";
+import type { DecodedPage } from "@/models/types.ts";
 
 // Other SEB Server clients store a missing email as "" — accept that on the
 // wire, but keep the app model at "valid email or undefined" and never send
@@ -36,6 +41,7 @@ export const userAccountSchema = zUserInfo
     .extend({
         email: emptyableEmailCodec,
         creationDate: isoDateTimeCodec.optional(),
+        userRoles: z.array(tolerantEnum(zUserInfo.shape.userRoles.element)),
     });
 export type UserAccount = z.infer<typeof userAccountSchema>;
 
@@ -47,7 +53,9 @@ export const userAccountPageSchema = zPageUserInfo
         sort: true,
     })
     .extend({ content: z.array(userAccountSchema).optional() });
-export type UserAccountPage = z.infer<typeof userAccountPageSchema>;
+export type UserAccountPage = DecodedPage<
+    z.infer<typeof userAccountPageSchema>
+>;
 
 export const userAccountCreateSchema = zUserMod.pick({
     institutionId: true,
@@ -86,8 +94,14 @@ export const userAccountNameSchema = zEntityName.pick({
 });
 export type UserAccountName = z.infer<typeof userAccountNameSchema>;
 
-export const USER_ROLES = userAccountSchema.shape.userRoles.element.options;
+export const USER_ROLES = zUserInfo.shape.userRoles.element.options;
 export type UserRole = (typeof USER_ROLES)[number];
+
+// the roles this GUI knows; a newer backend may grant others, which grant nothing here
+export const knownUserRoles = (userRoles: UserAccount["userRoles"]) =>
+    userRoles.filter((role): role is UserRole =>
+        isKnownEnumValue(USER_ROLES, role),
+    );
 
 export const isTeacherOnlyAccount = (userRoles: unknown): boolean =>
     Array.isArray(userRoles) &&

@@ -40,6 +40,8 @@
 import { computed } from "vue";
 import { VCard, VChip } from "vuetify/components";
 
+import { CLIENT_CONNECTION_STATUS_VALUES } from "@/models/clientConnection.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import {
     getConnectionStatusColor,
     getConnectionStatusLabel,
@@ -55,11 +57,16 @@ const emit = defineEmits<{
     show: [];
 }>();
 
-const status = computed(() =>
-    (props.connection.conn?.status ?? "").toUpperCase(),
-);
+// a connection that isn't loaded (yet) shows as undefined
+const status = computed(() => props.connection.conn?.status ?? "UNDEFINED");
 const statusColor = computed(() => getConnectionStatusColor(status.value));
-const statusLabel = computed(() => getConnectionStatusLabel(status.value));
+const statusLabel = computed(() =>
+    enumValueLabel(
+        CLIENT_CONNECTION_STATUS_VALUES,
+        status.value,
+        getConnectionStatusLabel,
+    ),
+);
 
 const ariaLabel = computed(() => {
     const c = props.connection;
