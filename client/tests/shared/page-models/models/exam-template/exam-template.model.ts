@@ -7,7 +7,7 @@ import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.
 import { ErrorStateModel } from "../../widgets/error-state.model.ts";
 import { FormDialogModel } from "../../widgets/form-dialog.model.ts";
 import { FormFieldModel } from "../../widgets/form-field.model.ts";
-import { SEBSettingsPanelModel } from "../../widgets/seb-settings-panel.model.ts";
+import { SEBSettingsDialogModel } from "../../widgets/seb-settings-dialog.model.ts";
 import type { ExamTemplateNamingInput } from "./exam-template-create.model.ts";
 import { SEBSettingsImportDialogModel } from "./seb-settings-import-dialog.model.ts";
 
@@ -125,7 +125,7 @@ export class ExamTemplateModel extends DetailPageModel {
             name: en.examDetail.main.sebSettings,
         });
         await expect(dialog).toBeVisible();
-        return new SEBSettingsPanelModel(dialog);
+        return new SEBSettingsDialogModel(dialog);
     }
 
     async openBasicSettingsEditDialog() {

@@ -7,9 +7,7 @@
             :step="step"
             :disabled="disabled"
             hide-details
-            @update:focused="
-                modelValue.saveSingleValue(name, numVal.toString())
-            "
+            @update:focused="handleFocusedUpdate"
         ></v-slider>
     </v-col>
 </template>
@@ -29,5 +27,15 @@ const props = defineProps<{
     disabled?: boolean;
 }>();
 
-const numVal = ref<number>(props.modelValue.getNumberValue(props.name));
+// a slider without a value stands at its minimum, which is saved only once it is moved
+const numVal = ref(props.modelValue.getNumberValue(props.name) ?? props.min);
+let shownValue = numVal.value;
+
+const handleFocusedUpdate = (focused: boolean) => {
+    if (focused || numVal.value === shownValue) {
+        return;
+    }
+    shownValue = numVal.value;
+    props.modelValue.saveNumberValue(props.name, numVal.value);
+};
 </script>

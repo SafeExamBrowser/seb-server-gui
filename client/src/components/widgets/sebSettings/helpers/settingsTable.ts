@@ -1,125 +1,83 @@
+import { z } from "zod";
+
 import {
-    PermittedProcessArgument,
-    SEBSettingAttribute,
-    SEBSettingsValue,
-} from "@/models/seb-server/sebSettings.ts";
-import { notify } from "@/services/notifications/notify";
-import { stringToBoolean } from "@/utils/generalUtils.ts";
+    type PermittedProcessArgument,
+    permittedProcessArgumentsCodec,
+    type SEBSettingAttribute,
+    sebSettingBooleanCodec,
+    type SEBSettingsTableRow,
+} from "@/models/sebSettings.ts";
 
-export const LIST_SEPARATOR: string = ",";
-export const EMBEDDED_LIST_SEPARATOR: string = "|";
-export const VALUE_SEPARATOR: string = "=";
-export const ESCAPE_LIST_SEPARATOR: string = "__COMMA__";
-export const ESCAPE_EMBEDDED_LIST_SEPARATOR: string = "__PIPE__";
-export const ESCAPE_VALUE_SEPARATOR: string = "__EQ__";
+import { readSettingValue } from "./readSettingValue.ts";
 
-export function getStringValue(
-    rowVals: Map<string, SEBSettingsValue>,
+// The value of a table cell; a row without the cell shows the attribute's default value.
+function getCellValue(
+    row: SEBSettingsTableRow,
     attributes: Map<string, SEBSettingAttribute>,
     name: string,
-): string {
-    const prop = rowVals.get(name);
-    if (!prop) {
-        const def = attributes.get(name);
-        if (!def) {
-            return "";
-        } else {
-            return def.defaultValue;
-        }
-    } else {
-        return prop.value;
+) {
+    const cell = row.rowValues.get(name);
+    if (!cell) {
+        return attributes.get(name)?.defaultValue;
     }
+    return cell.value;
+}
+
+export function getStringValue(
+    row: SEBSettingsTableRow,
+    attributes: Map<string, SEBSettingAttribute>,
+    name: string,
+) {
+    return getCellValue(row, attributes, name) ?? "";
 }
 
 export function getBooleanValue(
-    rowVals: Map<string, SEBSettingsValue>,
+    row: SEBSettingsTableRow,
     attributes: Map<string, SEBSettingAttribute>,
     name: string,
-): boolean {
-    const prop = rowVals.get(name);
-    if (!prop) {
-        const def = attributes.get(name);
-        if (!def) {
-            return false;
-        } else {
-            return stringToBoolean(def.defaultValue);
-        }
-    } else {
-        return stringToBoolean(prop.value);
-    }
+) {
+    return readSettingValue(
+        sebSettingBooleanCodec,
+        name,
+        getCellValue(row, attributes, name),
+    );
 }
 
 export function getPermittedProcessArguments(
-    args: string | null,
-): PermittedProcessArgument[] | [] {
-    // NOTE args = active=true|argument=arg1,active=true|argument=arg2,...
-    const result: PermittedProcessArgument[] = [];
-    if (args == null || args.length === 0) {
-        return result;
-    }
-
-    const list = args.split(LIST_SEPARATOR);
-    list.forEach((line) => {
-        try {
-            const vals = line.split(EMBEDDED_LIST_SEPARATOR);
-            result.push({
-                active: vals[0].split("=")[1] === "true",
-                argument: replaceTableValueEscapes(
-                    vals[1].split(VALUE_SEPARATOR)[1],
-                ),
-            });
-        } catch (err) {
-            notify.warning(
-                "Argument Parsing Error",
-                "Unable to parse an argument value: " + err,
-            );
-        }
-    });
-
-    return result;
-}
-
-export function argumentsToString(args: PermittedProcessArgument[]): string {
-    let result: string = "";
-    args.forEach((item) => {
-        if (result.length === 0) {
-            result =
-                result +
-                "active=" +
-                item.active +
-                "|argument=" +
-                escapeTableValue(item.argument);
-        } else {
-            result =
-                result +
-                ",active=" +
-                item.active +
-                "|argument=" +
-                escapeTableValue(item.argument);
-        }
-    });
-    return result;
-}
-
-export function getSettingId(
-    rowVals: Map<string, SEBSettingsValue>,
+    row: SEBSettingsTableRow,
+    attributes: Map<string, SEBSettingAttribute>,
     name: string,
-): number {
-    const prop = rowVals.get(name);
-    return prop ? prop.id : 0;
+) {
+    return readSettingValue(
+        permittedProcessArgumentsCodec,
+        name,
+        getCellValue(row, attributes, name),
+    );
 }
 
-function escapeTableValue(value: string) {
-    const escaped = value
-        .replaceAll(LIST_SEPARATOR, ESCAPE_LIST_SEPARATOR)
-        .replaceAll(EMBEDDED_LIST_SEPARATOR, ESCAPE_EMBEDDED_LIST_SEPARATOR)
-        .replaceAll(VALUE_SEPARATOR, ESCAPE_VALUE_SEPARATOR);
-    return escaped;
+export function booleanCellValue(value?: boolean) {
+    return value === undefined
+        ? undefined
+        : z.encode(sebSettingBooleanCodec, value);
 }
 
-function replaceTableValueEscapes(value: string) {
-    return value
-        .replaceAll(ESCAPE_LIST_SEPARATOR, LIST_SEPARATOR)
-        .replaceAll(ESCAPE_EMBEDDED_LIST_SEPARATOR, EMBEDDED_LIST_SEPARATOR)
-        .replaceAll(ESCAPE_VALUE_SEPARATOR, VALUE_SEPARATOR);
+export function argumentsCellValue(args?: PermittedProcessArgument[]) {
+    return args === undefined
+        ? undefined
+        : z.encode(permittedProcessArgumentsCodec, args);
+}
+
+// What a save of a row sends: each column's new value, by the id of the row's cell. A column
+// without a value (its stored value couldn't be read) isn't sent and keeps its stored value.
+export function getCellsToSave(
+    cells: SEBSettingsTableRow["rowValues"],
+    values: Record<string, string | undefined>,
+) {
+    return Object.entries(values).flatMap(([name, value]) => {
+        const cell = cells.get(name);
+        if (!cell || value === undefined) {
+            return [];
+        }
+        return [{ id: cell.id, value }];
+    });
 }

@@ -1,22 +1,20 @@
 import { computed, Ref, ref } from "vue";
 
 import {
-    argumentsToString,
+    argumentsCellValue,
+    booleanCellValue,
     getBooleanValue,
+    getCellsToSave,
     getPermittedProcessArguments,
-    getSettingId,
     getStringValue,
 } from "@/components/widgets/sebSettings/helpers/settingsTable.ts";
 import {
+    PermittedProcess,
     SEBSettingsSingeValueModel,
     SEBSettingsTableModel,
     SettingsTable,
 } from "@/components/widgets/sebSettings/types.ts";
-import {
-    PermittedProcess,
-    SEBSettingsTableRowValues,
-    SEBSettingsValue,
-} from "@/models/seb-server/sebSettings.ts";
+import type { SEBSettingsTableRow } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 export const PermittedProcessTableHeaderRefs = ref<(HTMLElement | null)[]>([]);
@@ -26,7 +24,7 @@ export const usePermittedProcessTable = (
     singleValues: Ref<SEBSettingsSingeValueModel | undefined>,
 ) => {
     const dialog = ref<boolean>(false);
-    const selectedRow = ref<PermittedProcess | null>(null);
+    const selectedRow = ref<PermittedProcess>();
     const table = ref<PermittedProcess[]>([]);
     const tableHeaders = ref([
         {
@@ -76,15 +74,19 @@ export const usePermittedProcessTable = (
     ]);
 
     const permittedProcessTable = computed(() => {
-        if (!tableModel.value) return undefined;
+        if (!tableModel.value) {
+            return undefined;
+        }
 
-        const fileTypes =
+        const permittedProcesses =
             tableModel.value.tableValues.get("permittedProcesses");
-        if (!fileTypes) return undefined;
+        if (!permittedProcesses) {
+            return undefined;
+        }
 
-        updateTable(fileTypes);
+        updateTable(permittedProcesses);
 
-        return {
+        const settingsTable: SettingsTable<PermittedProcess> = {
             table: table,
             selectedRow: selectedRow,
             dialog: dialog,
@@ -93,179 +95,103 @@ export const usePermittedProcessTable = (
             newRow: newPermittedProcess,
             deleteRow: permittedProcessDelete,
             closeDialog: closeEditPermittedProcessDialog,
-        } as SettingsTable<PermittedProcess>;
+        };
+        return settingsTable;
     });
 
     // ********* permitted processes functions *********************
-    function updateTable(permittedProcesses: SEBSettingsTableRowValues[]) {
+    function updateTable(permittedProcesses: SEBSettingsTableRow[]) {
         table.value.splice(0);
-        permittedProcesses.forEach((item) => {
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(item.rowValues),
-            );
-            insertPermittedProcess(item.listIndex, rowVals);
-        });
+        permittedProcesses.forEach(insertPermittedProcess);
     }
 
-    function insertPermittedProcess(
-        index: number,
-        rowVals: Map<string, SEBSettingsValue>,
-    ) {
-        if (!singleValues.value) return;
+    function insertPermittedProcess(row: SEBSettingsTableRow) {
+        if (!singleValues.value) {
+            return;
+        }
         const attributes = singleValues.value.attributes;
-        table.value.splice(index, 0, {
-            index,
+        table.value.splice(row.listIndex, 0, {
+            index: row.listIndex,
             active: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.active",
             ),
-            os: getStringValue(rowVals, attributes, "permittedProcesses.os"),
+            os: getStringValue(row, attributes, "permittedProcesses.os"),
             executable: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.executable",
             ),
             originalName: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.originalName",
             ),
-            title: getStringValue(
-                rowVals,
-                attributes,
-                "permittedProcesses.title",
-            ),
+            title: getStringValue(row, attributes, "permittedProcesses.title"),
             description: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.description",
             ),
             signature: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.signature",
             ),
-            path: getStringValue(
-                rowVals,
-                attributes,
-                "permittedProcesses.path",
-            ),
+            path: getStringValue(row, attributes, "permittedProcesses.path"),
             iconInTaskbar: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.iconInTaskbar",
             ),
             arguments: getPermittedProcessArguments(
-                getStringValue(
-                    rowVals,
-                    attributes,
-                    "permittedProcesses.arguments",
-                ),
+                row,
+                attributes,
+                "permittedProcesses.arguments",
             ),
 
             autostart: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.autostart",
             ),
             runInBackground: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.runInBackground",
             ),
             allowManualStart: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.allowManualStart",
             ),
             allowUserToChooseApp: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.allowUserToChooseApp",
             ),
             allowNetworkAccess: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.allowNetworkAccess",
             ),
             strongKill: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.strongKill",
             ),
             allowAccessibility: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.allowAccessibility",
             ),
             teamIdentifier: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "permittedProcesses.teamIdentifier",
             ),
-            ids: {
-                active: getSettingId(rowVals, "permittedProcesses.active"),
-                os: getSettingId(rowVals, "permittedProcesses.os"),
-                executable: getSettingId(
-                    rowVals,
-                    "permittedProcesses.executable",
-                ),
-                originalName: getSettingId(
-                    rowVals,
-                    "permittedProcesses.originalName",
-                ),
-                title: getSettingId(rowVals, "permittedProcesses.title"),
-                description: getSettingId(
-                    rowVals,
-                    "permittedProcesses.description",
-                ),
-                signature: getSettingId(
-                    rowVals,
-                    "permittedProcesses.signature",
-                ),
-                path: getSettingId(rowVals, "permittedProcesses.path"),
-                iconInTaskbar: getSettingId(
-                    rowVals,
-                    "permittedProcesses.iconInTaskbar",
-                ),
-                arguments: getSettingId(
-                    rowVals,
-                    "permittedProcesses.arguments",
-                ),
-                autostart: getSettingId(
-                    rowVals,
-                    "permittedProcesses.autostart",
-                ),
-                runInBackground: getSettingId(
-                    rowVals,
-                    "permittedProcesses.runInBackground",
-                ),
-                allowManualStart: getSettingId(
-                    rowVals,
-                    "permittedProcesses.allowManualStart",
-                ),
-                allowUserToChooseApp: getSettingId(
-                    rowVals,
-                    "permittedProcesses.allowUserToChooseApp",
-                ),
-                allowNetworkAccess: getSettingId(
-                    rowVals,
-                    "permittedProcesses.allowNetworkAccess",
-                ),
-                strongKill: getSettingId(
-                    rowVals,
-                    "permittedProcesses.strongKill",
-                ),
-                allowAccessibility: getSettingId(
-                    rowVals,
-                    "permittedProcesses.allowAccessibility",
-                ),
-                teamIdentifier: getSettingId(
-                    rowVals,
-                    "permittedProcesses.teamIdentifier",
-                ),
-            },
+            cells: row.rowValues,
         });
     }
 
@@ -291,39 +217,17 @@ export const usePermittedProcessTable = (
             strongKill: false,
             allowAccessibility: false,
             teamIdentifier: "",
-            ids: {
-                active: -1,
-                os: -1,
-                executable: -1,
-                originalName: -1,
-                title: -1,
-                description: -1,
-                signature: -1,
-                path: -1,
-                iconInTaskbar: -1,
-                arguments: -1,
-                autostart: -1,
-                runInBackground: -1,
-                allowManualStart: -1,
-                allowUserToChooseApp: -1,
-                allowNetworkAccess: -1,
-                strongKill: -1,
-                allowAccessibility: -1,
-                teamIdentifier: -1,
-            },
+            cells: new Map(),
         };
         dialog.value = true;
     }
 
     async function permittedProcessDelete(index: number) {
-        if (!tableModel.value) return;
+        if (!tableModel.value) {
+            return;
+        }
 
-        const resp = await tableModel.value.deleteTableRow(
-            "permittedProcesses",
-            index,
-        );
-        if (resp == null) return;
-        updateTable(resp);
+        await tableModel.value.deleteTableRow("permittedProcesses", index);
     }
 
     function permittedProcessOpenEditDialog(index: number) {
@@ -334,96 +238,57 @@ export const usePermittedProcessTable = (
     async function closeEditPermittedProcessDialog(apply?: boolean) {
         dialog.value = false;
 
-        if (!tableModel.value) return;
-        if (!apply || selectedRow.value == null) return;
-        if (selectedRow.value?.index === -1) {
-            const resp =
+        const process = selectedRow.value;
+        if (!tableModel.value || !apply || !process) {
+            return;
+        }
+        if (process.index === -1) {
+            const added =
                 await tableModel.value.addTableRow("permittedProcesses");
-            if (resp == null) return;
-
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(resp.rowValues),
-            );
-
-            insertPermittedProcess(resp.listIndex, rowVals);
-            selectedRow.value.index = resp.listIndex;
-            selectedRow.value.ids = table.value[resp.listIndex].ids;
+            if (!added) {
+                return;
+            }
+            process.index = added.listIndex;
+            process.cells = added.rowValues;
         }
 
-        tableModel.value.saveTableRow([
-            {
-                id: selectedRow.value.ids.active,
-                value: selectedRow.value.active ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.os,
-                value: selectedRow.value.os,
-            },
-            {
-                id: selectedRow.value.ids.executable,
-                value: selectedRow.value.executable,
-            },
-            {
-                id: selectedRow.value.ids.title,
-                value: selectedRow.value.title,
-            },
-            {
-                id: selectedRow.value.ids.description,
-                value: selectedRow.value.description,
-            },
-            {
-                id: selectedRow.value.ids.originalName,
-                value: selectedRow.value.originalName,
-            },
-            {
-                id: selectedRow.value.ids.signature,
-                value: selectedRow.value.signature,
-            },
-            {
-                id: selectedRow.value.ids.path,
-                value: selectedRow.value.path,
-            },
-            {
-                id: selectedRow.value.ids.iconInTaskbar,
-                value: selectedRow.value.iconInTaskbar ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.arguments,
-                value: argumentsToString(selectedRow.value.arguments),
-            },
-            {
-                id: selectedRow.value.ids.autostart,
-                value: selectedRow.value.autostart ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.runInBackground,
-                value: selectedRow.value.runInBackground ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.allowManualStart,
-                value: selectedRow.value.allowManualStart ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.allowUserToChooseApp,
-                value: selectedRow.value.allowUserToChooseApp
-                    ? "true"
-                    : "false",
-            },
-            {
-                id: selectedRow.value.ids.allowNetworkAccess,
-                value: selectedRow.value.allowNetworkAccess ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.strongKill,
-                value: selectedRow.value.strongKill ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.teamIdentifier,
-                value: selectedRow.value.teamIdentifier,
-            },
-        ]);
-
-        table.value[selectedRow.value.index] = selectedRow.value;
+        await tableModel.value.saveTableRow(
+            getCellsToSave(process.cells, {
+                "permittedProcesses.active": booleanCellValue(process.active),
+                "permittedProcesses.os": process.os,
+                "permittedProcesses.executable": process.executable,
+                "permittedProcesses.title": process.title,
+                "permittedProcesses.description": process.description,
+                "permittedProcesses.originalName": process.originalName,
+                "permittedProcesses.signature": process.signature,
+                "permittedProcesses.path": process.path,
+                "permittedProcesses.iconInTaskbar": booleanCellValue(
+                    process.iconInTaskbar,
+                ),
+                "permittedProcesses.arguments": argumentsCellValue(
+                    process.arguments,
+                ),
+                "permittedProcesses.autostart": booleanCellValue(
+                    process.autostart,
+                ),
+                "permittedProcesses.runInBackground": booleanCellValue(
+                    process.runInBackground,
+                ),
+                "permittedProcesses.allowManualStart": booleanCellValue(
+                    process.allowManualStart,
+                ),
+                "permittedProcesses.allowUserToChooseApp": booleanCellValue(
+                    process.allowUserToChooseApp,
+                ),
+                "permittedProcesses.allowNetworkAccess": booleanCellValue(
+                    process.allowNetworkAccess,
+                ),
+                "permittedProcesses.strongKill": booleanCellValue(
+                    process.strongKill,
+                ),
+                "permittedProcesses.teamIdentifier": process.teamIdentifier,
+            }),
+        );
     }
 
     return {

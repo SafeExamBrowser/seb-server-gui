@@ -6,6 +6,7 @@ import en from "@/i18n/locales/en.json" with { type: "json" };
 import { selectVuetifyOptionByName } from "../../../../utils/helpers.ts";
 import { DetailPageModel } from "../../generic-models/detail-page.model.ts";
 import { ClientGroupsTableModel } from "../../widgets/client-groups-table.model.ts";
+import { SEBSettingsDialogModel } from "../../widgets/seb-settings-dialog.model.ts";
 
 const ROUTE = "/exam/:id";
 const PREFIX = "examDetail";
@@ -173,6 +174,12 @@ export class ExamModel extends DetailPageModel {
         const dialog = this.page.getByRole("dialog", { name: label });
         await expect(dialog).toBeVisible();
         return dialog;
+    }
+
+    async openSEBSettingsDialog() {
+        return new SEBSettingsDialogModel(
+            await this.openEditDialog(en.examDetail.boxes.sebSettings.edit),
+        );
     }
 
     // a box that can only be viewed has an eye button instead, labelled the same way

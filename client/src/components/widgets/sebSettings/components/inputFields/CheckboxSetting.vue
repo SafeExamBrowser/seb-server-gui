@@ -44,14 +44,10 @@ defineExpose({
 const emit = defineEmits(["saved"]);
 
 async function save() {
-    var value: string = props.invertValue
-        ? boolVal.value
-            ? "false"
-            : "true"
-        : boolVal.value
-          ? "true"
-          : "false";
-    props.modelValue.saveSingleValue(props.name, value);
+    props.modelValue.saveBooleanValue(
+        props.name,
+        props.invertValue ? !boolVal.value : boolVal.value,
+    );
     emit("saved");
 }
 

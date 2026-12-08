@@ -99,3 +99,17 @@ export async function expectNoRequest(params: {
         params.page.off("request", onRequest);
     }
 }
+
+// The parameters of a form request, wherever it sends them: in a form body or in the query string
+// (the backend reads both, e.g. a DELETE may carry either).
+export function formParams(request: Request) {
+    const params = new URLSearchParams(new URL(request.url()).search);
+    const contentType = request.headers()["content-type"] ?? "";
+    const body = request.postData();
+    if (body && contentType.startsWith("application/x-www-form-urlencoded")) {
+        new URLSearchParams(body).forEach((value, key) => {
+            params.append(key, value);
+        });
+    }
+    return Object.fromEntries(params);
+}

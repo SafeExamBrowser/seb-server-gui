@@ -18,7 +18,7 @@ const SEB_SETTINGS_IMPORT_URL = new RegExp(
     `/api/admin-api/v1/configuration-node/${CREATED_CONFIGURATION_TEMPLATE.id}/import(?:$|\\?)`,
 );
 const SEB_SETTINGS_URL = new RegExp(
-    `/api/config-template/seb-settings/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
+    `/api/admin-api/v1/config-template/seb-settings/${CREATED_CONFIGURATION_TEMPLATE.id}(?:$|\\?)`,
 );
 
 const EXAM_TEMPLATE_NAME = "e2e-created-template-basic";

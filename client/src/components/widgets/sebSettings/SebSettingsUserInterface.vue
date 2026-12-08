@@ -489,7 +489,7 @@ import { VCol, VRow } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import NumberSetting from "@/components/widgets/sebSettings/components/inputFields/NumberSetting.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 
 import CheckboxSetting from "./components/inputFields/CheckboxSetting.vue";
 import ColorSetting from "./components/inputFields/ColorSetting.vue";
@@ -505,11 +505,7 @@ const props = defineProps<{
 }>();
 
 const { singleValues, loadingSebSettingsView, errorSebSettingsView } =
-    useSEBSettingValues(
-        props.context.isExam,
-        props.context.containerId,
-        ViewType.USER_INTERFACE,
-    );
+    useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.USER_INTERFACE);
 
 const browserViewModeRef = useTemplateRef("browserViewMode");
 const enableBrowserWindowToolbarRef = useTemplateRef(
@@ -520,9 +516,9 @@ const audioSetVolumeLevelRef = useTemplateRef("audioSetVolumeLevel");
 async function notifyBrowserViewMode() {
     if (!singleValues.value) return;
 
-    singleValues.value.saveSingleValue(
+    singleValues.value.saveBooleanValue(
         "touchOptimized",
-        browserViewModeRef.value?.radioValue === "2" ? "true" : "false",
+        browserViewModeRef.value?.radioValue === "2",
     );
 }
 </script>

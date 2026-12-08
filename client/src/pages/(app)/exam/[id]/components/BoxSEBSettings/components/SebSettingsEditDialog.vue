@@ -47,7 +47,7 @@ const dialogTitleKey = computed(() =>
 
 const context = computed<SEBSettingsContext>(() => ({
     isExam: true,
-    containerId: String(examId),
+    containerId: examId,
     readonly: readonly.value,
 }));
 

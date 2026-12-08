@@ -272,7 +272,7 @@ import {
 } from "vuetify/components";
 
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
-import { ViewType } from "@/models/seb-server/sebSettingsEnums.ts";
+import { SEB_SETTINGS_VIEW_TYPE } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import TableHeaders from "@/utils/table/TableHeaders.vue";
 import * as tableUtils from "@/utils/table/tableUtils.ts";
@@ -300,11 +300,7 @@ const {
     tableValues,
     loadingSebSettingsView,
     errorSebSettingsView,
-} = useSEBSettingValues(
-    props.context.isExam,
-    props.context.containerId,
-    ViewType.DOWN_UPLOAD,
-);
+} = useSEBSettingValues(props.context, SEB_SETTINGS_VIEW_TYPE.DOWN_UPLOAD);
 
 const fileTypeDialogTitleId = useId();
 

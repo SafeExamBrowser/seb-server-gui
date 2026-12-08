@@ -60,7 +60,7 @@ const props = defineProps<{
 
 const radioValue = ref<string>(props.modelValue.getStringValue(props.name));
 const radioAttributes = ref<SEBValueAttributes[]>(
-    props.modelValue.getAttributes(props.name, null),
+    props.modelValue.getAttributes(props.name),
 );
 
 defineExpose({

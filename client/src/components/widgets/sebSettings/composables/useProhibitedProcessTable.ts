@@ -1,20 +1,18 @@
 import { computed, Ref, ref } from "vue";
 
 import {
+    booleanCellValue,
     getBooleanValue,
-    getSettingId,
+    getCellsToSave,
     getStringValue,
 } from "@/components/widgets/sebSettings/helpers/settingsTable.ts";
 import {
+    ProhibitedProcess,
     SEBSettingsSingeValueModel,
     SEBSettingsTableModel,
     SettingsTable,
 } from "@/components/widgets/sebSettings/types.ts";
-import {
-    ProhibitedProcess,
-    SEBSettingsTableRowValues,
-    SEBSettingsValue,
-} from "@/models/seb-server/sebSettings.ts";
+import type { SEBSettingsTableRow } from "@/models/sebSettings.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 export const ProhibitedProcessTableHeaderRefs = ref<(HTMLElement | null)[]>([]);
@@ -24,7 +22,7 @@ export const useProhibitedProcessTable = (
     singleValues: Ref<SEBSettingsSingeValueModel | undefined>,
 ) => {
     const dialog = ref<boolean>(false);
-    const selectedRow = ref<ProhibitedProcess | null>(null);
+    const selectedRow = ref<ProhibitedProcess>();
     const table = ref<ProhibitedProcess[]>([]);
     const tableHeaders = ref([
         {
@@ -76,16 +74,20 @@ export const useProhibitedProcessTable = (
     ]);
 
     const prohibitedProcessTable = computed(() => {
-        if (!tableModel.value) return undefined;
+        if (!tableModel.value) {
+            return undefined;
+        }
 
-        const fileTypes = tableModel.value.tableValues.get(
+        const prohibitedProcesses = tableModel.value.tableValues.get(
             "prohibitedProcesses",
         );
-        if (!fileTypes) return undefined;
+        if (!prohibitedProcesses) {
+            return undefined;
+        }
 
-        updateTable(fileTypes);
+        updateTable(prohibitedProcesses);
 
-        return {
+        const settingsTable: SettingsTable<ProhibitedProcess> = {
             table: table,
             selectedRow: selectedRow,
             dialog: dialog,
@@ -94,93 +96,61 @@ export const useProhibitedProcessTable = (
             newRow: newProhibitedProcess,
             deleteRow: prohibitedProcessDelete,
             closeDialog: closeEditProhibitedProcessDialog,
-        } as SettingsTable<ProhibitedProcess>;
+        };
+        return settingsTable;
     });
 
     // ********* prohibited processes functions *********************
-    function updateTable(prohibitedProcesses: SEBSettingsTableRowValues[]) {
+    function updateTable(prohibitedProcesses: SEBSettingsTableRow[]) {
         table.value.splice(0);
-        prohibitedProcesses.forEach((item) => {
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(item.rowValues),
-            );
-            insertProhibitedProcess(item.listIndex, rowVals);
-        });
+        prohibitedProcesses.forEach(insertProhibitedProcess);
     }
 
-    function insertProhibitedProcess(
-        index: number,
-        rowVals: Map<string, SEBSettingsValue>,
-    ) {
-        if (!singleValues.value) return;
+    function insertProhibitedProcess(row: SEBSettingsTableRow) {
+        if (!singleValues.value) {
+            return;
+        }
 
         const attributes = singleValues.value.attributes;
-        table.value.splice(index, 0, {
-            index,
+        table.value.splice(row.listIndex, 0, {
+            index: row.listIndex,
             active: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.active",
             ),
-            os: getStringValue(rowVals, attributes, "prohibitedProcesses.os"),
+            os: getStringValue(row, attributes, "prohibitedProcesses.os"),
             executable: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.executable",
             ),
             description: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.description",
             ),
             originalName: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.originalName",
             ),
             identifier: getStringValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.identifier",
             ),
             strongKill: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.strongKill",
             ),
             ignoreInAAC: getBooleanValue(
-                rowVals,
+                row,
                 attributes,
                 "prohibitedProcesses.ignoreInAAC",
             ),
-            ids: {
-                active: getSettingId(rowVals, "prohibitedProcesses.active"),
-                os: getSettingId(rowVals, "prohibitedProcesses.os"),
-                executable: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.executable",
-                ),
-                description: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.description",
-                ),
-                originalName: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.originalName",
-                ),
-                identifier: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.identifier",
-                ),
-                strongKill: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.strongKill",
-                ),
-                ignoreInAAC: getSettingId(
-                    rowVals,
-                    "prohibitedProcesses.ignoreInAAC",
-                ),
-            },
+            cells: row.rowValues,
         });
     }
 
@@ -196,30 +166,17 @@ export const useProhibitedProcessTable = (
             identifier: "",
             strongKill: false,
             ignoreInAAC: true,
-            ids: {
-                active: -1,
-                os: -1,
-                executable: -1,
-                description: -1,
-                originalName: -1,
-                identifier: -1,
-                strongKill: -1,
-                ignoreInAAC: -1,
-            },
+            cells: new Map(),
         };
         dialog.value = true;
     }
 
     async function prohibitedProcessDelete(index: number) {
-        if (!tableModel.value) return;
-
-        const resp: SEBSettingsTableRowValues[] | null =
-            await tableModel.value.deleteTableRow("prohibitedProcesses", index);
-        if (resp == null) {
+        if (!tableModel.value) {
             return;
         }
 
-        updateTable(resp);
+        await tableModel.value.deleteTableRow("prohibitedProcesses", index);
     }
 
     function prohibitedProcessOpenEditDialog(index: number) {
@@ -230,59 +187,37 @@ export const useProhibitedProcessTable = (
     async function closeEditProhibitedProcessDialog(apply?: boolean) {
         dialog.value = false;
 
-        if (!tableModel.value) return;
-        if (!apply || selectedRow.value == null) return;
-        if (selectedRow.value.index === -1) {
-            const resp = await tableModel.value.addTableRow(
+        const process = selectedRow.value;
+        if (!tableModel.value || !apply || !process) {
+            return;
+        }
+        if (process.index === -1) {
+            const added = await tableModel.value.addTableRow(
                 "prohibitedProcesses",
             );
-            if (resp == null) return;
-
-            const rowVals = new Map<string, SEBSettingsValue>(
-                Object.entries(resp.rowValues),
-            );
-
-            insertProhibitedProcess(resp.listIndex, rowVals);
-            selectedRow.value.index = resp.listIndex;
-            selectedRow.value.ids = table.value[resp.listIndex].ids;
+            if (!added) {
+                return;
+            }
+            process.index = added.listIndex;
+            process.cells = added.rowValues;
         }
 
-        tableModel.value.saveTableRow([
-            {
-                id: selectedRow.value.ids.active,
-                value: selectedRow.value.active ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.os,
-                value: selectedRow.value.os,
-            },
-            {
-                id: selectedRow.value.ids.executable,
-                value: selectedRow.value.executable,
-            },
-            {
-                id: selectedRow.value.ids.description,
-                value: selectedRow.value.description,
-            },
-            {
-                id: selectedRow.value.ids.originalName,
-                value: selectedRow.value.originalName,
-            },
-            {
-                id: selectedRow.value.ids.identifier,
-                value: selectedRow.value.identifier,
-            },
-            {
-                id: selectedRow.value.ids.strongKill,
-                value: selectedRow.value.strongKill ? "true" : "false",
-            },
-            {
-                id: selectedRow.value.ids.ignoreInAAC,
-                value: selectedRow.value.ignoreInAAC ? "true" : "false",
-            },
-        ]);
-
-        table.value[selectedRow.value.index] = selectedRow.value;
+        await tableModel.value.saveTableRow(
+            getCellsToSave(process.cells, {
+                "prohibitedProcesses.active": booleanCellValue(process.active),
+                "prohibitedProcesses.os": process.os,
+                "prohibitedProcesses.executable": process.executable,
+                "prohibitedProcesses.description": process.description,
+                "prohibitedProcesses.originalName": process.originalName,
+                "prohibitedProcesses.identifier": process.identifier,
+                "prohibitedProcesses.strongKill": booleanCellValue(
+                    process.strongKill,
+                ),
+                "prohibitedProcesses.ignoreInAAC": booleanCellValue(
+                    process.ignoreInAAC,
+                ),
+            }),
+        );
     }
 
     return {

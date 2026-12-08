@@ -544,7 +544,7 @@ export async function installMockBackend(page: Page, browser: string) {
     );
 
     await page.route(
-        /\/api\/config-template\/seb-settings\/\d+(?:$|\?)/,
+        /\/api\/admin-api\/v1\/config-template\/seb-settings\/\d+(?:$|\?)/,
         (route) => {
             const request = route.request();
             const url = new URL(request.url());

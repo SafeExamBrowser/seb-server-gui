@@ -46,7 +46,7 @@ const selectValue = ref<string>(props.modelValue.getStringValue(props.name));
 const selectAttributes = ref<SEBValueAttributes[]>(
     props.modelValue.getAttributes(
         props.name,
-        props.labels ? props.label : null,
+        props.labels ? props.label : undefined,
     ),
 );
 

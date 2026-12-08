@@ -1300,11 +1300,10 @@ export const zClientNotification = z.object({
 });
 
 export const zClientMonitoringDataView = z.object({
-    grantDenied: z.boolean().optional(),
-    grantChecked: z.boolean().optional(),
-    sebversionDenied: z.boolean().optional(),
     missingPing: z.boolean().optional(),
-    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
+    grantChecked: z.boolean().optional(),
+    grantDenied: z.boolean().optional(),
+    sebversionDenied: z.boolean().optional(),
     st: z.enum([
         'UNDEFINED',
         'CONNECTION_REQUESTED',
@@ -1315,6 +1314,7 @@ export const zClientMonitoringDataView = z.object({
     ]).optional(),
     lat: z.int().optional(),
     iv: z.record(z.string(), z.string()).optional(),
+    nf: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     id: z.int().optional()
 });
 
@@ -3213,11 +3213,11 @@ export const zScreenProctoringActivationQuery = z.object({
  */
 export const zScreenProctoringActivationResponse = zExam;
 
-export const zGetSebSettingsPath = z.object({
+export const zGetExamSebSettingsPath = z.object({
     modelId: z.int()
 });
 
-export const zGetSebSettingsQuery = z.object({
+export const zGetExamSebSettingsQuery = z.object({
     viewType: z.enum([
         'GENERAL',
         'USER_INTERFACE',
@@ -3237,36 +3237,36 @@ export const zGetSebSettingsQuery = z.object({
 /**
  * OK
  */
-export const zGetSebSettingsResponse = zSebSettingsView;
+export const zGetExamSebSettingsResponse = zSebSettingsView;
 
-export const zSaveSingleValueBody = z.object({
+export const zSaveExamSebSettingsValueBody = z.object({
     id: z.int(),
     value: z.string().optional()
 });
 
-export const zSaveSingleValuePath = z.object({
+export const zSaveExamSebSettingsValuePath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zSaveSingleValueResponse = zValue;
+export const zSaveExamSebSettingsValueResponse = zValue;
 
-export const zUndoChangesPath = z.object({
+export const zUndoExamSebSettingsChangesPath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zUndoChangesResponse = zExam;
+export const zUndoExamSebSettingsChangesResponse = zExam;
 
-export const zDeleteTableRowPath = z.object({
+export const zDeleteExamSebSettingsTableRowPath = z.object({
     modelId: z.int()
 });
 
-export const zDeleteTableRowQuery = z.object({
+export const zDeleteExamSebSettingsTableRowQuery = z.object({
     name: z.string(),
     listIndex: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
@@ -3274,27 +3274,29 @@ export const zDeleteTableRowQuery = z.object({
 /**
  * OK
  */
-export const zDeleteTableRowResponse = z.array(zTableRowValues);
+export const zDeleteExamSebSettingsTableRowResponse = z.array(zTableRowValues);
 
-export const zAddNewTableRowBody = z.string();
+export const zAddExamSebSettingsTableRowBody = z.object({
+    name: z.string()
+});
 
-export const zAddNewTableRowPath = z.object({
+export const zAddExamSebSettingsTableRowPath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zAddNewTableRowResponse = zTableRowValues;
+export const zAddExamSebSettingsTableRowResponse = zTableRowValues;
 
-export const zPublishPath = z.object({
+export const zPublishExamSebSettingsPath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zPublishResponse = zExam;
+export const zPublishExamSebSettingsResponse = zExam;
 
 export const zCopyExamTemplatePath = z.object({
     modelId: z.string()
@@ -3403,11 +3405,11 @@ export const zImportExamConfigQuery = z.object({
  */
 export const zImportExamConfigResponse = zConfiguration;
 
-export const zGetSebSettings1Path = z.object({
+export const zGetTemplateSebSettingsPath = z.object({
     modelId: z.int()
 });
 
-export const zGetSebSettings1Query = z.object({
+export const zGetTemplateSebSettingsQuery = z.object({
     viewType: z.enum([
         'GENERAL',
         'USER_INTERFACE',
@@ -3427,31 +3429,31 @@ export const zGetSebSettings1Query = z.object({
 /**
  * OK
  */
-export const zGetSebSettings1Response = zSebSettingsView;
+export const zGetTemplateSebSettingsResponse = zSebSettingsView;
 
-export const zSaveSingleValue1Body = z.object({
+export const zSaveTemplateSebSettingsValueBody = z.object({
     id: z.int(),
     value: z.string().optional()
 });
 
-export const zSaveSingleValue1Path = z.object({
+export const zSaveTemplateSebSettingsValuePath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zSaveSingleValue1Response = zValue;
+export const zSaveTemplateSebSettingsValueResponse = zValue;
 
-export const zUndoChanges1Path = z.object({
+export const zUndoTemplateSebSettingsChangesPath = z.object({
     modelId: z.int()
 });
 
-export const zDeleteTableRow1Path = z.object({
+export const zDeleteTemplateSebSettingsTableRowPath = z.object({
     modelId: z.int()
 });
 
-export const zDeleteTableRow1Query = z.object({
+export const zDeleteTemplateSebSettingsTableRowQuery = z.object({
     name: z.string(),
     listIndex: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
@@ -3459,20 +3461,22 @@ export const zDeleteTableRow1Query = z.object({
 /**
  * OK
  */
-export const zDeleteTableRow1Response = z.array(zTableRowValues);
+export const zDeleteTemplateSebSettingsTableRowResponse = z.array(zTableRowValues);
 
-export const zAddNewTableRow1Body = z.string();
+export const zAddTemplateSebSettingsTableRowBody = z.object({
+    name: z.string()
+});
 
-export const zAddNewTableRow1Path = z.object({
+export const zAddTemplateSebSettingsTableRowPath = z.object({
     modelId: z.int()
 });
 
 /**
  * OK
  */
-export const zAddNewTableRow1Response = zTableRowValues;
+export const zAddTemplateSebSettingsTableRowResponse = zTableRowValues;
 
-export const zPublish1Path = z.object({
+export const zPublishTemplateSebSettingsPath = z.object({
     modelId: z.int()
 });
 
@@ -4697,18 +4701,18 @@ export const zGetChaptersQuery = z.object({
  */
 export const zGetChaptersResponse = zChapters;
 
-export const zGetTableValuesPath = z.object({
+export const zGetExamSebSettingsTableValuesPath = z.object({
     modelId: z.int()
 });
 
-export const zGetTableValuesQuery = z.object({
+export const zGetExamSebSettingsTableValuesQuery = z.object({
     name: z.string()
 });
 
 /**
  * OK
  */
-export const zGetTableValuesResponse = z.array(zTableRowValues);
+export const zGetExamSebSettingsTableValuesResponse = z.array(zTableRowValues);
 
 export const zGetExamConfigMappingsPath = z.object({
     modelId: z.int()
@@ -5230,18 +5234,18 @@ export const zGetConfigurationNodesByIdsQuery = z.object({
  */
 export const zGetConfigurationNodesByIdsResponse = z.array(zConfigurationNode);
 
-export const zGetTableValues1Path = z.object({
+export const zGetTemplateSebSettingsTableValuesPath = z.object({
     modelId: z.int()
 });
 
-export const zGetTableValues1Query = z.object({
+export const zGetTemplateSebSettingsTableValuesQuery = z.object({
     name: z.string()
 });
 
 /**
  * OK
  */
-export const zGetTableValues1Response = z.array(zTableRowValues);
+export const zGetTemplateSebSettingsTableValuesResponse = z.array(zTableRowValues);
 
 export const zDeleteSebClientConfigBody = z.unknown();
 

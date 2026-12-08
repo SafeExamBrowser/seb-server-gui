@@ -140,7 +140,7 @@ import {
     VToolbarTitle,
 } from "vuetify/components";
 
-import { URLFilterRule } from "@/models/seb-server/sebSettings.ts";
+import type { URLFilterRule } from "@/components/widgets/sebSettings/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 // emits
@@ -150,7 +150,7 @@ const emit = defineEmits<{
 
 // props
 const props = defineProps<{
-    urlFilterRule: URLFilterRule | null;
+    urlFilterRule?: URLFilterRule;
     readOnly: boolean;
     titleId: string;
 }>();
