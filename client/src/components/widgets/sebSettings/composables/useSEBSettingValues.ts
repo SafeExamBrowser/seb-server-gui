@@ -126,14 +126,17 @@ export const useSEBSettingValues = (
                 save(name, z.encode(sebSettingNumberCodec, value)),
             saveListValue: (name, value) =>
                 save(name, z.encode(sebSettingListCodec, value)),
-            getAttributes: (name, labels) =>
-                (attributes.get(name)?.resources ?? []).map((item) => ({
-                    title:
-                        labels !== undefined
-                            ? translate(labels + "_" + item)
-                            : item,
-                    value: item,
-                })),
+            getAttributes: (name, labelI18nKeys) =>
+                (attributes.get(name)?.resources ?? []).map((item) => {
+                    const labelI18nKey = labelI18nKeys?.[item];
+                    return {
+                        title:
+                            labelI18nKey === undefined
+                                ? item
+                                : translate(labelI18nKey),
+                        value: item,
+                    };
+                }),
         };
         return model;
     }

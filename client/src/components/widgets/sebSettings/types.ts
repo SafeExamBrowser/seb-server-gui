@@ -35,7 +35,10 @@ export type SEBSettingsSingeValueModel = {
     saveBooleanValue(name: string, value: boolean): void;
     saveNumberValue(name: string, value?: number): void;
     saveListValue(name: string, value: string[]): void;
-    getAttributes(name: string, labels?: string): SEBValueAttributes[];
+    getAttributes(
+        name: string,
+        labelI18nKeys?: Record<string, string>,
+    ): SEBValueAttributes[];
 };
 
 // SEB Settings table model encapsulates table row values mapped by SEB Setting names.
