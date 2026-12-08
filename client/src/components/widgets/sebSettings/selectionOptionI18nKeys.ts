@@ -1,5 +1,3 @@
-// the labels of the options a SelectionSetting offers, by the option values the backend sends
-
 export const NEW_BROWSER_WINDOW_BY_LINK_POSITIONING_I18N_KEYS: Record<
     string,
     string

@@ -1,13 +1,13 @@
 import { computed, Ref } from "vue";
 
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
+import { useConnectionConfigurationQuery } from "@/composables/useConnectionConfigurationQuery.ts";
 import i18n from "@/i18n";
 import { EXAM_TYPE } from "@/models/exam.ts";
 import {
     BasicSettings,
     EXAM_TEMPLATE_EXAM_TYPES,
 } from "@/models/examTemplate.ts";
-import { useConnectionConfigurationQuery } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
 export const useBasicSettingsItems = (basicSettings: Ref<BasicSettings>) => {

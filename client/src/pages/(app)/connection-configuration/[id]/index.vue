@@ -229,6 +229,7 @@ import FormDialog from "@/components/widgets/formDialog/FormDialog.vue";
 import HintText from "@/components/widgets/HintText.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import SettingsNavigation from "@/components/widgets/navigation/SettingsNavigation.vue";
+import { useConnectionConfigurationQuery } from "@/composables/useConnectionConfigurationQuery.ts";
 import { useDirtyTracking } from "@/composables/useDirtyTracking.ts";
 import { isKnownEnumValue, unknownEnumValue } from "@/models/codecs.ts";
 import {
@@ -239,7 +240,6 @@ import {
 } from "@/models/connectionConfiguration.ts";
 import { useCertificateCreateForm } from "@/pages/(app)/certificate/composables/useCertificateCreateForm.ts";
 import { CertKey } from "@/pages/(app)/certificate/types/types.ts";
-import { useConnectionConfigurationQuery } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery.ts";
 import { useEditConnectionConfigurationMutation } from "@/pages/(app)/connection-configuration/api/useEditConnectionConfigurationMutation.ts";
 import {
     UPLOAD_CERTIFICATE_OPTION,

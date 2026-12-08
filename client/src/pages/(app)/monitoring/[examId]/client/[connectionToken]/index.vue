@@ -54,9 +54,9 @@ import { useExamQuery } from "@/composables/useExamQuery.ts";
 import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
 import { usePendingNotificationsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/usePendingNotificationsQuery.ts";
 import { useSingleConnectionQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useSingleConnectionQuery.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import { findClientGroups } from "@/utils/monitoringUtils.ts";
 

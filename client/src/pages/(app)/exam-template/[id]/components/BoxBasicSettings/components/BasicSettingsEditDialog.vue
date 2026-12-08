@@ -53,6 +53,7 @@ import {
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
+import { connectionConfigurationQueryOptions } from "@/composables/useConnectionConfigurationQuery.ts";
 import i18n from "@/i18n";
 import { unknownEnumValue } from "@/models/codecs.ts";
 import {
@@ -66,7 +67,6 @@ import {
     toApiClientConfigurationId,
     toSelectableClientConfigurationId,
 } from "@/models/examTemplate.ts";
-import { connectionConfigurationQueryOptions } from "@/pages/(app)/connection-configuration/api/useConnectionConfigurationQuery.ts";
 import { useExamTemplateBasicSettingsFields } from "@/pages/(app)/exam-template/composables/useExamTemplateBasicSettingsFields.ts";
 import { notify } from "@/services/notifications/notify";
 

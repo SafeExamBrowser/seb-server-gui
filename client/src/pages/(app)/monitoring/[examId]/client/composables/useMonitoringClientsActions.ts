@@ -7,8 +7,8 @@ import {
     type MonitoringClient,
 } from "@/models/monitoringConnection.ts";
 import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 
 export const BULK_ACTION_DISPLAY_ORDER = [
     MonitoringBulkActionEnum.LOCK,

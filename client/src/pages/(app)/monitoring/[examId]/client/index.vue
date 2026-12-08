@@ -96,9 +96,9 @@ import {
     CLIENTS_PAGE_OVERVIEW_REFRESH_INTERVAL,
     useMonitoringOverviewQuery,
 } from "@/pages/(app)/monitoring/[examId]/api/useMonitoringOverviewQuery.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { errorsOfQueriesWithoutData } from "@/services/errors/toAppError.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 
 import MonitoringClientsFilterPanel from "./components/MonitoringClientsFilterPanel.vue";

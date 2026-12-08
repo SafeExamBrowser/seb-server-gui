@@ -96,8 +96,8 @@ import { useClientActions } from "@/pages/(app)/monitoring/[examId]/client/compo
 import { useMonitoringClientsActions } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsActions.ts";
 import { useMonitoringClientsFilters } from "@/pages/(app)/monitoring/[examId]/client/composables/useMonitoringClientsFilters.ts";
 import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { notify } from "@/services/notifications/notify.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 
 const BULK_ACTION_LABEL_I18N_KEYS: Record<MonitoringBulkActionEnum, string> = {
     [MonitoringBulkActionEnum.LOCK]: "monitoringClients.info.lockClients",

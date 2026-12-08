@@ -115,13 +115,13 @@ import AlertMsg from "@/components/widgets/AlertMsg.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
+import { useMonitoringStore } from "@/pages/(app)/monitoring/[examId]/composables/store/useMonitoringStore.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import {
     errorsOfQueriesWithoutData,
     isNotFoundError,
     toAppErrorOrUndefined,
 } from "@/services/errors/toAppError.ts";
-import { useMonitoringStore } from "@/stores/seb-server/monitoringStore.ts";
 import { translate } from "@/utils/generalUtils.ts";
 import {
     getMonitoringDisabledWarningText,

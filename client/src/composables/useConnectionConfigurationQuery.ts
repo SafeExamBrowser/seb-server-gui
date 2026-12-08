@@ -10,7 +10,6 @@ const disabledConnectionConfigurationQueryKey = [
     "disabled",
 ];
 
-// for a read on demand, e.g. queryClient.fetchQuery(connectionConfigurationQueryOptions(id))
 export const connectionConfigurationQueryOptions = (id: string) =>
     queryOptions({
         queryKey: getSebClientConfigByIdQueryKey({

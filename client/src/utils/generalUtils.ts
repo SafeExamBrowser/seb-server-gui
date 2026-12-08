@@ -20,7 +20,7 @@ export function translate(
     return i18n.global.t(key);
 }
 
-export function getExamStatusFilterColor(status: unknown): string {
+export function getExamStatusFilterColor(status: unknown) {
     if (
         typeof status !== "string" ||
         !isKnownEnumValue(EXAM_STATUS_VALUES, status)

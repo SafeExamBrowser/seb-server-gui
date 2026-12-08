@@ -170,13 +170,11 @@ export type BasicSettings = Pick<
 // TODO @andrei: this can be done with a zod codec on the exam template schema
 // 0 is the API's "no connection configuration" sentinel; sending undefined omits the
 // field from the PUT and leaves the stored value unchanged, so clearing must send 0.
-export const toApiClientConfigurationId = (value?: string): number =>
+export const toApiClientConfigurationId = (value?: string) =>
     value ? Number(value) : 0;
 
 // TODO @andrei: this can be done with a zod codec on the exam template schema
-export const toSelectableClientConfigurationId = (
-    value?: number,
-): string | undefined =>
+export const toSelectableClientConfigurationId = (value?: number) =>
     value === undefined || value === 0 ? undefined : String(value);
 
 export const examTemplateCreateSchema = zExamTemplate
