@@ -504,8 +504,8 @@ const throttledSetImageLink = throttle((timestamp: string) => {
     setImageLink(timestamp);
 }, 100);
 
-function setImageLink(timestamp: string) {
-    imageLink.value = getSpecificImageLink(
+async function setImageLink(timestamp: string) {
+    imageLink.value = await getSpecificImageLink(
         currentScreenshotData.value,
         timestamp,
     );
