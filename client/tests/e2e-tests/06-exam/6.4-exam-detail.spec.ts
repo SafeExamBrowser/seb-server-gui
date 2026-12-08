@@ -11,7 +11,6 @@ import { readConnectionConfigurationFile } from "../fixtures/connection-configur
 import {
     CLIENT_GROUPS_EXAM,
     CONNECTION_EXAM,
-    CREATE_EXAM,
     DETAIL_EXAM,
     SEB_RESTRICTION_EXAM,
     SEEDED_EXAM,
@@ -268,7 +267,7 @@ test.describe("06 Exam - Detail", () => {
         });
     });
 
-    test("G an archived exam excluded from deletion keeps the flag and can't be deleted", async ({
+    test("G an archived exam excluded from deletion keeps the flag, can't be deleted and can be included again", async ({
         archiveExams,
         exam,
     }) => {
@@ -301,6 +300,20 @@ test.describe("06 Exam - Detail", () => {
             await expect(
                 exam.sidePanelAction(ACTIONS.deleteExam),
             ).toBeDisabled();
+        });
+
+        await test.step("switching it off is kept after a reload", async () => {
+            await archiveExams.gotoAndSearch(name);
+            await archiveExams.expectListRequestSucceeded(() =>
+                archiveExams.excludeFromDeletionSwitch(id).click(),
+            );
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(id),
+            ).not.toBeChecked();
+            await archiveExams.gotoAndSearch(name);
+            await expect(
+                archiveExams.excludeFromDeletionSwitch(id),
+            ).not.toBeChecked();
         });
     });
 
@@ -548,8 +561,7 @@ test.describe("06 Exam - Detail", () => {
     });
 
     test("R an added supervisor is kept", async ({ exam }) => {
-        const { id } = DETAIL_EXAM.supervisors;
-        const { supervisor } = CREATE_EXAM;
+        const { id, supervisor } = DETAIL_EXAM.supervisors;
         await exam.goto(id);
 
         await test.step("the box lists the seeded supervisor", async () => {

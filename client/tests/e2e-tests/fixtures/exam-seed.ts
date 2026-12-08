@@ -36,7 +36,11 @@ export const DETAIL_EXAM = {
     // archived, not excluded from deletion yet
     excludeFromDeletion: { id: 9607, name: "e2e-exam-detail-exclude" },
     // from V316_1__e2e_exam_supervisors.sql: an exam with URL, supervised by testmain only
-    supervisors: { id: 9608, name: "e2e-exam-detail-supervisors" },
+    supervisors: {
+        id: 9608,
+        name: "e2e-exam-detail-supervisors",
+        supervisor: { username: "testmain", fullName: "Main Test" },
+    },
 } as const;
 
 // The assessment tool and the exam template seeded by seb-server's V307_1__e2e_exam_create.sql
