@@ -1,37 +1,45 @@
-import { useAuthStore } from "@/composables/store/useAuthStore.ts";
 import { ScreenshotData } from "@/models/screen-proctoring/session.ts";
+import * as apiService from "@/services/apiService";
 
-export function getLatestImageLink(
+const SCREENSHOT_URL = "sps/proctoring/screenshot/";
+
+export async function getLatestImageLink(
     screenshot: ScreenshotData | undefined,
-    timestamp: string,
-): string {
-    const authStore = useAuthStore();
-
+): Promise<string> {
     if (screenshot == null) return "";
 
-    const screenshotLink: string =
-        screenshot.latestImageLink + "?access_token=" + authStore.spAccessToken;
+    const link = SCREENSHOT_URL + screenshot.uuid;
 
-    if (screenshot.active) {
-        return screenshotLink + "&t=" + timestamp;
+    try {
+        const response = await apiService.getImage({
+            url: link,
+            options: {
+                _authType: "sps",
+            },
+        });
+        return URL.createObjectURL(response.data);
+    } catch {
+        return "";
     }
-
-    return screenshotLink;
 }
 
-export function getSpecificImageLink(
+export async function getSpecificImageLink(
     screenshot: ScreenshotData | undefined,
     timestamp: string,
-): string {
-    const authStore = useAuthStore();
-
+): Promise<string> {
     if (screenshot == null) return "";
 
-    return (
-        screenshot.latestImageLink +
-        "/" +
-        timestamp +
-        "?access_token=" +
-        authStore.spAccessToken
-    );
+    const link = SCREENSHOT_URL + screenshot.uuid + "/" + timestamp;
+
+    try {
+        const response = await apiService.getImage({
+            url: link,
+            options: {
+                _authType: "sps",
+            },
+        });
+        return URL.createObjectURL(response.data);
+    } catch {
+        return "";
+    }
 }

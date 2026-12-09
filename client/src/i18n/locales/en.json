@@ -2251,6 +2251,7 @@
                 "searchForLogs": "Search For Logs"
             }
         },
+        "noSPSSessionMsg": "No Screen Proctoring Session found for this Client!",
         "monitoringASKDialog": {
             "title": "App Signature Keys",
             "connectionsTitle": "Connections",

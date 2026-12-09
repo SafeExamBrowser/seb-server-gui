@@ -8,7 +8,7 @@
             class="rounded-lg"
             :style="tileStyle"
             eager
-            :src="getLatestImageLink(screenshot, timestamp.toString())"
+            :src="getImageLink"
             tabindex="0"
             @dblclick="openDialog()"
             @focus="setTabFocus()"
@@ -103,7 +103,7 @@
             :aspect-ratio="16 / 9"
             :style="{ visibility: 'hidden' }"
             eager
-            :src="getLatestImageLink(screenshot, timestamp.toString())"
+            :src="getImageLink"
         >
         </v-img>
     </v-hover>
@@ -120,7 +120,7 @@
                 <v-img
                     :aspect-ratio="16 / 9"
                     eager
-                    :src="expandedScreenshotLink"
+                    :src="getImageLink"
                     :style="{ backgroundColor: '#14181f' }"
                 >
                     <span
@@ -224,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import { computedAsync } from "@vueuse/core";
 import { computed, onBeforeMount, ref, useId } from "vue";
 import { useRoute } from "vue-router";
 import {
@@ -335,8 +336,8 @@ function handleToggleMeta() {
     metaOpen.value = !metaOpen.value;
 }
 
-const expandedScreenshotLink = computed<string>(() => {
-    return getLatestImageLink(props.screenshot, props.timestamp.toString());
+const getImageLink = computedAsync<string>(async () => {
+    return await getLatestImageLink(props.screenshot);
 });
 
 function setTabFocus() {

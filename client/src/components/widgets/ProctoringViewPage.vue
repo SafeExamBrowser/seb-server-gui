@@ -213,6 +213,9 @@
             </div>
         </div>
     </div>
+    <div v-else>
+        {{ $t("monitoringDetails.noSPSSessionMsg") }}
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -504,8 +507,8 @@ const throttledSetImageLink = throttle((timestamp: string) => {
     setImageLink(timestamp);
 }, 100);
 
-function setImageLink(timestamp: string) {
-    imageLink.value = getSpecificImageLink(
+async function setImageLink(timestamp: string) {
+    imageLink.value = await getSpecificImageLink(
         currentScreenshotData.value,
         timestamp,
     );
@@ -513,10 +516,17 @@ function setImageLink(timestamp: string) {
 
 //= ============screenshot logic==================
 async function assignScreenshotData() {
-    const screenshotDataResponse: ScreenshotData | null =
-        await screenshotDataService.getScreenshotDataBySessionId(sessionId);
-    if (screenshotDataResponse)
-        currentScreenshotData.value = screenshotDataResponse;
+    try {
+        const screenshotDataResponse: ScreenshotData | null =
+            await screenshotDataService.getScreenshotDataBySessionId(sessionId);
+
+        if (screenshotDataResponse) {
+            currentScreenshotData.value = screenshotDataResponse;
+        }
+    } catch {
+        // noop
+        showError.value = true;
+    }
 }
 
 async function assignScreenshotDataByTimestamp(timestamp: string | undefined) {

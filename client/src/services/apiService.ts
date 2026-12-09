@@ -27,6 +27,31 @@ export const getRequest = ({
     return api.get(url, merge({}, defaultOptions, options));
 };
 
+export const getImage = ({
+    url,
+    options,
+}: {
+    url: string;
+    options?: AxiosRequestConfig;
+}) => {
+    const defaultOptions: AxiosRequestConfig = {
+        headers: {
+            Accept: "application/octet-stream",
+        },
+    };
+
+    return api.get(
+        url,
+        merge(
+            {
+                responseType: "blob",
+            },
+            defaultOptions,
+            options,
+        ),
+    );
+};
+
 export const postRequest = <T>({ url, data, options }: ApiRequest<T>) => {
     const defaultOptions: AxiosRequestConfig = {
         headers: {
