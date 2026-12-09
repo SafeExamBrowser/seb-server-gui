@@ -22,11 +22,12 @@ import { useAssessmentToolQuery } from "@/composables/useAssessmentToolQuery.ts"
 import { LMS_TYPES } from "@/models/assessmentTool.ts";
 import { isKnownEnumValue } from "@/models/codecs.ts";
 import type { Exam } from "@/models/exam.ts";
+import { type Readable, validValue } from "@/models/invalidValue.ts";
 import ActionButton from "@/pages/(app)/exam/[id]/components/ExamSidePanel/components/ActionButton.vue";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
 const props = defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
     sebLockActive?: boolean;
 }>();
 
@@ -45,11 +46,10 @@ const SEB_RESTRICTION_LMS_TYPES = [
 const ability = useAbilities();
 
 const { data: assessmentTool } = useAssessmentToolQuery(
-    computed(() =>
-        props.exam?.lmsSetupId === undefined
-            ? undefined
-            : String(props.exam.lmsSetupId),
-    ),
+    computed(() => {
+        const lmsSetupId = validValue(props.exam?.lmsSetupId);
+        return lmsSetupId === undefined ? undefined : String(lmsSetupId);
+    }),
 );
 
 const sebLockVisible = computed(() => {
@@ -69,7 +69,7 @@ const sebLockVisible = computed(() => {
 });
 
 const sebLockEnabled = computed(() =>
-    ability.canDoExamAction(GUIAction.APPLY_SEB_LOCK, props.exam ?? null),
+    ability.canDoExamAction(GUIAction.APPLY_SEB_LOCK, props.exam),
 );
 
 const handleClick = () => {

@@ -15,7 +15,7 @@
         :title="$t('examDetail.deleteDialog.title')"
         :text="$t('examDetail.deleteDialog.text')"
         :confirm-label="$t('examDetail.deleteDialog.action')"
-        :detail-text="exam?.quizName"
+        :detail-text="exam && readableText(exam.quizName)"
         @confirm="handleConfirm"
     />
 </template>
@@ -26,12 +26,14 @@ import { VIcon } from "vuetify/components";
 
 import DeleteConfirmDialog from "@/components/widgets/confirmDialog/DeleteConfirmDialog.vue";
 import type { Exam } from "@/models/exam.ts";
+import type { Readable } from "@/models/invalidValue.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
+import { readableText } from "@/utils/invalidValues.ts";
 
 import ActionButton from "./ActionButton.vue";
 
 const props = defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
 }>();
 
 const emit = defineEmits<{
@@ -41,14 +43,14 @@ const emit = defineEmits<{
 const ability = useAbilities();
 
 const excludedFromDeletion = computed(
-    () => props.exam?.excludeFromDeletion ?? false,
+    () => props.exam?.excludeFromDeletion === true,
 );
 
 const deleteVisible = computed(() => ability.canDo(GUIAction.DELETE_EXAM));
 
 const deleteEnabled = computed(
     () =>
-        ability.canDoExamAction(GUIAction.DELETE_EXAM, props.exam ?? null) &&
+        ability.canDoExamAction(GUIAction.DELETE_EXAM, props.exam) &&
         !excludedFromDeletion.value,
 );
 

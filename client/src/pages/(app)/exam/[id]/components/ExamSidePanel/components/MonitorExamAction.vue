@@ -8,13 +8,14 @@
 import { computed } from "vue";
 
 import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
+import { type Readable, validValue } from "@/models/invalidValue.ts";
 import { typedTo } from "@/router/typedTo.ts";
 import { GUIComponent, useAbilities } from "@/services/ability.ts";
 
 import ActionButton from "./ActionButton.vue";
 
 const props = defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
 }>();
 
 const ability = useAbilities();
@@ -27,13 +28,14 @@ const monitorVisible = computed(
 );
 
 const monitoringRoute = computed(() => {
-    if (!props.exam) {
+    const examId = validValue(props.exam?.id);
+    if (examId === undefined) {
         return undefined;
     }
 
     return typedTo({
         name: "/(app)/monitoring/[examId]/",
-        params: { examId: String(props.exam.id) },
+        params: { examId: String(examId) },
     });
 });
 </script>

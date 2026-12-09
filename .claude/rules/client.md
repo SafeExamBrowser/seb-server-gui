@@ -38,12 +38,25 @@ on the filesystem if they clash:
   folder (in `client/src/composables` when several pages share it), calling the domain service in `client/src/services`.
   Nothing else calls the service. Services call the generated SDK (`client/src/api/seb-server/generated`); only the
   authentication and screen proctoring services still use `client/src/services/apiService.ts`.
-- Reads tolerate old data and a newer backend (the GUI is updated independently of the backend): services decode with
-  `decodeWire` / `decodePage` / `decodeRows` (`client/src/services/errors/wireCodec.ts`), and every enum of a read model is a
-  `tolerantEnum` (`client/src/models/codecs.ts`). A value the GUI doesn't know shows as "Unknown (…)" (`enumValueLabel`),
-  matches no known value (gate actions on allow-lists, not deny-lists) and is never guessed or written back: a form that
-  edits the field makes the user pick a known value, and a save that would send it back is disabled. Never replace a
-  field of an entity with a fallback value.
+- Server data: show what comes in, never send it back (the GUI is updated independently of the backend, which holds old
+  data). A value the GUI wouldn't accept when saving is an **invalid value** (`client/CONTEXT.md`): unknown, of the wrong
+  type, missing, or breaking a save rule.
+  - Services read an entity with `readEntity` (`client/src/services/errors/wireCodec.ts`). It returns a `Readable<T>`
+    (`client/src/models/invalidValue.ts`): each top-level field holds its value or an `InvalidValue`. Only a response of
+    the wrong shape fails the read.
+  - Read views show an invalid value as it came in, with `InvalidValueMarker`. A detail page announces its invalid
+    values once per visit with `useInvalidValuesToast`.
+  - A save is built with `toWritable`, so it never sends an invalid value. Never replace a field with a fallback value,
+    and never leave a field out of a save (the backend writes absent fields as `NULL`).
+  - Edit forms enable Save by changes only, show a field holding an invalid value red from the moment they open, and
+    send nothing while a field is invalid.
+  - A box whose save would send an invalid value its form can't fix is disabled, with the tooltip from `editGate` that
+    says where to fix it. Each page keeps that "where to fix" record next to it (e.g.
+    `client/src/pages/(app)/exam/[id]/invalidValuesArea.ts`).
+  - Gate actions on allow-lists of known values, not deny-lists.
+  - Areas not converted yet still decode with `decodeWire` / `decodePage` / `decodeRows` and `tolerantEnum`
+    (`client/src/models/codecs.ts`): an unknown enum value shows as "Unknown (…)" (`enumValueLabel`), and any other
+    field issue fails the read.
 - Avoid writing custom CSS. Use Vuetify utility classes whenever possible.
 - Comments:
   - Make sure, existing comments are updated when the underlying code is updated

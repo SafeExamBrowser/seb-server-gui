@@ -33,6 +33,7 @@
 import { VDivider } from "vuetify/components";
 
 import type { Exam } from "@/models/exam.ts";
+import type { Readable } from "@/models/invalidValue.ts";
 
 import DeleteExamAction from "./components/DeleteExamAction.vue";
 import DownloadConnectionAction from "./components/DownloadConnectionAction/DownloadConnectionAction.vue";
@@ -42,7 +43,7 @@ import SebLockAction from "./components/SebLockAction.vue";
 import TestRunAction from "./components/TestRunAction.vue";
 
 defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
     sebLockActive?: boolean;
 }>();
 

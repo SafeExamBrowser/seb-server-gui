@@ -5,6 +5,11 @@ import { useExamClientGroupsQuery } from "@/composables/useExamClientGroupsQuery
 import i18n from "@/i18n";
 import { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
 import type { Exam } from "@/models/exam.ts";
+import {
+    isInvalidValue,
+    type Readable,
+    validValue,
+} from "@/models/invalidValue.ts";
 import { useExamActionAccess } from "@/pages/(app)/exam/[id]/composables/useExamActionAccess.ts";
 import { useApplyScreenProctoringGroupsMutation } from "@/pages/(app)/exam/api/useApplyScreenProctoringGroupsMutation.ts";
 import { useCreateExamClientGroupMutation } from "@/pages/(app)/exam/api/useCreateExamClientGroupMutation.ts";
@@ -17,20 +22,28 @@ import { getScreenProctoringForExam } from "@/utils/clientGroup.ts";
 
 export const useClientGroupsBox = (
     examId: number,
-    exam: Readonly<Ref<Exam | undefined>>,
+    exam: Readonly<Ref<Readable<Exam> | undefined>>,
 ) => {
     const groupsQuery = useExamClientGroupsQuery(examId);
 
     const clientGroups = computed(() => groupsQuery.data.value?.content ?? []);
     const skippedRows = computed(() => groupsQuery.data.value?.skipped ?? []);
 
-    const { hidden: editHidden, disabled: editDisabled } = useExamActionAccess(
-        exam,
-        GUIAction.EDIT_CLIENT_GROUPS,
+    const { hidden: editHidden, disabled: actionDisabled } =
+        useExamActionAccess(exam, GUIAction.EDIT_CLIENT_GROUPS);
+
+    // the screen proctoring settings live among the additional attributes, and the edits apply the
+    // screen-proctored groups by them, so invalid ones allow no edit
+    const additionalAttributes = computed(
+        () => exam.value?.additionalAttributes,
+    );
+    const editDisabled = computed(
+        () =>
+            actionDisabled.value || isInvalidValue(additionalAttributes.value),
     );
 
     const screenProctoring = computed(() =>
-        getScreenProctoringForExam(exam.value?.additionalAttributes),
+        getScreenProctoringForExam(validValue(additionalAttributes.value)),
     );
 
     const createMutation = useCreateExamClientGroupMutation();

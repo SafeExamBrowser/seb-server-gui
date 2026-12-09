@@ -26,6 +26,9 @@
                     role="img"
                 ></v-icon>
             </template>
+            <template v-else-if="item.value.type === 'invalid'">
+                <InvalidValueMarker :value="item.value.value" />
+            </template>
             <template v-else-if="item.value.type === 'string'">
                 {{ item.value.value }}
             </template>
@@ -80,6 +83,7 @@ import { ref } from "vue";
 import { VBtn, VIcon } from "vuetify/components";
 
 import ChipThreshold from "@/components/widgets/chipThreshold/ChipThreshold.vue";
+import InvalidValueMarker from "@/components/widgets/invalidValue/InvalidValueMarker.vue";
 import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
 
 defineProps<{

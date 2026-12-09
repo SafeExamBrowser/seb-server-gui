@@ -4,8 +4,9 @@ import {
     zEntityProcessingErrorEntry,
     zEntityProcessingReport,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
+import type { WireRequest } from "@/models/types.ts";
 import { entityProcessingReportToAppError } from "@/services/errors/toAppError.ts";
-import { decodeWire, type WireRequest } from "@/services/errors/wireCodec.ts";
+import { decodeWire } from "@/services/errors/wireCodec.ts";
 
 // only the error messages are read, so a newer backend's entity types can't fail a delete
 const entityProcessingReportSchema = z.object({

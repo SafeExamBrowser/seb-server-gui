@@ -2,14 +2,9 @@ import { computed } from "vue";
 
 import { useCurrentUserQuery } from "@/composables/useCurrentUser";
 import { useGuiAbilitiesQuery } from "@/composables/useGuiAbilities";
-import { isKnownEnumValue } from "@/models/codecs.ts";
-import {
-    type Exam,
-    EXAM_STATUS,
-    EXAM_STATUS_VALUES,
-    type ExamStatus,
-} from "@/models/exam.ts";
+import { type Exam, EXAM_STATUS, type ExamStatus } from "@/models/exam.ts";
 import { GUIAction, GUIComponent } from "@/models/guiAbilities";
+import { isInvalidValue, type Readable } from "@/models/invalidValue.ts";
 
 export { GUIAction, GUIComponent };
 
@@ -18,7 +13,7 @@ export type AbilityLike = {
     canView: (component: GUIComponent) => boolean;
     canDo: (action: GUIAction) => boolean;
     isExamSupporter: (exam: Exam) => boolean;
-    canDoExamAction: (action: GUIAction, exam: Exam | null) => boolean;
+    canDoExamAction: (action: GUIAction, exam?: Readable<Exam>) => boolean;
 };
 
 const examStatusActions = new Map<ExamStatus, Set<GUIAction>>();
@@ -133,14 +128,20 @@ export const useAbilities = () => {
         return exam.supporter?.includes(user.uuid) ?? false;
     }
 
-    function canDoExamAction(action: GUIAction, exam: Exam | null): boolean {
-        if (exam == null) {
+    function canDoExamAction(
+        action: GUIAction,
+        exam?: Readable<Exam>,
+    ): boolean {
+        if (exam === undefined) {
             return false;
         }
 
         const user = currentUser.value;
         if (user == null) return false;
-        if (user.institutionId != exam.institutionId) {
+        if (
+            isInvalidValue(exam.institutionId) ||
+            user.institutionId != exam.institutionId
+        ) {
             return false;
         }
 
@@ -148,8 +149,8 @@ export const useAbilities = () => {
             return false;
         }
 
-        // a status this GUI doesn't know allows no action
-        if (!isKnownEnumValue(EXAM_STATUS_VALUES, exam.status)) {
+        // an invalid status, e.g. one this GUI doesn't know, allows no action
+        if (isInvalidValue(exam.status)) {
             return false;
         }
 

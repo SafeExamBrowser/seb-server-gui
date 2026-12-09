@@ -4,19 +4,28 @@ import { useRoute } from "vue-router";
 import { z } from "zod";
 
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
-import { useExamQuery } from "@/composables/useExamQuery.ts";
+import { useExamDetailQuery } from "@/composables/useExamDetailQuery.ts";
+import { useInvalidValuesToast } from "@/composables/useInvalidValuesToast.ts";
 import i18n from "@/i18n";
+import { validValue } from "@/models/invalidValue.ts";
+import {
+    examFieldLabelI18nKeys,
+    examInvalidValuesArea,
+} from "@/pages/(app)/exam/[id]/invalidValuesArea.ts";
 import { useExamConfigMappingQuery } from "@/pages/(app)/exam/api/useExamConfigMappingQuery.ts";
 import { sebRestrictionQueryKey } from "@/pages/(app)/exam/api/useSebRestrictionQuery.ts";
+import { GUIAction } from "@/services/ability.ts";
 import {
     isNotFoundError,
     toAppErrorOrUndefined,
 } from "@/services/errors/toAppError.ts";
+import { readableText } from "@/utils/invalidValues.ts";
 
 import { useDeleteExamAction } from "./actions/useDeleteExamAction.ts";
 import { useSebLockAction } from "./actions/useSebLockAction.ts";
 import { useTestRunAction } from "./actions/useTestRunAction.ts";
 import { useBasicSettings } from "./useBasicSettings.ts";
+import { useExamActionAccess } from "./useExamActionAccess.ts";
 import { useSebSettings } from "./useSebSettings.ts";
 import { useSupervisorsBox } from "./useSupervisorsBox.ts";
 
@@ -29,10 +38,11 @@ export const useExamDetailPage = () => {
     const examIdRef = computed(() => examId);
 
     const {
-        data: exam,
+        data: examRead,
         isLoading: examLoading,
         error: examQueryError,
-    } = useExamQuery(examIdRef);
+    } = useExamDetailQuery(examIdRef);
+    const exam = computed(() => examRead.value?.entity);
     const examError = computed(() =>
         toAppErrorOrUndefined(examQueryError.value),
     );
@@ -49,9 +59,39 @@ export const useExamDetailPage = () => {
     // Exams created "with URL" have no assessment tool attached and allow editing quiz data
     const examWithURL = computed(() => exam.value?.lmsSetupId === undefined);
 
-    const basicSettings = useBasicSettings(exam, examWithURL, configMapping);
+    const basicSettingsAccess = useExamActionAccess(
+        exam,
+        GUIAction.EDIT_BASIC_SETTINGS,
+    );
+    const supervisorsAccess = useExamActionAccess(
+        exam,
+        GUIAction.EDIT_SUPERVISORS,
+    );
+    const opens = (access: typeof basicSettingsAccess) =>
+        !access.hidden.value && !access.disabled.value;
+    const invalidValuesArea = computed(() =>
+        examInvalidValuesArea(examWithURL.value, {
+            basicSettings: opens(basicSettingsAccess),
+            supervisors: opens(supervisorsAccess),
+        }),
+    );
+    useInvalidValuesToast({
+        read: examRead,
+        labels: () => examFieldLabelI18nKeys(examWithURL.value),
+        entity: "exam",
+        entityLabel: i18n.global.t("invalidValues.entities.exam"),
+        nameOf: (read) =>
+            validValue(read.entity.quizName) || (read.entityId ?? ""),
+    });
+
+    const basicSettings = useBasicSettings(
+        examRead,
+        examWithURL,
+        invalidValuesArea,
+        configMapping,
+    );
     const sebSettings = useSebSettings(exam, configMapping);
-    const supervisors = useSupervisorsBox(exam);
+    const supervisors = useSupervisorsBox(examRead, invalidValuesArea);
 
     // the config key of the SEB keys box derives from the SEB settings
     const queryClient = useQueryClient();
@@ -107,7 +147,7 @@ export const useExamDetailPage = () => {
 
     const title = computed(() => {
         if (exam.value) {
-            return exam.value.quizName ?? "";
+            return readableText(exam.value.quizName);
         }
 
         if (loading.value) {

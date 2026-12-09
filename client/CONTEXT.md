@@ -51,3 +51,11 @@ template's screen proctoring settings; legacy templates with the retired
 "one group for exam" strategy show it as their single collecting group.
 _Avoid_: collecting group (backend wire name `spsCollectingGroupName`
 notwithstanding), fallback client group
+
+### Server data
+
+**Invalid value**:
+A value from the server that the GUI wouldn't accept when saving: unknown,
+of the wrong type, missing, or breaking a save rule. It is shown as it came
+in, but never sent back.
+_Avoid_: broken field, unreadable data, bad data, corrupt data

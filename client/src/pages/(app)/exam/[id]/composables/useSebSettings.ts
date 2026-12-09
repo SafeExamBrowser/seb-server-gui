@@ -5,6 +5,7 @@ import { useConfigurationNodeQuery } from "@/composables/useConfigurationNodeQue
 import i18n from "@/i18n";
 import type { Exam } from "@/models/exam.ts";
 import type { ExamConfigurationMap } from "@/models/examConfigurationMap.ts";
+import type { Readable } from "@/models/invalidValue.ts";
 import { GUIAction } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
@@ -12,7 +13,7 @@ import { formatDateToReadableDateTime } from "@/utils/timeUtils.ts";
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
 export const useSebSettings = (
-    exam: Readonly<Ref<Exam | undefined>>,
+    exam: Readonly<Ref<Readable<Exam> | undefined>>,
     configMapping: Readonly<Ref<ExamConfigurationMap | undefined>>,
 ) => {
     const fullAccess = useExamActionAccess(

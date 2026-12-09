@@ -7,6 +7,7 @@
                     :basic-settings="basicSettings"
                     :exam-with-u-r-l="examWithURL"
                     :edit-disabled="editDisabled"
+                    :edit-tooltip="editTooltip"
                     :screen-proctoring-edit-disabled="
                         screenProctoringEditDisabled
                     "
@@ -31,13 +32,14 @@ import type { AppError } from "@/services/errors/types.ts";
 
 import BasicSettingsEditDialog from "./components/BasicSettingsEditDialog.vue";
 import { useBasicSettingsItems } from "./composables/useBasicSettingsItems.ts";
-import type { BasicSettings } from "./types.ts";
+import type { BasicSettings, BasicSettingsChanges } from "./types.ts";
 
 const {
     examId,
     basicSettings,
     examWithURL,
     editDisabled,
+    editTooltip = undefined,
     saveError = undefined,
 } = defineProps<{
     examId: number;
@@ -45,8 +47,9 @@ const {
     examWithURL: boolean;
     editHidden: boolean;
     editDisabled: boolean;
+    editTooltip?: string;
     screenProctoringEditDisabled: boolean;
-    save: (value: BasicSettings) => Promise<unknown>;
+    save: (value: BasicSettingsChanges) => Promise<unknown>;
     saveError?: AppError;
 }>();
 

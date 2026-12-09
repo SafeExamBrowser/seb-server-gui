@@ -2633,7 +2633,7 @@
             },
             "unreadable": {
                 "title": "Data can't be shown",
-                "text": "The server sent data that this version of the GUI can't read. This usually means an old or inconsistent entry in the database, or a GUI version that doesn't match the server.",
+                "text": "The server sent a response this version of the GUI can't read.",
                 "entity": "Entry: {id}",
                 "fields": "Affected fields: {fields}",
                 "skippedRows": "No entry couldn't be displayed. | 1 entry couldn't be displayed because it contains data that this version of the GUI can't read. | {count} entries couldn't be displayed because they contain data that this version of the GUI can't read."
@@ -2699,6 +2699,27 @@
                 "url-noservice": "The expected service is not available within the given URL and API access.",
                 "username-notunique": "This Username is already in use. Please choose another one."
             }
+        }
+    },
+    "invalidValues": {
+        "toast": {
+            "title": "Invalid values",
+            "text": "{entity} '{name}' contains invalid values: {fields}. Changes that include them can't be saved until they are corrected."
+        },
+        "tooltips": {
+            "fixElsewhere": "{fields} has an invalid value. Fix it in {box} first. | {fields} have invalid values. Fix them in {box} first.",
+            "contactAdministrator": "{fields} has an invalid value and can't be corrected here. Contact your administrator. | {fields} have invalid values and can't be corrected here. Contact your administrator."
+        },
+        "marker": {
+            "unknown": "Invalid value: this version of the GUI doesn't know it.",
+            "wrongType": "Invalid value: it doesn't have the expected type.",
+            "missing": "Invalid value: the server sent none.",
+            "saveRule": "Invalid value: it breaks a rule that saving checks."
+        },
+        "missing": "Missing",
+        "wholeEntry": "Entry as a whole",
+        "entities": {
+            "exam": "Exam"
         }
     }
 }

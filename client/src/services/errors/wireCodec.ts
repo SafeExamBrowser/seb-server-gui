@@ -1,18 +1,21 @@
 import { z } from "zod";
 
+import {
+    type EntityRead,
+    InvalidValue,
+    isInvalidValue,
+} from "@/models/invalidValue.ts";
 import type {
     DecodedPage as DecodedPageOf,
     SkippedRow,
     WireIssue,
+    WireRequest,
 } from "@/models/types.ts";
 import {
     relaxedReadSchema,
     strictReadSchema,
 } from "@/services/errors/readSchema.ts";
 import { warnWire } from "@/services/errors/wireWarnings.ts";
-
-// what a service knows about the request whose response it decodes (the axios config)
-export type WireRequest = { method?: string; url?: string };
 
 // Only the method and url are kept: the axios config also carries the Authorization header,
 // which must never reach a warning or an error report.
@@ -53,11 +56,18 @@ function formatPath(path: readonly PropertyKey[]): string {
     }, "");
 }
 
-const toWireIssues = (error: z.ZodError) =>
-    error.issues.map((issue) => ({
-        path: formatPath(issue.path),
-        message: issue.message,
-    }));
+const toWireIssue = (
+    issue: z.core.$ZodIssue,
+    parentPath: readonly PropertyKey[] = [],
+) => ({
+    path: formatPath([...parentPath, ...issue.path]),
+    message: issue.message,
+});
+
+const toWireIssues = (
+    error: z.ZodError,
+    parentPath: readonly PropertyKey[] = [],
+) => error.issues.map((issue) => toWireIssue(issue, parentPath));
 
 // the id a response row or entity carries, to name it in a message
 export function entityIdOf(data: unknown) {
@@ -193,6 +203,111 @@ export function decodePage(
     const { rows, skipped } = decodeRows(rowSchema, data?.content, request);
     const page = decodeWire(schema, { ...data, content: undefined }, request);
     return { ...page, content: rows, skipped };
+}
+
+const describeIssueOf = (issue: z.core.$ZodIssue) =>
+    describeIssue({ path: formatPath(issue.path), message: issue.message });
+
+const isPlainObject = (data: unknown): data is Record<string, unknown> =>
+    typeof data === "object" && data !== null && !Array.isArray(data);
+
+const shapeOf = (data: unknown) => {
+    if (Array.isArray(data)) {
+        return "an array";
+    }
+    return data === null ? "null" : typeof data;
+};
+
+// Without a value, the field is missing. An enum value the GUI doesn't know is unknown. A value that
+// only breaks a write rule (the relaxed schema drops those) breaks a save rule.
+function reasonOf(
+    raw: unknown,
+    error: z.ZodError,
+    relaxedField?: z.core.$ZodType,
+) {
+    if (raw === undefined) {
+        return "missing";
+    }
+    if (error.issues.every((issue) => issue.code === "invalid_value")) {
+        return "unknown";
+    }
+    if (relaxedField && z.safeDecode(relaxedField, raw).success) {
+        return "saveRule";
+    }
+    return "wrongType";
+}
+
+// An entity response. Each of its fields decodes on its own with the model's field schema: a valid
+// field holds its value, anything else an InvalidValue, so the page shows what came in and never
+// sends it back.
+export function readEntity<S extends z.ZodObject>(
+    schema: S,
+    data: unknown,
+    request?: WireRequest,
+): EntityRead<z.output<S>>;
+export function readEntity(
+    schema: z.ZodObject,
+    data: unknown,
+    request?: WireRequest,
+): EntityRead<Record<string, unknown>> {
+    if (!isPlainObject(data)) {
+        throw new UnreadableResponseError(
+            [
+                {
+                    path: "",
+                    message: `Expected an object, received ${shapeOf(data)}`,
+                },
+            ],
+            { request: nameRequest(request) },
+        );
+    }
+
+    const strict = strictReadSchema(schema);
+    const context = {
+        entityId: entityIdOf(data),
+        request: nameRequest(request),
+    };
+    const whole = z.safeDecode(strict, data);
+    if (whole.success) {
+        return { entity: whole.data, issues: [], ...context };
+    }
+
+    const relaxedShape = relaxedReadSchema(schema).shape;
+    const entity: Record<string, unknown> = {};
+    const issues: WireIssue[] = [];
+    for (const [field, fieldSchema] of Object.entries(strict.shape)) {
+        const raw = data[field];
+        const decoded = z.safeDecode(fieldSchema, raw);
+        if (decoded.success) {
+            entity[field] = decoded.data;
+            continue;
+        }
+        entity[field] = new InvalidValue(
+            raw,
+            decoded.error.issues.map(describeIssueOf).join("; "),
+            reasonOf(raw, decoded.error, relaxedShape[field]),
+        );
+        issues.push(...toWireIssues(decoded.error, [field]));
+    }
+
+    // The fields are valid on their own, so what remains are the object's own rules: one naming a
+    // field breaks a save rule there, one naming none concerns the entity as a whole.
+    const ruleIssues = whole.error.issues.filter((issue) => {
+        const [field] = issue.path;
+        return field === undefined || !isInvalidValue(entity[String(field)]);
+    });
+    for (const issue of ruleIssues) {
+        const [field] = issue.path;
+        if (field === undefined) {
+            continue;
+        }
+        const key = String(field);
+        entity[key] = new InvalidValue(data[key], issue.message, "saveRule");
+    }
+    issues.push(...ruleIssues.map((issue) => toWireIssue(issue)));
+
+    warnWire("read invalid values", { ...context, issues });
+    return { entity, issues, ...context };
 }
 
 export function encodeWire<S extends z.ZodType>(

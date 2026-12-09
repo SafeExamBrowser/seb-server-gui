@@ -19,6 +19,7 @@
 import { computed } from "vue";
 
 import type { Exam } from "@/models/exam.ts";
+import { type Readable, validValue } from "@/models/invalidValue.ts";
 import ActionButton from "@/pages/(app)/exam/[id]/components/ExamSidePanel/components/ActionButton.vue";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
@@ -26,7 +27,7 @@ import ConnectionConfigDialog from "./components/ConnectionConfigDialog.vue";
 import { useDownloadExamConnection } from "./composables/useDownloadExamConnection.ts";
 
 const props = defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
 }>();
 
 const ability = useAbilities();
@@ -36,10 +37,7 @@ const downloadConnectionVisible = computed(() =>
 );
 
 const downloadConnectionEnabled = computed(() =>
-    ability.canDoExamAction(
-        GUIAction.DOWNLOAD_EXAM_CONNECTION,
-        props.exam ?? null,
-    ),
+    ability.canDoExamAction(GUIAction.DOWNLOAD_EXAM_CONNECTION, props.exam),
 );
 
 const {
@@ -55,14 +53,13 @@ const {
 });
 
 const handleClick = () => {
-    if (props.exam) {
-        // if there is a default connection configuration set for the exam we use this
-        const configId =
-            props.exam.additionalAttributes?.DEFAULT_CONNECTION_CONFIGURATION;
-        if (configId !== undefined) {
-            downloadConnection(Number(configId));
-            return;
-        }
+    // if there is a default connection configuration set for the exam we use this
+    const configId = validValue(
+        props.exam?.additionalAttributes,
+    )?.DEFAULT_CONNECTION_CONFIGURATION;
+    if (configId !== undefined) {
+        downloadConnection(Number(configId));
+        return;
     }
 
     // otherwise open selection to select a connection configuration for download

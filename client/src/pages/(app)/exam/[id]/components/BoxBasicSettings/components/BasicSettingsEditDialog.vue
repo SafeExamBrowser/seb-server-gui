@@ -3,6 +3,7 @@
         icon="mdi-pencil"
         :label="$t('examDetail.boxes.basicSettings.title')"
         :disabled="editDisabled"
+        :tooltip="editTooltip"
         @click="handleButtonEditClick"
     />
 
@@ -56,16 +57,22 @@ import {
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import FormBuilder from "@/components/widgets/formBuilder/FormBuilder.vue";
 import { TimeRange } from "@/components/widgets/formBuilder/types";
-import { unknownEnumValue } from "@/models/codecs.ts";
 import {
-    EXAM_TYPE_VALUES,
     type ExamName,
     type ExamType,
     toApiExamType,
     toSelectableExamType,
 } from "@/models/exam.ts";
+import {
+    type InvalidValue,
+    isInvalidValue,
+    validValue,
+} from "@/models/invalidValue.ts";
 import { useExamBasicSettingsFields } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/composables/useExamBasicSettingsFields.ts";
-import type { BasicSettings } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
+import type {
+    BasicSettings,
+    BasicSettingsChanges,
+} from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
 import { applyBackendFieldErrors } from "@/services/errors/formErrorMapping.ts";
 import { submitWithFormErrors } from "@/services/errors/submitWithFormErrors.ts";
 import type { AppError } from "@/services/errors/types.ts";
@@ -79,6 +86,7 @@ const {
     examWithURL,
     basicSettings,
     editDisabled,
+    editTooltip = undefined,
     screenProctoringEditDisabled,
     save,
     saveError = undefined,
@@ -87,10 +95,21 @@ const {
     examWithURL: boolean;
     basicSettings: BasicSettings;
     editDisabled: boolean;
+    editTooltip?: string;
     screenProctoringEditDisabled: boolean;
-    save: (value: BasicSettings) => Promise<unknown>;
+    save: (value: BasicSettingsChanges) => Promise<unknown>;
     saveError?: AppError;
 }>();
+
+// Until the dialog shows invalid values itself, a text field starts from an invalid value's raw
+// text, and any other field starts empty. The save keeps an invalid value the user leaves as it
+// is (useBasicSettings.ts), so nothing is sent then.
+const editableText = (value?: string | InvalidValue) => {
+    if (!isInvalidValue(value)) {
+        return value;
+    }
+    return typeof value.raw === "string" ? value.raw : undefined;
+};
 
 const dialogOpen = ref(false);
 const titleId = useId();
@@ -123,7 +142,9 @@ const { formFields } = useExamBasicSettingsFields(
         screenProctoring: screenProctoringTransient,
     },
     computed(() => screenProctoringEditDisabled),
-    computed(() => unknownEnumValue(EXAM_TYPE_VALUES, basicSettings.type)),
+    computed(() =>
+        isInvalidValue(basicSettings.type) ? basicSettings.type : undefined,
+    ),
 );
 
 // the backend names the fields after the exam and its configuration mapping
@@ -149,22 +170,23 @@ const applyBackendErrors = (error: unknown) =>
     });
 
 const handleButtonEditClick = () => {
-    quizNameTransient.value = basicSettings.quizName;
-    descriptionTransient.value = basicSettings.quiz_description;
-    startURLTransient.value = basicSettings.quiz_start_url;
+    const quizStartTime = validValue(basicSettings.quizStartTime);
+    const quizEndTime = validValue(basicSettings.quizEndTime);
+
+    quizNameTransient.value = editableText(basicSettings.quizName);
+    descriptionTransient.value = editableText(basicSettings.quiz_description);
+    startURLTransient.value = editableText(basicSettings.quiz_start_url);
     quizTimeRangeTransient.value =
-        basicSettings.quizStartTime && basicSettings.quizEndTime
-            ? getTimeRangeFromDates(
-                  basicSettings.quizStartTime,
-                  basicSettings.quizEndTime,
-              )
+        quizStartTime && quizEndTime
+            ? getTimeRangeFromDates(quizStartTime, quizEndTime)
             : undefined;
-    typeTransient.value = toSelectableExamType(basicSettings.type);
+    typeTransient.value = toSelectableExamType(validValue(basicSettings.type));
     consecutiveExamTransient.value =
-        basicSettings.followupId?.toString() ?? undefined;
-    quitPasswordTransient.value = basicSettings.quitPassword;
+        validValue(basicSettings.followupId)?.toString() ?? undefined;
+    quitPasswordTransient.value = editableText(basicSettings.quitPassword);
     encryptPasswordTransient.value = basicSettings.encryptPassword;
-    screenProctoringTransient.value = basicSettings.screenProctoringEnabled;
+    screenProctoringTransient.value =
+        basicSettings.screenProctoringEnabled === true;
 
     dialogOpen.value = true;
 };
@@ -178,12 +200,15 @@ const handleButtonSaveClick = async () => {
     const saved = await submitWithFormErrors({
         run: () =>
             save({
-                quizName: quizNameTransient.value ?? basicSettings.quizName,
+                quizName:
+                    quizNameTransient.value ??
+                    editableText(basicSettings.quizName),
                 quiz_description:
                     descriptionTransient.value ??
-                    basicSettings.quiz_description,
+                    editableText(basicSettings.quiz_description),
                 quiz_start_url:
-                    startURLTransient.value ?? basicSettings.quiz_start_url,
+                    startURLTransient.value ??
+                    editableText(basicSettings.quiz_start_url),
                 quizStartTime: getQuizFromDate(),
                 quizEndTime: getQuizToDate(),
                 type: toApiExamType(typeTransient.value),
@@ -207,7 +232,7 @@ const handleButtonSaveClick = async () => {
 
 const getQuizFromDate = () => {
     if (!quizTimeRangeTransient.value) {
-        return basicSettings.quizStartTime;
+        return validValue(basicSettings.quizStartTime);
     }
 
     return getDateWithTime(
@@ -218,7 +243,7 @@ const getQuizFromDate = () => {
 
 const getQuizToDate = () => {
     if (!quizTimeRangeTransient.value) {
-        return basicSettings.quizEndTime;
+        return validValue(basicSettings.quizEndTime);
     }
 
     return getDateWithTime(

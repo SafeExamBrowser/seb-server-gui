@@ -1,4 +1,5 @@
 import { Threshold } from "@/models/examTemplate.ts";
+import type { InvalidValue } from "@/models/invalidValue.ts";
 
 export type KeyValueItemValue =
     | {
@@ -20,6 +21,10 @@ export type KeyValueItemValue =
     | {
           type: "link";
           value: string;
+      }
+    | {
+          type: "invalid";
+          value: InvalidValue;
       };
 
 export type KeyValueItem = {

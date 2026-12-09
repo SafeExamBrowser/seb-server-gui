@@ -30,6 +30,7 @@
                             :exam-with-u-r-l="examWithURL"
                             :edit-hidden="basicSettingsEditHidden"
                             :edit-disabled="basicSettingsEditDisabled"
+                            :edit-tooltip="basicSettingsEditTooltip"
                             :screen-proctoring-edit-disabled="
                                 basicSettingsScreenProctoringEditDisabled
                             "
@@ -65,6 +66,7 @@
                             :selected-supervisor-ids="selectedSupervisorIds"
                             :edit-hidden="supervisorsEditHidden"
                             :edit-disabled="supervisorsEditDisabled"
+                            :edit-tooltip="supervisorsEditTooltip"
                             @change="handleSupervisorsChange"
                         />
                     </template>
@@ -87,6 +89,7 @@ import NotFoundPage from "@/components/layout/pages/NotFoundPage.vue";
 import BoxSupervisors from "@/components/widgets/BoxSupervisors.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import { EXAM_STATUS } from "@/models/exam.ts";
+import { isInvalidValue } from "@/models/invalidValue.ts";
 import { typedTo } from "@/router/typedTo";
 import { GUIAction } from "@/services/ability.ts";
 
@@ -131,6 +134,7 @@ const {
     settings: basicSettingsValues,
     editHidden: basicSettingsEditHidden,
     editDisabled: basicSettingsEditDisabled,
+    editTooltip: basicSettingsEditTooltip,
     screenProctoringEditDisabled: basicSettingsScreenProctoringEditDisabled,
     save: saveBasicSettings,
     saveError: basicSettingsSaveError,
@@ -149,6 +153,7 @@ const {
     selectedSupervisorIds,
     editHidden: supervisorsEditHidden,
     editDisabled: supervisorsEditDisabled,
+    editTooltip: supervisorsEditTooltip,
     handleChange: handleSupervisorsChange,
 } = supervisors;
 
@@ -163,15 +168,24 @@ const notFoundBackLink = {
     }),
 };
 
+// the SEB keys can be edited before the exam is finished, and only on an assessment tool
+const SEB_KEYS_EDIT_STATUSES = [
+    EXAM_STATUS.UP_COMING,
+    EXAM_STATUS.TEST_RUN,
+    EXAM_STATUS.RUNNING,
+];
+
 function sebKeysEditDisabled(): boolean {
     if (!exam.value) {
         return true;
     }
+    const { status, lmsSetupId } = exam.value;
     return (
         sebKeysActionDisabled.value ||
-        exam.value.status === EXAM_STATUS.FINISHED ||
-        exam.value.status === EXAM_STATUS.ARCHIVED ||
-        exam.value.lmsSetupId == null
+        isInvalidValue(status) ||
+        !SEB_KEYS_EDIT_STATUSES.some((editable) => editable === status) ||
+        lmsSetupId === undefined ||
+        isInvalidValue(lmsSetupId)
     );
 }
 

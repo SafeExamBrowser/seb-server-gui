@@ -13,12 +13,13 @@ import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGrou
 import DetailBox from "@/components/widgets/DetailBox.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import type { Exam } from "@/models/exam.ts";
+import type { Readable } from "@/models/invalidValue.ts";
 
 import { useClientGroupsBox } from "./composables/useClientGroupsBox.ts";
 
 const { examId, exam = undefined } = defineProps<{
     examId: number;
-    exam?: Exam;
+    exam?: Readable<Exam>;
 }>();
 
 const examRef = computed(() => exam);

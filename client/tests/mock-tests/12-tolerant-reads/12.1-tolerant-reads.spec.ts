@@ -157,38 +157,69 @@ test.describe("12 Tolerant reads", () => {
         });
     });
 
-    test("B an exam it can't read names the fields, and copies the details to report", async ({
+    test("B an exam without a status is shown with markers, announced once, and its saves are blocked", async ({
         exam,
     }) => {
-        await serve(exam.page, EXAM_REQUEST, {
-            ...UPCOMING_EXAM,
-            status: undefined,
-        });
-        const errorState = new ErrorStateModel(exam.page);
+        // the first read, then a refetch that names the exam differently, so the page shows when
+        // it read the refetch
+        const refetchedName = "e2e-tolerant-reads-refetched";
+        let reads = 0;
+        await exam.page.route(
+            EXAM_REQUEST,
+            getOnly((route) => {
+                reads += 1;
+                return json(route, {
+                    ...UPCOMING_EXAM,
+                    status: undefined,
+                    quizName:
+                        reads === 1 ? UPCOMING_EXAM.quizName : refetchedName,
+                });
+            }),
+        );
+        const contactAdministrator =
+            en.invalidValues.tooltips.contactAdministrator
+                .split(" | ")[0]
+                .replace("{fields}", en.examDetail.info.status);
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the error says what can't be shown and which field", async () => {
-            await errorState.expectVisible();
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.title,
+        await test.step("the exam is shown, its status as missing with a marker", async () => {
+            await exam.expectExamTitleVisible(UPCOMING_EXAM.quizName);
+            await exam.expectBasicSettingText(
+                en.examDetail.info.type,
+                EXAM_TYPE_LABELS.BYOD,
             );
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.entity.replace(
-                    "{id}",
-                    String(UPCOMING_EXAM.id),
-                ),
-            );
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.fields.replace(
-                    "{fields}",
-                    "status",
-                ),
+            await exam.expectInvalidSidePanelStatus(
+                en.invalidValues.missing,
+                en.invalidValues.marker.missing,
             );
         });
 
+        await test.step("a toast names the invalid status", async () => {
+            await expect(exam.invalidValuesToast()).toContainText(
+                en.invalidValues.toast.text
+                    .replace("{entity}", en.invalidValues.entities.exam)
+                    .replace("{name}", UPCOMING_EXAM.quizName)
+                    .replace("{fields}", en.examDetail.info.status),
+            );
+        });
+
+        await test.step("a refetch doesn't announce the invalid values again", async () => {
+            // what TanStack Query takes for the window regaining focus
+            await exam.page.evaluate(() =>
+                window.dispatchEvent(new Event("visibilitychange")),
+            );
+            await exam.expectExamTitleVisible(refetchedName);
+            await expect(exam.invalidValuesToast()).toHaveCount(1);
+        });
+
         await test.step("Copy details copies the request, the entry and the issue", async () => {
-            await errorState.copyButton.click();
+            await exam
+                .invalidValuesToast()
+                .getByRole("button", {
+                    name: en.errors.backend.unexpected.copyAction,
+                })
+                .click();
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain("status: Exam response is missing its status");
@@ -197,6 +228,28 @@ test.describe("12 Tolerant reads", () => {
             expect(report).toMatch(
                 new RegExp(`Request: GET \\S*/exam/${UPCOMING_EXAM.id}`),
             );
+        });
+
+        await test.step("Basic Settings and Supervisors can't save, and say whom to ask", async () => {
+            for (const label of [
+                en.examDetail.boxes.basicSettings.title,
+                en.boxSupervisors.dialogTitle,
+            ]) {
+                await exam.expectEditButtonDisabled(label);
+                await exam.expectEditButtonTooltip(label, contactAdministrator);
+            }
+        });
+
+        await test.step("no action that depends on the status is offered", async () => {
+            for (const action of [
+                en.examDetail.sidePanel.actions.applyTestRun,
+                en.examDetail.sidePanel.actions.applySebLock,
+                en.examDetail.sidePanel.actions.downloadExamConnection,
+                en.examDetail.sidePanel.actions.deleteExam,
+            ]) {
+                await expect(exam.sidePanelAction(action)).toBeDisabled();
+            }
+            await expect(exam.monitorAction()).toHaveCount(0);
         });
     });
 
@@ -210,15 +263,23 @@ test.describe("12 Tolerant reads", () => {
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the basic settings show the type as unknown", async () => {
-            await exam.expectBasicSettingText(
+        await test.step("the basic settings show the type as unknown, with a marker", async () => {
+            await exam.expectInvalidBasicSetting(
                 en.examDetail.info.type,
                 unknownValue("NEW_TYPE"),
+                en.invalidValues.marker.unknown,
             );
         });
 
         await test.step("the supervisors can't be edited, their save would send the type back", async () => {
             await exam.expectEditButtonDisabled(en.boxSupervisors.dialogTitle);
+            await exam.expectEditButtonTooltip(
+                en.boxSupervisors.dialogTitle,
+                en.invalidValues.tooltips.fixElsewhere
+                    .split(" | ")[0]
+                    .replace("{fields}", en.examDetail.info.type)
+                    .replace("{box}", en.examDetail.boxes.basicSettings.title),
+            );
         });
 
         await test.step("the basic settings ask for a known type before saving", async () => {
@@ -745,5 +806,34 @@ test.describe("12 Tolerant reads", () => {
             "",
         );
         expect((await warned).text()).toContain("defaultPageZoomLevel");
+    });
+
+    test("O an exam response of the wrong shape can't be shown, and copies the details to report", async ({
+        exam,
+    }) => {
+        await serve(exam.page, EXAM_REQUEST, [UPCOMING_EXAM]);
+        const errorState = new ErrorStateModel(exam.page);
+
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("the error says the response can't be read", async () => {
+            await errorState.expectVisible();
+            await expect(errorState.root).toContainText(
+                en.errors.backend.unreadable.title,
+            );
+            await expect(errorState.root).toContainText(
+                en.errors.backend.unreadable.text,
+            );
+        });
+
+        await test.step("Copy details copies the request and what came in", async () => {
+            await errorState.copyButton.click();
+            await expect
+                .poll(() => clipboardText(exam.page))
+                .toContain("(response): Expected an object, received an array");
+            expect(await clipboardText(exam.page)).toMatch(
+                new RegExp(`Request: GET \\S*/exam/${UPCOMING_EXAM.id}`),
+            );
+        });
     });
 });

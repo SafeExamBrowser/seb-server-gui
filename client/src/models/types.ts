@@ -28,6 +28,9 @@ export type NavigationItem = {
     icon: string;
 };
 
+// what a service knows about the request whose response it decodes (the axios config)
+export type WireRequest = { method?: string; url?: string };
+
 // a field of a response the GUI couldn't read, e.g. "content[3].quizName"
 export type WireIssue = { path: string; message: string };
 

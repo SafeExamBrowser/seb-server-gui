@@ -100,6 +100,40 @@ export class ExamModel extends DetailPageModel {
         ).toHaveText(statusLabel);
     }
 
+    //------------invalid values-------------
+    // an invalid value is shown as it came in, with a marker whose label names the problem
+    async expectInvalidValue(value: Locator, text: string, problem: string) {
+        await expect(value).toHaveText(text);
+        await expect(value.getByRole("img", { name: problem })).toBeVisible();
+    }
+
+    async expectInvalidBasicSetting(
+        label: string,
+        text: string,
+        problem: string,
+    ) {
+        await this.expectInvalidValue(
+            this.basicSettingValue(label),
+            text,
+            problem,
+        );
+    }
+
+    async expectInvalidSidePanelStatus(text: string, problem: string) {
+        await this.expectInvalidValue(
+            this.page.getByTestId("exam-side-panel-status"),
+            text,
+            problem,
+        );
+    }
+
+    // the toast that announces the invalid values of the exam
+    invalidValuesToast(): Locator {
+        return this.page
+            .locator(".v-snackbar")
+            .filter({ hasText: en.invalidValues.toast.title });
+    }
+
     async expectSidePanelTemplate(templateName: string) {
         await expect(
             this.page.getByTestId("exam-side-panel-template"),
@@ -207,6 +241,20 @@ export class ExamModel extends DetailPageModel {
         await expect(
             this.page.getByRole("button", { name: label, exact: true }),
         ).toHaveClass(/v-icon-btn--disabled/);
+    }
+
+    // A disabled pencil button gets no pointer events, so its tooltip hangs on its wrapper, which
+    // names the tooltip in aria-describedby.
+    async expectEditButtonTooltip(label: string, tooltip: string) {
+        const wrapper = this.page
+            .getByRole("button", { name: label, exact: true })
+            .locator("xpath=..");
+        await wrapper.hover();
+        const tooltipId = await wrapper.getAttribute("aria-describedby");
+        const ownTooltip = this.page.locator(`[id="${tooltipId}"]`);
+        await expect(ownTooltip).toBeVisible();
+        await expect(ownTooltip).toHaveText(tooltip);
+        await this.page.mouse.move(0, 0);
     }
 
     async saveEditDialog(dialog: Locator) {

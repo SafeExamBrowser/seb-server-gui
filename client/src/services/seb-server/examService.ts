@@ -52,6 +52,7 @@ import {
     type ExamConfigurationMap,
     examConfigurationMapSchema,
 } from "@/models/examConfigurationMap.ts";
+import type { EntityRead } from "@/models/invalidValue.ts";
 import {
     sebLockAppliedSchema,
     type SebRestriction,
@@ -63,6 +64,7 @@ import {
     decodeRows,
     decodeWire,
     encodeWire,
+    readEntity,
 } from "@/services/errors/wireCodec.ts";
 
 export const getExams = (
@@ -72,17 +74,25 @@ export const getExams = (
         decodePage(examPageSchema, data, config),
     );
 
+// the exam as monitoring reads it, with the old decoding until monitoring converts
 export const getExamById = (examId: number): Promise<Exam> =>
     getExamAdministrationByIdSdk({
         client,
         path: { modelId: String(examId) },
     }).then(({ data, config }) => decodeWire(examSchema, data, config));
 
-export const editExam = (exam: Exam): Promise<Exam> =>
+// the exam as its detail page reads it: shown with its invalid values, never sending them back
+export const readExamById = (examId: number): Promise<EntityRead<Exam>> =>
+    getExamAdministrationByIdSdk({
+        client,
+        path: { modelId: String(examId) },
+    }).then(({ data, config }) => readEntity(examSchema, data, config));
+
+export const editExam = (exam: Exam): Promise<EntityRead<Exam>> =>
     editExamAdministrationSdk({
         client,
         body: encodeWire(examSchema, exam),
-    }).then(({ data, config }) => decodeWire(examSchema, data, config));
+    }).then(({ data, config }) => readEntity(examSchema, data, config));
 
 export const deleteExam = (examId: number): Promise<void> =>
     deleteExamAdministrationSdk({
@@ -90,26 +100,26 @@ export const deleteExam = (examId: number): Promise<void> =>
         path: { modelId: String(examId) },
     }).then(({ data, config }) => throwOnEntityProcessingErrors(data, config));
 
-export const archiveExam = (examId: number): Promise<Exam> =>
+export const archiveExam = (examId: number): Promise<EntityRead<Exam>> =>
     archiveExamSdk({ client, path: { modelId: examId } }).then(
-        ({ data, config }) => decodeWire(examSchema, data, config),
+        ({ data, config }) => readEntity(examSchema, data, config),
     );
 
 // applies the test run to an up-coming exam, or ends the test run of an exam in test run
-export const toggleTestRun = (examId: number): Promise<Exam> =>
+export const toggleTestRun = (examId: number): Promise<EntityRead<Exam>> =>
     toggleTestRunForExamSdk({ client, path: { modelId: examId } }).then(
-        ({ data, config }) => decodeWire(examSchema, data, config),
+        ({ data, config }) => readEntity(examSchema, data, config),
     );
 
 export const activateScreenProctoring = (
     examId: number,
     enableScreenProctoring: boolean,
-): Promise<Exam> =>
+): Promise<EntityRead<Exam>> =>
     screenProctoringActivationSdk({
         client,
         path: { modelId: examId },
         query: { enableScreenProctoring },
-    }).then(({ data, config }) => decodeWire(examSchema, data, config));
+    }).then(({ data, config }) => readEntity(examSchema, data, config));
 
 // Sets the screen-proctored groups of an exam with screen proctoring on. It answers with the exam,
 // which the GUI doesn't read: its hook reloads the exam and its groups.

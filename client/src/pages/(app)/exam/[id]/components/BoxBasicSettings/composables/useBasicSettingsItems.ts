@@ -1,13 +1,24 @@
 import { computed, Ref } from "vue";
 
-import { KeyValueItem } from "@/components/widgets/keyValueList/types.ts";
+import {
+    KeyValueItem,
+    KeyValueItemValue,
+} from "@/components/widgets/keyValueList/types.ts";
 import i18n from "@/i18n";
 import { EXAM_TYPE_VALUES } from "@/models/exam.ts";
+import { type InvalidValue, isInvalidValue } from "@/models/invalidValue.ts";
 import type { BasicSettings } from "@/pages/(app)/exam/[id]/components/BoxBasicSettings/types.ts";
 import { useConsecutiveExamNamesQuery } from "@/pages/(app)/exam/api/useConsecutiveExamNamesQuery.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
+
+// a value the box shows, or its invalid value with the marker
+const shown = <T>(
+    value: T | InvalidValue,
+    show: (valid: T) => KeyValueItemValue,
+): KeyValueItemValue =>
+    isInvalidValue(value) ? { type: "invalid", value } : show(value);
 
 export const useBasicSettingsItems = (
     examId: number,
@@ -26,21 +37,20 @@ export const useBasicSettingsItems = (
         ),
     );
 
-    const getSelectedConsecutiveExamName = computed<string>(() => {
+    const consecutiveExamName = (followupId?: number) => {
         if (!consecutiveExamNames.value) {
             return "";
         }
-        if (!basicSettings.value.followupId) {
+        if (!followupId) {
             return "";
         }
 
         return (
             consecutiveExamNames.value.find(
-                (entity) =>
-                    entity.modelId === String(basicSettings.value.followupId),
+                (entity) => entity.modelId === String(followupId),
             )?.name ?? ""
         );
-    });
+    };
 
     const items = computed<KeyValueItem[]>(() => {
         const result: KeyValueItem[] = [
@@ -48,10 +58,10 @@ export const useBasicSettingsItems = (
                 key: "name",
                 type: "basic",
                 label: i18n.global.t("examDetail.info.name"),
-                value: {
+                value: shown(basicSettings.value.quizName, (quizName) => ({
                     type: "string",
-                    value: basicSettings.value.quizName ?? "",
-                },
+                    value: quizName ?? "",
+                })),
             },
         ];
 
@@ -60,10 +70,13 @@ export const useBasicSettingsItems = (
                 key: "description",
                 type: "basic",
                 label: i18n.global.t("examDetail.info.description"),
-                value: {
-                    type: "string",
-                    value: basicSettings.value.quiz_description ?? "",
-                },
+                value: shown(
+                    basicSettings.value.quiz_description,
+                    (description) => ({
+                        type: "string",
+                        value: description ?? "",
+                    }),
+                ),
             });
         }
 
@@ -71,68 +84,62 @@ export const useBasicSettingsItems = (
             key: "startURL",
             type: "basic",
             label: i18n.global.t("examDetail.info.url"),
-            value: {
+            value: shown(basicSettings.value.quiz_start_url, (url) => ({
                 type: "link",
-                value: basicSettings.value.quiz_start_url ?? "",
-            },
+                value: url ?? "",
+            })),
         });
 
         result.push({
             key: "quizStartTime",
             type: "basic",
             label: i18n.global.t("examDetail.info.start"),
-            value: {
+            value: shown(basicSettings.value.quizStartTime, (start) => ({
                 type: "string",
-                value: timeUtils.formatDateToReadableDateTime(
-                    basicSettings.value.quizStartTime,
-                ),
-            },
+                value: timeUtils.formatDateToReadableDateTime(start),
+            })),
         });
 
         result.push({
             key: "quizEndTime",
             type: "basic",
             label: i18n.global.t("examDetail.info.end"),
-            value: {
+            value: shown(basicSettings.value.quizEndTime, (end) => ({
                 type: "string",
-                value: timeUtils.formatDateToReadableDateTime(
-                    basicSettings.value.quizEndTime,
-                ),
-            },
+                value: timeUtils.formatDateToReadableDateTime(end),
+            })),
         });
 
         result.push({
             key: "examType",
             type: "basic",
             label: i18n.global.t("examDetail.info.type"),
-            value: {
+            value: shown(basicSettings.value.type, (type) => ({
                 type: "string",
-                value: enumValueLabel(
-                    EXAM_TYPE_VALUES,
-                    basicSettings.value.type,
-                    (type) => i18n.global.t(type),
+                value: enumValueLabel(EXAM_TYPE_VALUES, type, (known) =>
+                    i18n.global.t(known),
                 ),
-            },
+            })),
         });
 
         result.push({
             key: "consecutiveExam",
             type: "basic",
             label: i18n.global.t("examDetail.info.consecutiveExam"),
-            value: {
+            value: shown(basicSettings.value.followupId, (followupId) => ({
                 type: "string",
-                value: getSelectedConsecutiveExamName.value,
-            },
+                value: consecutiveExamName(followupId),
+            })),
         });
 
         result.push({
             key: "quitPassword",
             type: "basic",
             label: i18n.global.t("examDetail.info.quitPassword"),
-            value: {
+            value: shown(basicSettings.value.quitPassword, (password) => ({
                 type: "password",
-                value: basicSettings.value.quitPassword ?? "",
-            },
+                value: password ?? "",
+            })),
         });
 
         result.push({
@@ -149,10 +156,10 @@ export const useBasicSettingsItems = (
             key: "screenProctoringEnabled",
             type: "basic",
             label: i18n.global.t("screenProctoring.enabled.label"),
-            value: {
-                type: "boolean",
-                value: basicSettings.value.screenProctoringEnabled,
-            },
+            value: shown(
+                basicSettings.value.screenProctoringEnabled,
+                (enabled) => ({ type: "boolean", value: enabled }),
+            ),
         });
 
         return result;

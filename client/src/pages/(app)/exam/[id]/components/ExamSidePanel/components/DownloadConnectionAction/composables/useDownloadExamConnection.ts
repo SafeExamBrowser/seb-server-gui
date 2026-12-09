@@ -2,17 +2,19 @@ import { computed, ref } from "vue";
 
 import i18n from "@/i18n";
 import type { Exam } from "@/models/exam.ts";
+import { type Readable, validValue } from "@/models/invalidValue.ts";
 import { useActiveConnectionConfigurationsQuery } from "@/pages/(app)/exam/api/useActiveConnectionConfigurationsQuery.ts";
 import { useDownloadConnectionConfigurationMutation } from "@/pages/(app)/exam/api/useDownloadConnectionConfigurationMutation.ts";
 import { notify } from "@/services/notifications/notify.ts";
 import { downloadBlob } from "@/utils/downloadUtils.ts";
+import { readableText } from "@/utils/invalidValues.ts";
 import * as timeUtils from "@/utils/timeUtils.ts";
 
 export const useDownloadExamConnection = ({
     exam,
     enabled,
 }: {
-    exam: () => Exam | undefined;
+    exam: () => Readable<Exam> | undefined;
     enabled: () => boolean;
 }) => {
     const dialogOpen = ref(false);
@@ -31,17 +33,21 @@ export const useDownloadExamConnection = ({
 
     const download = async (connectionConfigurationId: number) => {
         const currentExam = exam();
+        const examId = validValue(currentExam?.id);
 
-        if (currentExam === undefined) {
+        if (currentExam === undefined || examId === undefined) {
             return;
         }
 
         try {
             const blob = await downloadConfiguration({
                 connectionConfigurationId,
-                examId: currentExam.id,
+                examId,
             });
-            const name = (currentExam.quizName ?? "").replaceAll(" ", "_");
+            const name = readableText(currentExam.quizName).replaceAll(
+                " ",
+                "_",
+            );
             downloadBlob(
                 blob,
                 `${name}_${timeUtils.getCurrentDateString()}.seb`,

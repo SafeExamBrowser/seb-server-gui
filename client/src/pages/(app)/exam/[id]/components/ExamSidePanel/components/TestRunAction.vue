@@ -19,12 +19,13 @@
 import { computed } from "vue";
 
 import { type Exam, EXAM_STATUS } from "@/models/exam.ts";
+import type { Readable } from "@/models/invalidValue.ts";
 import { GUIAction, useAbilities } from "@/services/ability.ts";
 
 import ActionButton from "./ActionButton.vue";
 
 const props = defineProps<{
-    exam?: Exam;
+    exam?: Readable<Exam>;
 }>();
 
 const emit = defineEmits<{
@@ -42,10 +43,7 @@ const testRunVisible = computed(() =>
 );
 
 const testRunEnabled = computed(() =>
-    ability.canDoExamAction(
-        GUIAction.APPLY_DISABLE_TEST_RUN,
-        props.exam ?? null,
-    ),
+    ability.canDoExamAction(GUIAction.APPLY_DISABLE_TEST_RUN, props.exam),
 );
 
 const handleClick = () => {

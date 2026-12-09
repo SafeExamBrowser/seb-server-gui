@@ -6,11 +6,18 @@
                 icon="mdi-pencil"
                 :label="$t('boxSupervisors.dialogTitle')"
                 :disabled="editDisabled"
+                :tooltip="editTooltip"
                 @click="handleButtonEditClick"
             />
         </template>
 
+        <InvalidValueMarker
+            v-if="isInvalidValue(selectedSupervisorIds)"
+            :value="selectedSupervisorIds"
+            class="pt-4"
+        />
         <v-data-table
+            v-else
             :headers="headers"
             :items="selectedSupervisors"
             item-value="modelId"
@@ -75,7 +82,9 @@ import {
 
 import BoxActionButton from "@/components/widgets/BoxActionButton.vue";
 import DetailBox from "@/components/widgets/DetailBox.vue";
+import InvalidValueMarker from "@/components/widgets/invalidValue/InvalidValueMarker.vue";
 import SupervisorPicker from "@/components/widgets/supervisorPicker/SupervisorPicker.vue";
+import { type InvalidValue, isInvalidValue } from "@/models/invalidValue.ts";
 import { UserAccountName } from "@/models/userAccount";
 import {
     userAccountNameToFullName,
@@ -86,13 +95,20 @@ const {
     availableSupervisors,
     selectedSupervisorIds,
     editDisabled = false,
+    editTooltip = undefined,
     editHidden = false,
 } = defineProps<{
     availableSupervisors: UserAccountName[];
-    selectedSupervisorIds: string[];
+    selectedSupervisorIds: string[] | InvalidValue;
     editDisabled?: boolean;
+    // why the edit is disabled
+    editTooltip?: string;
     editHidden?: boolean;
 }>();
+
+const selectedIds = computed(() =>
+    isInvalidValue(selectedSupervisorIds) ? [] : selectedSupervisorIds,
+);
 
 const emit = defineEmits<{
     (e: "change", ids: string[]): void;
@@ -117,7 +133,7 @@ const headers = computed(() => [
 ]);
 
 const selectedSupervisors = computed(() =>
-    selectedSupervisorIds
+    selectedIds.value
         .map((id) =>
             availableSupervisors.find(
                 (supervisor) => supervisor.modelId === id,
@@ -131,7 +147,7 @@ const titleId = useId();
 const workingIds = ref<string[]>([]);
 
 const handleButtonEditClick = () => {
-    workingIds.value = [...selectedSupervisorIds];
+    workingIds.value = [...selectedIds.value];
     dialogOpen.value = true;
 };
 

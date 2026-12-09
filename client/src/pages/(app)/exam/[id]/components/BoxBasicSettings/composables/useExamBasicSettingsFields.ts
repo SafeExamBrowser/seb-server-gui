@@ -13,6 +13,7 @@ import {
     type ExamType,
     SELECTABLE_EXAM_TYPES,
 } from "@/models/exam.ts";
+import type { InvalidValue } from "@/models/invalidValue.ts";
 import { isURL } from "@/utils/generalUtils";
 
 export const useExamBasicSettingsFields = (
@@ -30,8 +31,8 @@ export const useExamBasicSettingsFields = (
         screenProctoring: Ref<boolean>;
     },
     screenProctoringDisabled: Ref<boolean>,
-    // a type this GUI doesn't know (models/codecs.ts tolerantEnum): the user picks a known one
-    unknownType: Ref<string | undefined>,
+    // an invalid type, e.g. one this GUI doesn't know: the user picks a known one
+    invalidType: Ref<InvalidValue | undefined>,
 ) => {
     const rules = useValidationRules();
     const { fieldRules } = useZodFormRules();
@@ -105,13 +106,13 @@ export const useExamBasicSettingsFields = (
                 text: i18n.global.t(enumValue),
             })),
             label: i18n.global.t("examDetail.info.type"),
-            required: unknownType.value !== undefined,
+            required: invalidType.value !== undefined,
             info:
-                unknownType.value === undefined
-                    ? undefined
-                    : i18n.global.t("general.unknownValueToReplace", {
-                          value: unknownType.value,
-                      }),
+                invalidType.value?.reason === "unknown"
+                    ? i18n.global.t("general.unknownValueToReplace", {
+                          value: String(invalidType.value.raw),
+                      })
+                    : undefined,
         });
 
         fields.push({

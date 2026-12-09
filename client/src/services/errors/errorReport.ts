@@ -1,3 +1,4 @@
+import type { EntityRead } from "@/models/invalidValue.ts";
 import type { SkippedRow } from "@/models/types.ts";
 import { ERROR_CODE_NAMES } from "@/services/errors/backendErrorText.ts";
 import type { APIMessage, AppError } from "@/services/errors/types.ts";
@@ -71,4 +72,24 @@ export function formatSkippedRowsReport(
         );
     }
     return lines.join("\n");
+}
+
+// the invalid values of an entity the GUI read (services/errors/wireCodec.ts readEntity)
+export function formatInvalidValuesReport(
+    read: EntityRead<unknown>,
+    now: Date = new Date(),
+) {
+    const request = [read.request?.method?.toUpperCase(), read.request?.url]
+        .filter(Boolean)
+        .join(" ");
+    return [
+        "SEB Server GUI report: invalid values",
+        `Time:    ${now.toISOString()}`,
+        `Request: ${request || "unknown"}`,
+        `Entity:  ${read.entityId ?? "unknown"}`,
+        "Invalid values:",
+        ...read.issues.map(
+            (issue) => `  - ${issue.path || "(entity)"}: ${issue.message}`,
+        ),
+    ].join("\n");
 }

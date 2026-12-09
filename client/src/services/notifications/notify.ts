@@ -28,6 +28,8 @@ export type NotificationItem = {
     createdAt: number;
     actionLabel?: string;
     onAction?: () => void;
+    // milliseconds, a VSnackbar prop; without one, the queue's applies
+    timeout?: number;
 };
 
 export type NotificationInput = {
@@ -37,6 +39,7 @@ export type NotificationInput = {
     dedupeKey?: string;
     actionLabel?: string;
     onAction?: () => void;
+    timeout?: number;
 };
 
 export type BackendNotifyOptions = {
@@ -46,7 +49,6 @@ export type BackendNotifyOptions = {
     titleOverride?: string;
     actionLabel?: string;
     onAction?: () => void;
-    duration?: number;
     onlyMessages?: APIMessage[];
 };
 
@@ -98,6 +100,8 @@ function enqueue(input: NotificationInput): string {
         createdAt: now,
         actionLabel: input.actionLabel,
         onAction: input.onAction,
+        // VSnackbarQueue merges an item's props over its own, an undefined one included
+        ...(input.timeout === undefined ? {} : { timeout: input.timeout }),
     });
 
     if (notificationQueue.value.length > HARD_CAP) {

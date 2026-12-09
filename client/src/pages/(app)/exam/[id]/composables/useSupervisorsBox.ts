@@ -1,16 +1,23 @@
 import { computed, type Ref } from "vue";
 
 import { useSupervisors } from "@/composables/useSupervisors.ts";
-import { isKnownEnumValue } from "@/models/codecs.ts";
-import { type Exam, EXAM_TYPE_VALUES } from "@/models/exam.ts";
+import type { Exam } from "@/models/exam.ts";
+import { type EntityRead, writableOrThrow } from "@/models/invalidValue.ts";
+import { SUPERVISORS_BOX_I18N_KEY } from "@/pages/(app)/exam/[id]/invalidValuesArea.ts";
 import { useEditExamMutation } from "@/pages/(app)/exam/api/useEditExamMutation.ts";
 import { GUIAction } from "@/services/ability.ts";
 import { toAppErrorOrUndefined } from "@/services/errors/toAppError.ts";
 import { notify } from "@/services/notifications/notify.ts";
+import { editGate, type InvalidValuesArea } from "@/utils/invalidValues.ts";
 
 import { useExamActionAccess } from "./useExamActionAccess.ts";
 
-export const useSupervisorsBox = (exam: Readonly<Ref<Exam | undefined>>) => {
+export const useSupervisorsBox = (
+    examRead: Readonly<Ref<EntityRead<Exam> | undefined>>,
+    invalidValuesArea: Readonly<Ref<InvalidValuesArea>>,
+) => {
+    const exam = computed(() => examRead.value?.entity);
+
     const {
         data: supervisors,
         isLoading: loading,
@@ -26,23 +33,29 @@ export const useSupervisorsBox = (exam: Readonly<Ref<Exam | undefined>>) => {
 
     const { hidden: editHidden, disabled: actionDisabled } =
         useExamActionAccess(exam, GUIAction.EDIT_SUPERVISORS);
-    // the save sends the whole exam back, which it can't with a type this GUI doesn't know
-    const editDisabled = computed(
-        () =>
-            actionDisabled.value ||
-            !exam.value ||
-            !isKnownEnumValue(EXAM_TYPE_VALUES, exam.value.type),
+    // the save sends the whole exam back, so it waits for the invalid values it can't fix
+    const gate = computed(() =>
+        editGate(
+            invalidValuesArea.value,
+            SUPERVISORS_BOX_I18N_KEY,
+            examRead.value,
+        ),
     );
+    const editDisabled = computed(
+        () => actionDisabled.value || !exam.value || gate.value.disabled,
+    );
+    const editTooltip = computed(() => gate.value.tooltip);
 
     const { mutateAsync: editExam } = useEditExamMutation();
 
     const handleChange = async (ids: string[]) => {
-        if (!exam.value) {
+        const read = examRead.value;
+        if (!read) {
             return;
         }
 
         try {
-            await editExam({ ...exam.value, supporter: ids });
+            await editExam(writableOrThrow(read, { supporter: ids }));
         } catch (saveError) {
             notify.serverError(saveError, { contextLabel: "exam" });
         }
@@ -53,6 +66,7 @@ export const useSupervisorsBox = (exam: Readonly<Ref<Exam | undefined>>) => {
         selectedSupervisorIds,
         editHidden,
         editDisabled,
+        editTooltip,
         handleChange,
         loading,
         error,
