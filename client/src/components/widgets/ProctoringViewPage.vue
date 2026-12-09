@@ -213,6 +213,9 @@
             </div>
         </div>
     </div>
+    <div v-else>
+        {{ $t("monitoringDetails.noSPSSessionMsg") }}
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -513,10 +516,17 @@ async function setImageLink(timestamp: string) {
 
 //= ============screenshot logic==================
 async function assignScreenshotData() {
-    const screenshotDataResponse: ScreenshotData | null =
-        await screenshotDataService.getScreenshotDataBySessionId(sessionId);
-    if (screenshotDataResponse)
-        currentScreenshotData.value = screenshotDataResponse;
+    try {
+        const screenshotDataResponse: ScreenshotData | null =
+            await screenshotDataService.getScreenshotDataBySessionId(sessionId);
+
+        if (screenshotDataResponse) {
+            currentScreenshotData.value = screenshotDataResponse;
+        }
+    } catch {
+        // noop
+        showError.value = true;
+    }
 }
 
 async function assignScreenshotDataByTimestamp(timestamp: string | undefined) {

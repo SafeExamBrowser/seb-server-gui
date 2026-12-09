@@ -379,8 +379,11 @@ async function setTimestampsList() {
     timestampsIndex.value = 0;
 }
 
-function setImageLink(timestamp: string) {
-    imageLink.value = getSpecificImageLink(currentScreenshot.value, timestamp);
+async function setImageLink(timestamp: string) {
+    imageLink.value = await getSpecificImageLink(
+        currentScreenshot.value,
+        timestamp,
+    );
 }
 
 //= ============screenshot logic==================
