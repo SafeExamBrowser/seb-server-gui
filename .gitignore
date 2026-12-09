@@ -22,3 +22,6 @@ application-prod.properties
 /client/test-results/
 .claude/**/*.local.*
 .playwright-mcp/
+
+# Local working notes (issues, PRDs) of agent sessions
+/.scratch/
