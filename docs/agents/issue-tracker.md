@@ -2,6 +2,8 @@
 
 Issues and PRDs for this repo live as markdown files in `.scratch/`.
 
+`.scratch/` is local working space: it's in `.gitignore`, so never commit it (no `git add -f`), and delete a feature's directory once its work is done.
+
 ## Conventions
 
 - One feature per directory: `.scratch/<feature-slug>/`
