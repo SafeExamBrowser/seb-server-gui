@@ -15,7 +15,7 @@
         "prettier:fix:all": "prettier --write .",
         "format:check:all": "npm run lint:check:all && npm run prettier:check:all",
         "format:fix:all": "npm run lint:fix:all && npm run prettier:fix:all",
-        "quality:fix:all": "npm run format:fix:all && npm run typecheck:app",
+        "quality:fix:all": "npm run format:fix:all && npm run typecheck:app && npm run typecheck:playwright",
         "openapi:fetch:seb-server": "node scripts/fetch-seb-server-openapi.mjs",
         "openapi:generate": "openapi-ts --file openapi-ts.config.ts",
         "openapi:refresh": "npm run openapi:fetch:seb-server && npm run openapi:generate",
