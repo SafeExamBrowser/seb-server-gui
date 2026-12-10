@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
 import i18n from "@/i18n";
-import type { ClientGroupExisting } from "@/models/clientGroup.ts";
+import type { ReadableClientGroup } from "@/models/clientGroup.ts";
 import { unknownEnumValue } from "@/models/codecs.ts";
 import {
     type BasicSettings,
@@ -116,7 +116,7 @@ export const useExamTemplateDetailPage = () => {
             ) !== undefined,
     );
 
-    const clientGroups = computed<ClientGroupExisting[]>(
+    const clientGroups = computed<ReadableClientGroup[]>(
         () => examTemplate.value?.CLIENT_GROUP_TEMPLATES ?? [],
     );
 

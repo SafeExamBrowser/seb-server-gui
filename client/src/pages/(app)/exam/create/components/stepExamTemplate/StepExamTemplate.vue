@@ -89,6 +89,7 @@ import ExamTemplateDialog from "@/components/widgets/ExamTemplateDialog.vue";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
 import { useSupervisors } from "@/composables/useSupervisors.ts";
+import { isHandledClientGroup } from "@/models/clientGroup.ts";
 import { unknownEnumValue } from "@/models/codecs.ts";
 import {
     EXAM_TEMPLATE_EXAM_TYPES,
@@ -157,9 +158,8 @@ const handleSelect = async (template: ExamTemplateSelection) => {
 
     store.selectedExamTemplate = template;
 
-    stepClientGroupsStore.selectedClientGroups = [
-        ...template.CLIENT_GROUP_TEMPLATES,
-    ];
+    stepClientGroupsStore.selectedClientGroups =
+        template.CLIENT_GROUP_TEMPLATES.filter(isHandledClientGroup);
 
     if (!grantableSupervisors.value) {
         await refetchSupervisors({ cancelRefetch: false });

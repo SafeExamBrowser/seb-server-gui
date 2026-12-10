@@ -42,6 +42,7 @@
     "general": {
         "loadingText": "Loading... Please wait",
         "somethingWentWrong": "Something went wrong",
+        "unknown": "Unknown",
         "unknownValue": "Unknown ({value})",
         "unknownValueToReplace": "This version of the GUI doesn't know the current value, {value}. Choose one to save.",
         "addButton": "Add",
@@ -2647,6 +2648,15 @@
             },
             "unsavable": {
                 "title": "Can't be saved",
+                "titles": {
+                    "useraccount": "User account can't be saved",
+                    "institution": "Institution can't be saved",
+                    "exam": "Exam can't be saved",
+                    "connectionconfiguration": "Connection configuration can't be saved",
+                    "assessmenttool": "Assessment tool can't be saved",
+                    "examtemplate": "Exam template can't be saved",
+                    "certificate": "Certificate can't be saved"
+                },
                 "text": "It contains data in an unexpected format: {fields}. Please contact a system administrator."
             },
             "codes": {

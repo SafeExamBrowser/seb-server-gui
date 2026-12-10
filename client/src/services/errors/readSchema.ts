@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { wireEnumOf } from "@/models/codecs.ts";
+import { strictReadOf } from "@/models/codecs.ts";
 
 // A model schema is cherry-picked from the generated zod, so it carries the backend's write
 // rules (lengths, email, ranges). Data that predates a rule still has to load, so a response is
 // decoded with a relaxed copy that drops those rules and keeps every type. The strict copy is the
-// model as written, minus the tolerance of tolerantEnum, so a decode can tell when it had to
-// tolerate something. Encoding and the form rules use the model itself.
+// model as written, minus the tolerance of tolerantEnum and tolerateOnRead, so a decode can tell
+// when it had to tolerate something. Encoding and the form rules use the model itself.
 
 type Variant = "relaxed" | "strict";
 
@@ -35,10 +35,10 @@ function transformUncached(
     schema: z.core.$ZodType,
     variant: Variant,
 ): z.core.$ZodType {
-    if (schema instanceof z.ZodType) {
-        const wireEnum = wireEnumOf(schema);
-        if (wireEnum) {
-            return variant === "strict" ? wireEnum : schema;
+    if (variant === "strict" && schema instanceof z.ZodType) {
+        const strict = strictReadOf(schema);
+        if (strict) {
+            return transform(strict, "strict");
         }
     }
 

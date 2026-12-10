@@ -12,6 +12,7 @@ import {
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import { CrudTableConfig } from "@/components/widgets/crudTable/types.ts";
 import i18n from "@/i18n";
+import { isReadOnlyClientGroup } from "@/models/clientGroup.ts";
 import { getScreenProctoringFallbackGroup } from "@/utils/clientGroup.ts";
 
 import { useFormFields } from "./useFormFields.ts";
@@ -81,6 +82,9 @@ export const useTable = (
         if (isFallbackGroup(item)) {
             throw new Error("Fallback group cannot be deleted!");
         }
+        if (isReadOnlyClientGroup(item)) {
+            throw new Error("Read-only group cannot be deleted!");
+        }
 
         await deps.deleteItem(item);
     };
@@ -91,13 +95,17 @@ export const useTable = (
         if (isFallbackGroup(item)) {
             throw new Error("Fallback group cannot be edited!");
         }
+        if (isReadOnlyClientGroup(item)) {
+            throw new Error("Read-only group cannot be edited!");
+        }
 
         return {
             ...item,
         };
     };
 
-    const hasActions = (item: ClientGroupForTable) => !isFallbackGroup(item);
+    const hasActions = (item: ClientGroupForTable) =>
+        !isFallbackGroup(item) && !isReadOnlyClientGroup(item);
 
     return {
         name: clientGroupsTableConfig.testIdBase,

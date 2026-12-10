@@ -112,7 +112,10 @@ import {
 } from "vuetify/components";
 
 import StepItem from "@/components/widgets/stepItem/StepItem.vue";
-import type { ClientGroupExisting } from "@/models/clientGroup.ts";
+import {
+    type ClientGroupExisting,
+    isHandledClientGroup,
+} from "@/models/clientGroup.ts";
 import { useStepExamTemplateStore } from "@/pages/(app)/exam/create/components/stepExamTemplate/composables/store/useStepExamTemplateStore.ts";
 import {
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
@@ -128,8 +131,11 @@ const store = useStepClientGroupsStore();
 
 const searchTerm = ref("");
 
-const availableGroups = computed(
-    () => examTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES ?? [],
+// a new exam gets only the groups the GUI handles
+const availableGroups = computed(() =>
+    (
+        examTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES ?? []
+    ).filter(isHandledClientGroup),
 );
 
 const filteredGroups = computed(() => {

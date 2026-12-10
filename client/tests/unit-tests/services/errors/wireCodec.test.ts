@@ -11,6 +11,11 @@ import { z } from "zod";
 
 import i18n from "@/i18n";
 import {
+    examClientGroupPageSchema,
+    isReadOnlyClientGroup,
+    readableExamTemplateClientGroupSchema,
+} from "@/models/clientGroup.ts";
+import {
     isKnownEnumValue,
     isoDateTimeCodec,
     requiredInt,
@@ -40,6 +45,7 @@ import {
 } from "@/services/errors/wireErrors.ts";
 import { WIRE_WARNING_PREFIX } from "@/services/errors/wireWarnings.ts";
 import { notificationQueue, notify } from "@/services/notifications/notify.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
 const t = (key: string, params: Record<string, unknown> = {}) =>
     i18n.global.t(key, params);
@@ -197,6 +203,29 @@ describe("decodeWire", () => {
         expect(warningToasts()).toMatchObject([
             { text: entryText('"valid"', "id") },
         ]);
+    });
+
+    it("names a user account by its username, not its first name", () => {
+        const accountSchema = z.object({
+            uuid: z.string(),
+            name: z.string(),
+            username: z.string(),
+            email: z.email(),
+        });
+
+        decodeWire(
+            accountSchema,
+            fromWire({
+                uuid: "u-1",
+                name: "Ada",
+                username: "ada.l",
+                email: "not-an-email",
+            }),
+        );
+
+        expect(warningToasts()[0].text).toBe(
+            entryText('"ada.l" (u-1)', "email"),
+        );
     });
 
     it("copies the request, the entry and every issue", async () => {
@@ -370,6 +399,99 @@ describe("decodeRows / decodePage", () => {
     });
 });
 
+describe("enumValueLabel", () => {
+    const label = (value?: string) =>
+        enumValueLabel(statusEnum.options, value, (known) => `known ${known}`);
+
+    it("names a known value, an unknown one and a missing one", () => {
+        expect(label("RUNNING")).toBe("known RUNNING");
+        expect(label("PAUSED")).toBe(
+            t("general.unknownValue", { value: "PAUSED" }),
+        );
+        expect(label(undefined)).toBe(t("general.unknown"));
+    });
+});
+
+describe("the client groups of an exam", () => {
+    const group = (fields: Record<string, unknown>) => ({
+        examId: 4,
+        isSPSGroup: false,
+        ...fields,
+    });
+
+    it("keeps a group it can only show read-only, and reports it", () => {
+        const page = decodePage(
+            examClientGroupPageSchema,
+            fromWire({
+                content: [
+                    group({
+                        id: 1,
+                        name: "room",
+                        type: "CLIENT_OS",
+                        clientOS: "WINDOWS",
+                    }),
+                    group({ id: 2, name: "beacon", type: "BLUETOOTH_BEACON" }),
+                    group({
+                        id: 3,
+                        name: "none",
+                        type: "NONE",
+                        isSPSGroup: true,
+                    }),
+                ],
+            }),
+            request,
+        );
+
+        const groups = page.content ?? [];
+        expect(groups.map(isReadOnlyClientGroup)).toEqual([false, true, true]);
+        expect(groups[1]).toMatchObject({ type: "BLUETOOTH_BEACON" });
+        expect(groups[2]).toMatchObject({
+            type: undefined,
+            screenProctoringEnabled: true,
+        });
+        expect(warningToasts()[0].text).toBe(
+            t("errors.backend.unexpectedFormat.entries", {
+                count: 2,
+                entries: '"beacon" (2), "none" (3)',
+            }),
+        );
+    });
+
+    it("never writes a group it can only show", () => {
+        const page = decodePage(
+            examClientGroupPageSchema,
+            fromWire({
+                content: [group({ id: 2, name: "beacon", type: "X" })],
+            }),
+        );
+
+        expect(() => encodeWire(examClientGroupPageSchema, page)).toThrow(
+            UnsavableDataError,
+        );
+    });
+
+    it("reads the groups of an exam template the same way", () => {
+        const groups = decodeWire(
+            z.array(readableExamTemplateClientGroupSchema),
+            fromWire([
+                {
+                    id: 1,
+                    name: "range",
+                    type: "IP_V4_RANGE",
+                    ipRangeStart: "10.0.0.1",
+                },
+            ]),
+        );
+
+        expect(groups[0]).toMatchObject({
+            name: "range",
+            type: "IP_V4_RANGE",
+            readOnly: true,
+        });
+        expect(warningToasts()).toHaveLength(1);
+    });
+});
+
 describe("the exam model", () => {
     const wireExam = {
         id: 4,
@@ -430,6 +552,9 @@ describe("the unsavable AppError", () => {
     it("names the fields and asks the user to contact an administrator", () => {
         expect(error.kind).toBe("unsavable");
         expect(getBackendMessageTitle(error, { contextLabel: "exam" })).toBe(
+            "Exam can't be saved",
+        );
+        expect(getBackendMessageTitle(error)).toBe(
             t("errors.backend.unsavable.title"),
         );
         expect(getBackendMessageLines(error)).toEqual([
@@ -440,10 +565,14 @@ describe("the unsavable AppError", () => {
         expect(hasUntranslatableContent(error)).toBe(true);
     });
 
-    it("puts every issue in the report", () => {
-        expect(formatErrorReport(error)).toContain(
+    it("puts every issue in the report, and no request, as nothing was sent", () => {
+        const report = formatErrorReport(error);
+
+        expect(report).toContain(
             "additionalAttributes.quiz_start_url: Invalid input",
         );
+        expect(report).not.toContain("Request:");
+        expect(report).not.toContain("Status:");
     });
 
     it("is shown as an error with Copy details", () => {

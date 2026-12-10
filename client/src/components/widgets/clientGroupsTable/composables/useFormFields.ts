@@ -5,7 +5,7 @@ import {
     RuleAliases,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import { FormField } from "@/components/widgets/formBuilder/types.ts";
-import { ClientGroupExisting } from "@/models/clientGroup.ts";
+import { ReadableClientGroup } from "@/models/clientGroup.ts";
 
 import { useFormFieldsBasic } from "./useFormFieldsBasic.ts";
 import { useFormFieldsScreenProctoring } from "./useFormFieldsScreenProctoring.ts";
@@ -14,7 +14,7 @@ import { useFormFieldsTypeIPRange } from "./useFormFieldsTypeIPRange.ts";
 import { useFormFieldsTypeNameAlphabeticalRange } from "./useFormFieldsTypeNameAlphabeticalRange.ts";
 
 export const useFormFields = (
-    groups: Ref<ClientGroupExisting[]>,
+    groups: Ref<ReadableClientGroup[]>,
     screenProctoringAllowedForGroups: Ref<boolean>,
     rules: RuleAliases,
 ) => {

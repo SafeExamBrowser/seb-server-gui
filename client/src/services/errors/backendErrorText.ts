@@ -138,6 +138,18 @@ function serverStatusTitle(status: number | undefined): string | undefined {
     return translateFirst([`errors.backend.http.${status}`]);
 }
 
+// the entity a save that sends nothing is of, by the contextLabel of the save
+const UNSAVABLE_TITLE_I18N_KEYS: Partial<Record<string, string>> = {
+    useraccount: "errors.backend.unsavable.titles.useraccount",
+    institution: "errors.backend.unsavable.titles.institution",
+    exam: "errors.backend.unsavable.titles.exam",
+    connectionconfiguration:
+        "errors.backend.unsavable.titles.connectionconfiguration",
+    assessmenttool: "errors.backend.unsavable.titles.assessmenttool",
+    examtemplate: "errors.backend.unsavable.titles.examtemplate",
+    certificate: "errors.backend.unsavable.titles.certificate",
+};
+
 export function getBackendMessageTitle(
     error: AppError,
     context?: {
@@ -149,10 +161,13 @@ export function getBackendMessageTitle(
     if (error.kind === "unreadable") {
         return translate("errors.backend.unreadable.title");
     }
-    if (error.kind === "unsavable") {
-        return translate("errors.backend.unsavable.title");
-    }
     const contextLabel = context?.contextLabel;
+    if (error.kind === "unsavable") {
+        return translate(
+            (contextLabel && UNSAVABLE_TITLE_I18N_KEYS[contextLabel]) ||
+                "errors.backend.unsavable.title",
+        );
+    }
     const method = context?.method?.toLowerCase();
     if (contextLabel) {
         const contextTitle = translateFirst([

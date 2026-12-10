@@ -40,7 +40,8 @@ const isPlainObject = (data: unknown): data is object =>
     typeof data === "object" && data !== null && !Array.isArray(data);
 
 const ID_KEYS = ["id", "modelId", "uuid"];
-const NAME_KEYS = ["name", "quizName", "username"];
+// a user account's name is its first name, so its username names it better
+const NAME_KEYS = ["quizName", "username", "name"];
 
 // the id a response row or entity carries, to name it in a message
 export function entityIdOf(data: unknown) {

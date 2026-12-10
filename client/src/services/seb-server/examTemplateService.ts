@@ -21,6 +21,8 @@ import {
     type ExamTemplate,
     type ExamTemplateCreate,
     examTemplateCreateSchema,
+    type ExamTemplateEdit,
+    examTemplateEditSchema,
     type ExamTemplateListItem,
     examTemplateListItemSchema,
     type ExamTemplateName,
@@ -67,10 +69,12 @@ export const fullCreateExamTemplate = (
         body: encodeWire(examTemplateCreateSchema, body),
     }).then(({ data, config }) => decodeWire(examTemplateSchema, data, config));
 
-export const editExamTemplate = (body: ExamTemplate): Promise<ExamTemplate> =>
+export const editExamTemplate = (
+    body: ExamTemplateEdit,
+): Promise<ExamTemplate> =>
     editExamTemplateSdk({
         client,
-        body: encodeWire(examTemplateSchema, body),
+        body: encodeWire(examTemplateEditSchema, body),
     }).then(({ data, config }) => decodeWire(examTemplateSchema, data, config));
 
 export const deleteExamTemplate = (modelId: string): Promise<void> =>

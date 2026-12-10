@@ -10,13 +10,13 @@ import { FormField } from "@/components/widgets/formBuilder/types.ts";
 import i18n from "@/i18n";
 import {
     CLIENT_GROUP_TYPES,
-    ClientGroupExisting,
+    ReadableClientGroup,
 } from "@/models/clientGroup.ts";
 
 export const useFormFieldsBasic = (
     clientGroup: Ref<ClientGroupTransient>,
     rules: RuleAliases,
-    groups: Ref<ClientGroupExisting[]>,
+    groups: Ref<ReadableClientGroup[]>,
 ): FormField[] => {
     const name = computed<ClientGroupTransient["name"]>({
         get: (): ClientGroupTransient["name"] => clientGroup.value.name,
@@ -54,7 +54,7 @@ export const useFormFieldsBasic = (
                             .filter(
                                 (group) => group.id !== clientGroup.value.id,
                             )
-                            .map((group: ClientGroupExisting) => group.name),
+                            .map((group) => group.name),
                     ),
                     i18n.global.t(
                         "clientGroups.fields.name.validationErrorUniqueName",

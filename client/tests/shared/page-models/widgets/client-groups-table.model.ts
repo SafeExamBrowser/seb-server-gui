@@ -153,6 +153,14 @@ export class ClientGroupsTableModel {
         }
     }
 
+    // a group the GUI can only show: listed with its type label, without edit or delete
+    async expectReadOnlyRow(name: string, typeLabel: string) {
+        const row = this.row(name);
+        await expect(row).toBeVisible();
+        await expect(row).toContainText(typeLabel);
+        await expect(row.getByRole("button")).toHaveCount(0);
+    }
+
     // the group screen proctoring falls back to when it applies the client groups
     async expectFallbackRow(name: string) {
         const row = this.row(name);

@@ -30,10 +30,15 @@ export function formatErrorReport(
     const lines = [
         "SEB Server GUI error report",
         `Time:    ${now.toISOString()}`,
-        `Request: ${request || "unknown"}`,
-        `Status:  ${statusOf(error) ?? "none"}`,
-        `Kind:    ${error.kind}`,
     ];
+    // data that doesn't match the model is never sent, so there's no request or status
+    if (error.kind !== "unsavable") {
+        lines.push(
+            `Request: ${request || "unknown"}`,
+            `Status:  ${statusOf(error) ?? "none"}`,
+        );
+    }
+    lines.push(`Kind:    ${error.kind}`);
     if (error.kind === "backend") {
         lines.push("Messages:", ...error.messages.map(describeMessage));
     } else if (error.kind === "rate-limit") {

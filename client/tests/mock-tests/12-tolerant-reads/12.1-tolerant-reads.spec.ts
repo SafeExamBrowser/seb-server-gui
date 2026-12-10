@@ -24,6 +24,8 @@ import {
     EXAM_TEMPLATES,
     GUI_ABILITIES,
     UPCOMING_EXAM,
+    VDI_TEMPLATE_IP_GROUP,
+    VDI_TEMPLATE_OS_GROUP,
 } from "../mocks/mock-data";
 import {
     toCompactConnection,
@@ -410,7 +412,7 @@ test.describe("12 Tolerant reads", () => {
         );
     });
 
-    test("I the exam's client groups box shows the groups it can read, and a warning names the others", async ({
+    test("I the exam's client groups box shows the groups it can't handle read-only, and a warning names them", async ({
         exam,
     }) => {
         const readableGroup = {
@@ -443,12 +445,20 @@ test.describe("12 Tolerant reads", () => {
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the group it can read is listed", async () => {
+        await test.step("every group is listed, the ones without a type or a range without actions", async () => {
+            await exam.clientGroups.expectRowCount(3);
             await exam.clientGroups.expectRow(readableGroup);
-            await exam.clientGroups.expectRowCount(1);
+            await exam.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-no-type",
+                en.general.unknown,
+            );
+            await exam.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-no-range",
+                en.clientGroups.fields.type.types.IP_V4_RANGE,
+            );
         });
 
-        await test.step("the groups without a type or a range are skipped, and a warning names them", async () => {
+        await test.step("a warning names them, and copies the issues", async () => {
             const warning = toast(exam.page, "e2e-tolerant-reads-no-type");
             await expect(warning).toContainText(
                 `"e2e-tolerant-reads-no-range" (9963)`,
@@ -456,7 +466,7 @@ test.describe("12 Tolerant reads", () => {
             await copyDetails(warning);
             await expect
                 .poll(() => clipboardText(exam.page))
-                .toContain("row 2, entry 9962 (not shown)");
+                .toContain("row 2, entry 9962\n");
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain(
@@ -464,7 +474,7 @@ test.describe("12 Tolerant reads", () => {
                 );
             await expect
                 .poll(() => clipboardText(exam.page))
-                .toContain("row 3, entry 9963 (not shown)");
+                .toContain("row 3, entry 9963\n");
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain(
@@ -839,10 +849,70 @@ test.describe("12 Tolerant reads", () => {
                                 "additionalAttributes",
                             ),
                         ),
-                    ).toContainText(en.errors.backend.unsavable.title);
+                    ).toContainText(en.errors.backend.unsavable.titles.exam);
                 },
             });
             await expect(dialog).toBeVisible();
+        });
+    });
+
+    test("P an exam template shows a client group of a type this GUI doesn't know read-only, and a warning names it", async ({
+        examTemplate,
+    }) => {
+        const template = EXAM_TEMPLATES[2];
+        await serve(
+            examTemplate.page,
+            new RegExp(
+                `/api/admin-api/v1/exam-template/${template.id}(?:$|\\?)`,
+            ),
+            {
+                ...template,
+                CLIENT_GROUP_TEMPLATES: [
+                    ...template.CLIENT_GROUP_TEMPLATES,
+                    {
+                        id: 3,
+                        examTemplateId: template.id,
+                        name: "e2e-tolerant-reads-beacon-group",
+                        type: "BLUETOOTH_BEACON",
+                        screenProctoringEnabled: false,
+                    },
+                ],
+            },
+        );
+
+        await examTemplate.goto(template.id);
+
+        await test.step("the groups it handles are listed as usual, the other one without actions", async () => {
+            // with the screen proctoring fallback group of the template
+            await examTemplate.clientGroups.expectRowCount(4);
+            await examTemplate.clientGroups.expectFallbackRow("Fallback Group");
+            await examTemplate.clientGroups.expectRow({
+                type: "CLIENT_OS",
+                name: VDI_TEMPLATE_OS_GROUP.name,
+                clientOS: "WINDOWS",
+            });
+            await examTemplate.clientGroups.expectRow({
+                type: "IP_V4_RANGE",
+                name: VDI_TEMPLATE_IP_GROUP.name,
+                ipRangeStart: VDI_TEMPLATE_IP_GROUP.ipRangeStart,
+                ipRangeEnd: VDI_TEMPLATE_IP_GROUP.ipRangeEnd,
+            });
+            await examTemplate.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-beacon-group",
+                unknownValue("BLUETOOTH_BEACON"),
+            );
+        });
+
+        await test.step("a warning names the template and the field", async () => {
+            await expect(
+                toast(
+                    examTemplate.page,
+                    entryWarning(
+                        `"${template.name}" (${template.id})`,
+                        "CLIENT_GROUP_TEMPLATES",
+                    ),
+                ),
+            ).toBeVisible();
         });
     });
 });

@@ -45,7 +45,8 @@ on the filesystem if they clash:
   edits the field makes the user pick a known value, and a save that would send it back is disabled. Never replace a
   field of an entity with a fallback value. A value that doesn't match the model is kept as it came in, and a warning
   toast (once per session, with "Copy details") names the entry and the fields; a list skips only a row without a
-  readable id, and names it too. `encodeWire` still checks the strict model, so a save that would send such a value
+  readable id, and names it too. An entry the GUI can only show (e.g. a client group of a type it doesn't know) reads
+  as a read-only variant via `tolerateOnRead` (`client/src/models/codecs.ts`), which the strict read still reports. `encodeWire` still checks the strict model, so a save that would send such a value
   sends nothing and shows "Can't be saved … contact a system administrator" with the fields. Don't block a page for it.
 - Avoid writing custom CSS. Use Vuetify utility classes whenever possible.
 - Comments:
