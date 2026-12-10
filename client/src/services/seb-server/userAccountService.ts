@@ -81,9 +81,8 @@ export const getUserAccountSupervisors = (
     getUserAccountSupervisorsSdk({
         client,
         query,
-    }).then(
-        ({ data, config }) =>
-            decodeRows(userAccountNameSchema, data, config).rows,
+    }).then(({ data, config }) =>
+        decodeRows(userAccountNameSchema, data, config),
     );
 
 export const logUserAccountLogout = async (): Promise<void> => {

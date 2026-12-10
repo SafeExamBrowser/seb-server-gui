@@ -131,3 +131,20 @@ export const requiredTolerantEnum = <
 
 // the strict enum behind a tolerantEnum, so a decode can tell when it had to tolerate a value
 export const wireEnumOf = (schema: z.ZodType) => tolerantEnumWires.get(schema);
+
+const strictReads = new WeakMap<z.ZodType, z.ZodType>();
+
+// A read that accepts more than the model, e.g. an entry this GUI can only show: `tolerant`
+// decodes the response, and the strict read of a decode (services/errors/readSchema.ts) uses
+// `strict` instead, so what only `tolerant` accepts is still reported.
+export const tolerateOnRead = <T extends z.ZodType>(
+    tolerant: T,
+    strict: z.ZodType,
+): T => {
+    strictReads.set(tolerant, strict);
+    return tolerant;
+};
+
+// what the strict read of a decode uses instead of `schema`, if anything
+export const strictReadOf = (schema: z.ZodType) =>
+    wireEnumOf(schema) ?? strictReads.get(schema);

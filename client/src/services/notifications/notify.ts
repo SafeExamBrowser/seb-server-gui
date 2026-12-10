@@ -35,6 +35,8 @@ export type NotificationInput = {
     title?: string;
     text?: string;
     dedupeKey?: string;
+    // with a dedupeKey: shown only the first time in this session (until a reload)
+    oncePerSession?: boolean;
     actionLabel?: string;
     onAction?: () => void;
 };
@@ -59,6 +61,7 @@ export type NotifyServerErrorResult = {
 const DEDUPE_WINDOW_MS = 4_000;
 const HARD_CAP = 20;
 const recentDedupeKeys = new Map<string, number>();
+const shownOncePerSessionKeys = new Set<string>();
 
 export const notificationQueue = ref<NotificationItem[]>([]);
 
@@ -76,6 +79,13 @@ const severityProps: Record<
 function enqueue(input: NotificationInput): string {
     const id = crypto.randomUUID();
     const now = Date.now();
+
+    if (input.oncePerSession && input.dedupeKey) {
+        if (shownOncePerSessionKeys.has(input.dedupeKey)) {
+            return id;
+        }
+        shownOncePerSessionKeys.add(input.dedupeKey);
+    }
 
     if (input.dedupeKey) {
         const last = recentDedupeKeys.get(input.dedupeKey);
@@ -142,7 +152,11 @@ function severityForError(error: AppError): NotificationKind {
     if (error.kind === "rate-limit") {
         return "warning";
     }
-    if (error.kind === "network" || error.kind === "unreadable") {
+    if (
+        error.kind === "network" ||
+        error.kind === "unreadable" ||
+        error.kind === "unsavable"
+    ) {
         return "server-error";
     }
     const status = error.status;
@@ -259,5 +273,6 @@ export const notify = {
     clearAll(): void {
         notificationQueue.value = [];
         recentDedupeKeys.clear();
+        shownOncePerSessionKeys.clear();
     },
 };

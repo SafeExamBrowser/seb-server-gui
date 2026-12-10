@@ -6,6 +6,7 @@ import type {
     AppError,
     BackendFieldError,
 } from "@/services/errors/types.ts";
+import { fieldsOf } from "@/services/errors/wireErrors.ts";
 
 export const ERROR_CODE_NAMES: Record<string, string> = Object.fromEntries(
     Object.entries(ErrorCode).map(([name, code]) => [code, name]),
@@ -123,7 +124,11 @@ export function hasUntranslatableContent(
             (message) => !isApiMessageTranslatable(message),
         );
     }
-    return error.kind === "unknown" || error.kind === "unreadable";
+    return (
+        error.kind === "unknown" ||
+        error.kind === "unreadable" ||
+        error.kind === "unsavable"
+    );
 }
 
 function serverStatusTitle(status: number | undefined): string | undefined {
@@ -132,6 +137,18 @@ function serverStatusTitle(status: number | undefined): string | undefined {
     }
     return translateFirst([`errors.backend.http.${status}`]);
 }
+
+// the entity a save that sends nothing is of, by the contextLabel of the save
+const UNSAVABLE_TITLE_I18N_KEYS: Partial<Record<string, string>> = {
+    useraccount: "errors.backend.unsavable.titles.useraccount",
+    institution: "errors.backend.unsavable.titles.institution",
+    exam: "errors.backend.unsavable.titles.exam",
+    connectionconfiguration:
+        "errors.backend.unsavable.titles.connectionconfiguration",
+    assessmenttool: "errors.backend.unsavable.titles.assessmenttool",
+    examtemplate: "errors.backend.unsavable.titles.examtemplate",
+    certificate: "errors.backend.unsavable.titles.certificate",
+};
 
 export function getBackendMessageTitle(
     error: AppError,
@@ -145,6 +162,12 @@ export function getBackendMessageTitle(
         return translate("errors.backend.unreadable.title");
     }
     const contextLabel = context?.contextLabel;
+    if (error.kind === "unsavable") {
+        return translate(
+            (contextLabel && UNSAVABLE_TITLE_I18N_KEYS[contextLabel]) ||
+                "errors.backend.unsavable.title",
+        );
+    }
     const method = context?.method?.toLowerCase();
     if (contextLabel) {
         const contextTitle = translateFirst([
@@ -211,6 +234,13 @@ export function getBackendMessageLines(
     }
     if (error.kind === "unreadable") {
         return unreadableLines(error);
+    }
+    if (error.kind === "unsavable") {
+        return [
+            translate("errors.backend.unsavable.text", {
+                fields: fieldsOf(error.issues),
+            }),
+        ];
     }
     return [translate("errors.backend.unexpected.text")];
 }

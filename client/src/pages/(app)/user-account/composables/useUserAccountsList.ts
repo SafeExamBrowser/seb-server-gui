@@ -53,20 +53,18 @@ export const useUserAccountsList = () => {
     } = useUserAccountsQuery(accountsQuery);
     const error = computed(() => toAppErrorOrUndefined(queryError.value));
 
-    const { items, pageCount, skippedRows, errors, reloadList } =
-        usePagedListData({
-            data,
-            error,
-            options,
-            fetchData: async () => {
-                await refetch();
-            },
-        });
+    const { items, pageCount, errors, reloadList } = usePagedListData({
+        data,
+        error,
+        options,
+        fetchData: async () => {
+            await refetch();
+        },
+    });
 
     return {
         items,
         pageCount,
-        skippedRows,
         loading: isFetching,
         errors,
         options,

@@ -55,10 +55,6 @@
                     @remove="onRemovePill"
                     @clear-all="handleClearAll"
                 />
-                <SkippedRowsNotice
-                    :skipped-rows="monitoringClients?.skipped ?? []"
-                    :data-test-id="dataTestId"
-                />
                 <LoadingFallbackComponent
                     :loading="false"
                     :errors="monitoringClientsErrors"
@@ -66,7 +62,7 @@
                     <MonitoringClientsTable
                         :exam-id="examId"
                         :displayed-clients="displayedClients"
-                        :client-groups="clientGroupsPage.content ?? []"
+                        :client-groups="handledClientGroups"
                         :indicators="indicators"
                         :loading="monitoringClientsPending"
                     />
@@ -83,13 +79,13 @@ import { VIcon, VSheet } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
-import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
 import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vue";
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import { useExamClientGroupsQuery } from "@/composables/useExamClientGroupsQuery.ts";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
+import { isHandledClientGroup } from "@/models/clientGroup.ts";
 import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
 import { useMonitoringClientsQuery } from "@/pages/(app)/monitoring/[examId]/api/useMonitoringClientsQuery.ts";
 import {
@@ -129,12 +125,15 @@ const {
     isPending: indicatorsPending,
     error: indicatorsError,
 } = useExamIndicatorsQuery(Number(examId));
-// a lookup: a group the GUI can't read has no chip (the read reports it)
+// a lookup: a group the GUI can't read or can only show has no chip (the read reports it)
 const {
     data: clientGroupsPage,
     isPending: clientGroupsPending,
     error: clientGroupsError,
 } = useExamClientGroupsQuery(Number(examId));
+const handledClientGroups = computed(() =>
+    (clientGroupsPage.value?.content ?? []).filter(isHandledClientGroup),
+);
 const {
     data: overview,
     error: overviewError,

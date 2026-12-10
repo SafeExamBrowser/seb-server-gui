@@ -7,9 +7,9 @@ import {
     clientGroupExistingSchema,
     clientGroupSchema,
     ClientOS,
+    ReadableClientGroup,
 } from "@/models/clientGroup.ts";
 import type { ScreenProctoringCollectionStrategy } from "@/models/examTemplate.ts";
-import type { SkippedRow } from "@/models/types.ts";
 import {
     ClientGroupFallback,
     FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
@@ -29,7 +29,7 @@ export type ClientGroupTransient = {
     nameRangeEndLetter?: string;
 };
 
-export type ClientGroupForTable = ClientGroupExisting | ClientGroupFallback;
+export type ClientGroupForTable = ReadableClientGroup | ClientGroupFallback;
 
 export const isFallbackGroup = (
     item: ClientGroupForTable,
@@ -42,14 +42,16 @@ export const isScreenProctoringAllowedForGroups = (
     strategy?: ScreenProctoringCollectionStrategy,
 ) => enabled && strategy !== "EXAM";
 
-export const TYPE_LABEL_I18N_KEYS: Record<ClientGroupForTable["type"], string> =
-    {
-        IP_V4_RANGE: "clientGroups.fields.type.types.IP_V4_RANGE",
-        CLIENT_OS: "clientGroups.fields.type.types.CLIENT_OS",
-        NAME_ALPHABETICAL_RANGE:
-            "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
-        ...FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
-    };
+export const TYPE_LABEL_I18N_KEYS: Record<
+    (ClientGroupExisting | ClientGroupFallback)["type"],
+    string
+> = {
+    IP_V4_RANGE: "clientGroups.fields.type.types.IP_V4_RANGE",
+    CLIENT_OS: "clientGroups.fields.type.types.CLIENT_OS",
+    NAME_ALPHABETICAL_RANGE:
+        "clientGroups.fields.type.types.NAME_ALPHABETICAL_RANGE",
+    ...FALLBACK_GROUP_TYPE_LABEL_I18N_KEYS,
+};
 
 // zod.parse does two things in both converters below:
 // 1. validate the schema (throws if the transient is not a valid client group;
@@ -64,7 +66,8 @@ export const clientGroupTransientToClientGroupExisting = (
 ): ClientGroupExisting => clientGroupExistingSchema.parse(clientGroupTransient);
 
 export type ClientGroupsTableDeps = {
-    clientGroups: Ref<ClientGroupExisting[]>;
+    // a group the GUI can only show is listed without actions
+    clientGroups: Ref<ReadableClientGroup[]>;
     screenProctoring: {
         enabled: Ref<boolean>;
         collectionStrategy: Ref<ScreenProctoringCollectionStrategy>;
@@ -75,6 +78,4 @@ export type ClientGroupsTableDeps = {
     updateItem: (item: ClientGroupExisting) => Promise<void>;
     deleteItem: (item: ClientGroupExisting) => Promise<void>;
     confirmDelete?: boolean;
-    // the groups of a page that the GUI couldn't read, which the table names in a notice
-    skippedRows?: Ref<SkippedRow[]>;
 };

@@ -22,7 +22,6 @@ export const useClientGroupsBox = (
     const groupsQuery = useExamClientGroupsQuery(examId);
 
     const clientGroups = computed(() => groupsQuery.data.value?.content ?? []);
-    const skippedRows = computed(() => groupsQuery.data.value?.skipped ?? []);
 
     const { hidden: editHidden, disabled: editDisabled } = useExamActionAccess(
         exam,
@@ -129,7 +128,6 @@ export const useClientGroupsBox = (
         updateItem,
         deleteItem,
         confirmDelete: true,
-        skippedRows,
     };
 
     // only the initial load may swap the table for the loading/error fallback;

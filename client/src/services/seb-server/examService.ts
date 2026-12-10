@@ -125,7 +125,7 @@ export const applyScreenProctoringGroups = (
 
 export const getConsecutiveExamNames = (examId: number): Promise<ExamName[]> =>
     getExamKeysForFollowupSdk({ client, path: { modelId: examId } }).then(
-        ({ data, config }) => decodeRows(examNameSchema, data, config).rows,
+        ({ data, config }) => decodeRows(examNameSchema, data, config),
     );
 
 export const getExamConfigMapping = (
@@ -213,8 +213,7 @@ export const getAppSignatureKeys = (
     examId: number,
 ): Promise<AppSignatureKey[]> =>
     getAppSignatureKeyInfoSdk({ client, path: { parentModelId: examId } }).then(
-        ({ data, config }) =>
-            decodeRows(appSignatureKeySchema, data, config).rows,
+        ({ data, config }) => decodeRows(appSignatureKeySchema, data, config),
     );
 
 export const getAppSignatureKeyGrants = (
@@ -222,7 +221,7 @@ export const getAppSignatureKeyGrants = (
 ): Promise<AppSignatureKeyGrant[]> =>
     getSecurityKeyEntriesSdk({ client, path: { parentModelId: examId } }).then(
         ({ data, config }) =>
-            decodeRows(appSignatureKeyGrantSchema, data, config).rows,
+            decodeRows(appSignatureKeyGrantSchema, data, config),
     );
 
 // Grants the app signature key the connection sent. The grant writes answer with what they changed,

@@ -47,6 +47,14 @@ export type AppError =
           raw: unknown;
       }
     | {
+          // a save would send data that doesn't match the model, so nothing was sent
+          kind: "unsavable";
+          issues: WireIssue[];
+          method?: string;
+          url?: string;
+          raw: unknown;
+      }
+    | {
           kind: "unknown";
           message: string;
           status?: number;

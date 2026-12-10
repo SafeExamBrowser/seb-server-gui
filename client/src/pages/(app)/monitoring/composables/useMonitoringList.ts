@@ -58,7 +58,7 @@ export const useMonitoringList = () => {
     } = useRunningExamsQuery(runningExamsQuery);
     const error = computed(() => toAppErrorOrUndefined(queryError.value));
 
-    const { items, pageCount, skippedRows, errors } = usePagedListData({
+    const { items, pageCount, errors } = usePagedListData({
         data,
         error,
         options,
@@ -70,7 +70,6 @@ export const useMonitoringList = () => {
     return {
         items,
         pageCount,
-        skippedRows,
         loading: isFetching,
         errors,
         options,

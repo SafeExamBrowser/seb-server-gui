@@ -31,12 +31,13 @@ export type NavigationItem = {
 // a field of a response the GUI couldn't read, e.g. "content[3].quizName"
 export type WireIssue = { path: string; message: string };
 
-// a row of a list response the GUI couldn't read and skipped
-export type SkippedRow = {
-    index: number;
+// an entity, or a row of a list, whose data doesn't match the model (services/errors/wireCodec.ts)
+export type UnexpectedEntry = {
     entityId?: string;
+    name?: string;
+    // the position of the row in the list response
+    index?: number;
+    // the GUI can't identify or read the row at all, so the list doesn't show it
+    skipped?: boolean;
     issues: WireIssue[];
 };
-
-// a page of a list response, with the rows the GUI skipped (services/errors/wireCodec.ts)
-export type DecodedPage<T> = T & { skipped: SkippedRow[] };

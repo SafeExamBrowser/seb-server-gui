@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import en from "@/i18n/locales/en.json" with { type: "json" };
 import { CONNECTION_CONFIG_FIELD } from "@/pages/(app)/connection-configuration/connectionConfigurationFormConfig.ts";
@@ -15,7 +15,6 @@ import {
     userAccountByIdRequest,
 } from "../../shared/page-models/models/user-account/user-account-edit.model.ts";
 import type { ClientGroupInput } from "../../shared/page-models/widgets/client-groups-table.model.ts";
-import { ErrorStateModel } from "../../shared/page-models/widgets/error-state.model.ts";
 import { EXAM_TYPE_LABELS } from "../../utils/helpers";
 import { expectNoRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
@@ -25,6 +24,8 @@ import {
     EXAM_TEMPLATES,
     GUI_ABILITIES,
     UPCOMING_EXAM,
+    VDI_TEMPLATE_IP_GROUP,
+    VDI_TEMPLATE_OS_GROUP,
 } from "../mocks/mock-data";
 import {
     toCompactConnection,
@@ -40,7 +41,7 @@ import { installSEBSettingsMocks } from "../mocks/seb-settings-mock-backend.ts";
 
 // SEB Server runs at many institutions, with data we can't see: some of it is older than
 // today's validation, and a newer backend sends values this GUI doesn't know. The GUI shows
-// what it can read, says what it can't, and never writes back what it couldn't read.
+// what came in, warns which entries don't match the expected format, and never saves them.
 
 const EXAM_LIST_REQUEST = /\/api\/admin-api\/v1\/exam(?:$|\?)/;
 const EXAM_REQUEST = new RegExp(
@@ -96,6 +97,25 @@ const serve = (page: Page, url: RegExp, body: unknown) =>
 const clipboardText = (page: Page) =>
     page.evaluate(() => navigator.clipboard.readText());
 
+const UNEXPECTED_FORMAT = en.errors.backend.unexpectedFormat;
+
+// a toast of the notification queue, by a text it contains
+const toast = (page: Page, text: string) =>
+    page.locator(".v-snackbar__wrapper").filter({ hasText: text });
+
+const entryWarning = (entry: string, fields: string) =>
+    UNEXPECTED_FORMAT.entry
+        .replace("{entry}", entry)
+        .replace("{fields}", fields);
+
+const rowLabel = (row: number) =>
+    UNEXPECTED_FORMAT.row.replace("{row}", String(row));
+
+const copyDetails = (warning: Locator) =>
+    warning
+        .getByRole("button", { name: en.errors.backend.unexpected.copyAction })
+        .click();
+
 test.describe("12 Tolerant reads", () => {
     // these specs serve such data on purpose
     test.use({
@@ -104,7 +124,7 @@ test.describe("12 Tolerant reads", () => {
         timezoneId: "UTC",
     });
 
-    test("A a list shows the rows it can read and says which it skipped", async ({
+    test("A a list shows its rows, skips one without an id, and names them in a warning", async ({
         exams,
     }) => {
         const overlongName = `e2e-tolerant-reads-${"x".repeat(260)}`;
@@ -143,57 +163,60 @@ test.describe("12 Tolerant reads", () => {
             ).toHaveText(unknownValue("PAUSED"));
         });
 
-        await test.step("the row without an id is skipped, and the list says so", async () => {
-            await expect(exams.table.skippedRowsNotice).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+        await test.step("the row without an id is skipped", async () => {
+            await expect(exams.table.root).not.toContainText(
+                "e2e-tolerant-reads-no-id",
             );
-            await exams.table.skippedRowsCopyButton.click();
+        });
+
+        await test.step("a warning names the entries, and copies the details to report", async () => {
+            const warning = toast(exams.page, "e2e-tolerant-reads-no-id");
+            await expect(warning).toContainText(UNEXPECTED_FORMAT.title);
+            await expect(warning).toContainText(
+                `"e2e-tolerant-reads-paused" (${UNKNOWN_STATUS_EXAM_ID})`,
+            );
+            await copyDetails(warning);
             await expect
                 .poll(() => clipboardText(exams.page))
-                .toContain("row 2, entry unknown");
+                .toContain("row 3, entry unknown (not shown)");
             await expect
                 .poll(() => clipboardText(exams.page))
                 .toContain("id: Exam response is missing its id");
         });
     });
 
-    test("B an exam it can't read names the fields, and copies the details to report", async ({
+    test("B an exam without a status is shown, and a warning names the field", async ({
         exam,
     }) => {
         await serve(exam.page, EXAM_REQUEST, {
             ...UPCOMING_EXAM,
             status: undefined,
         });
-        const errorState = new ErrorStateModel(exam.page);
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the error says what can't be shown and which field", async () => {
-            await errorState.expectVisible();
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.title,
-            );
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.entity.replace(
-                    "{id}",
-                    String(UPCOMING_EXAM.id),
-                ),
-            );
-            await expect(errorState.root).toContainText(
-                en.errors.backend.unreadable.fields.replace(
-                    "{fields}",
-                    "status",
-                ),
+        await test.step("the exam is shown", async () => {
+            await exam.expectBasicSettingText(
+                en.examDetail.info.type,
+                EXAM_TYPE_LABELS.BYOD,
             );
         });
 
-        await test.step("Copy details copies the request, the entry and the issue", async () => {
-            await errorState.copyButton.click();
+        await test.step("a warning names the field, and copies the request, the entry and the issue", async () => {
+            const warning = toast(
+                exam.page,
+                entryWarning(
+                    `"${UPCOMING_EXAM.quizName}" (${UPCOMING_EXAM.id})`,
+                    "status",
+                ),
+            );
+            await expect(warning).toBeVisible();
+            await copyDetails(warning);
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain("status: Exam response is missing its status");
             const report = await clipboardText(exam.page);
-            expect(report).toContain(`Entity:  ${UPCOMING_EXAM.id}`);
+            expect(report).toContain(`entry ${UPCOMING_EXAM.id}`);
             expect(report).toMatch(
                 new RegExp(`Request: GET \\S*/exam/${UPCOMING_EXAM.id}`),
             );
@@ -210,11 +233,20 @@ test.describe("12 Tolerant reads", () => {
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the basic settings show the type as unknown", async () => {
+        await test.step("the basic settings show the type as unknown, and a warning names it", async () => {
             await exam.expectBasicSettingText(
                 en.examDetail.info.type,
                 unknownValue("NEW_TYPE"),
             );
+            await expect(
+                toast(
+                    exam.page,
+                    entryWarning(
+                        `"${UPCOMING_EXAM.quizName}" (${UPCOMING_EXAM.id})`,
+                        "type",
+                    ),
+                ),
+            ).toBeVisible();
         });
 
         await test.step("the supervisors can't be edited, their save would send the type back", async () => {
@@ -380,7 +412,7 @@ test.describe("12 Tolerant reads", () => {
         );
     });
 
-    test("I the exam's client groups box shows the groups it can read and says which it skipped", async ({
+    test("I the exam's client groups box shows the groups it can't handle read-only, and a warning names them", async ({
         exam,
     }) => {
         const readableGroup = {
@@ -413,21 +445,28 @@ test.describe("12 Tolerant reads", () => {
 
         await exam.goto(UPCOMING_EXAM.id);
 
-        await test.step("the group it can read is listed", async () => {
+        await test.step("every group is listed, the ones without a type or a range without actions", async () => {
+            await exam.clientGroups.expectRowCount(3);
             await exam.clientGroups.expectRow(readableGroup);
-            await exam.clientGroups.expectRowCount(1);
+            await exam.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-no-type",
+                en.general.unknown,
+            );
+            await exam.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-no-range",
+                en.clientGroups.fields.type.types.IP_V4_RANGE,
+            );
         });
 
-        await test.step("the groups without a type or a range are skipped, and the box says so", async () => {
-            await expect(exam.clientGroups.skippedRowsNotice).toContainText(
-                en.errors.backend.unreadable.skippedRows
-                    .split(" | ")[2]
-                    .replace("{count}", "2"),
+        await test.step("a warning names them, and copies the issues", async () => {
+            const warning = toast(exam.page, "e2e-tolerant-reads-no-type");
+            await expect(warning).toContainText(
+                `"e2e-tolerant-reads-no-range" (9963)`,
             );
-            await exam.clientGroups.skippedRowsCopyButton.click();
+            await copyDetails(warning);
             await expect
                 .poll(() => clipboardText(exam.page))
-                .toContain("row 1, entry 9962");
+                .toContain("row 2, entry 9962\n");
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain(
@@ -435,7 +474,7 @@ test.describe("12 Tolerant reads", () => {
                 );
             await expect
                 .poll(() => clipboardText(exam.page))
-                .toContain("row 2, entry 9963");
+                .toContain("row 3, entry 9963\n");
             await expect
                 .poll(() => clipboardText(exam.page))
                 .toContain(
@@ -444,7 +483,7 @@ test.describe("12 Tolerant reads", () => {
         });
     });
 
-    test("J the monitoring list shows the exams it can read and says which it skipped", async ({
+    test("J the monitoring list shows its exams, skips one without an id, and names them in a warning", async ({
         monitoringExams,
     }) => {
         const newTypeExamId = 9971;
@@ -485,14 +524,21 @@ test.describe("12 Tolerant reads", () => {
             ).toHaveText(unknownValue("PAUSED"));
         });
 
-        await test.step("the exam without an id is skipped, and the list says so", async () => {
-            await expect(monitoringExams.table.skippedRowsNotice).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+        await test.step("the exam without an id is skipped, and a warning names them all", async () => {
+            await expect(monitoringExams.table.root).not.toContainText(
+                "e2e-tolerant-reads-no-id",
+            );
+            const warning = toast(
+                monitoringExams.page,
+                "e2e-tolerant-reads-no-id",
+            );
+            await expect(warning).toContainText(
+                `"e2e-tolerant-reads-new-type" (${newTypeExamId})`,
             );
         });
     });
 
-    test("K the analyze list shows the exams it can read and says which it skipped", async ({
+    test("K the analyze list shows its exams, skips one without an id, and names them in a warning", async ({
         analyzeExams,
     }) => {
         const newTypeExamId = 9972;
@@ -543,14 +589,21 @@ test.describe("12 Tolerant reads", () => {
             ).toHaveCount(0);
         });
 
-        await test.step("the exam without an id is skipped, and the list says so", async () => {
-            await expect(analyzeExams.table.skippedRowsNotice).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+        await test.step("the exam without an id is skipped, and a warning names them all", async () => {
+            await expect(analyzeExams.table.root).not.toContainText(
+                "e2e-tolerant-reads-no-id",
+            );
+            const warning = toast(
+                analyzeExams.page,
+                "e2e-tolerant-reads-no-id",
+            );
+            await expect(warning).toContainText(
+                `"e2e-tolerant-reads-paused" (${UNKNOWN_STATUS_EXAM_ID})`,
             );
         });
     });
 
-    test("L the clients table shows the clients it can read and says which it skipped", async ({
+    test("L the clients table shows its clients, skips one without an id, and names them in a warning", async ({
         monitoringClients,
     }) => {
         // an active client without notifications, for which lock and quit would be offered, and a
@@ -613,10 +666,10 @@ test.describe("12 Tolerant reads", () => {
             }
         });
 
-        await test.step("the client without an id is skipped, and the table says so", async () => {
-            await expect(monitoringClients.skippedRowsNotice).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
-            );
+        await test.step("the client without an id is skipped, and a warning names them all", async () => {
+            const warning = toast(monitoringClients.page, rowLabel(3));
+            await expect(warning).toContainText(String(client.id));
+            await expect(warning).toContainText(String(missingClient.id));
         });
     });
     test("M the client detail shows a state, notifications and logs it doesn't know, and offers no action for them", async ({
@@ -701,11 +754,14 @@ test.describe("12 Tolerant reads", () => {
             await expect(card.getByRole("button")).toHaveCount(0);
         });
 
-        await test.step("the notification without a type is skipped, and the panel says so", async () => {
-            await expect(
-                monitoringClient.notificationsSkippedNotice,
-            ).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+        await test.step("the notification without a type is shown, can't be confirmed, and a warning names it", async () => {
+            const card = monitoringClient.notificationCard(
+                "e2e-tolerant-reads-no-type",
+            );
+            await expect(card).toBeVisible();
+            await expect(card.getByRole("button")).toHaveCount(0);
+            await expect(toast(monitoringClient.page, "9002")).toContainText(
+                UNEXPECTED_FORMAT.title,
             );
         });
 
@@ -716,12 +772,13 @@ test.describe("12 Tolerant reads", () => {
             ).toHaveText(unknownValue("TRACE_LOG"));
         });
 
-        await test.step("the log entry without an id is skipped, and the table says so", async () => {
-            await expect(
-                monitoringClient.logTable.skippedRowsNotice,
-            ).toContainText(
-                en.errors.backend.unreadable.skippedRows.split(" | ")[1],
+        await test.step("the log entry without an id is skipped, and a warning names it", async () => {
+            await expect(monitoringClient.logTable.root).not.toContainText(
+                "e2e-tolerant-reads-no-id",
             );
+            await expect(
+                toast(monitoringClient.page, rowLabel(2)),
+            ).toContainText("9003");
         });
     });
 
@@ -745,5 +802,117 @@ test.describe("12 Tolerant reads", () => {
             "",
         );
         expect((await warned).text()).toContain("defaultPageZoomLevel");
+    });
+
+    test("O an exam whose additional attributes don't match is shown, but a save sends nothing and asks for an administrator", async ({
+        exam,
+    }) => {
+        await serve(exam.page, EXAM_REQUEST, {
+            ...UPCOMING_EXAM,
+            additionalAttributes: { e2e_tolerant_reads: 5 },
+        });
+
+        await exam.goto(UPCOMING_EXAM.id);
+
+        await test.step("a warning names the attributes", async () => {
+            await expect(
+                toast(
+                    exam.page,
+                    entryWarning(
+                        `"${UPCOMING_EXAM.quizName}" (${UPCOMING_EXAM.id})`,
+                        "additionalAttributes",
+                    ),
+                ),
+            ).toBeVisible();
+        });
+
+        await test.step("saving the basic settings sends nothing, and names the attributes", async () => {
+            const dialog = await exam.openEditDialog(
+                en.examDetail.boxes.basicSettings.title,
+            );
+            await expectNoRequest({
+                page: exam.page,
+                method: "PUT",
+                urlRegex: EXAM_LIST_REQUEST,
+                action: async () => {
+                    await dialog
+                        .getByLabel(en.examDetail.info.quitPassword)
+                        .fill("e2e-tolerant-reads");
+                    await dialog
+                        .getByRole("button", { name: en.general.saveButton })
+                        .click();
+                    await expect(
+                        toast(
+                            exam.page,
+                            en.errors.backend.unsavable.text.replace(
+                                "{fields}",
+                                "additionalAttributes",
+                            ),
+                        ),
+                    ).toContainText(en.errors.backend.unsavable.titles.exam);
+                },
+            });
+            await expect(dialog).toBeVisible();
+        });
+    });
+
+    test("P an exam template shows a client group of a type this GUI doesn't know read-only, and a warning names it", async ({
+        examTemplate,
+    }) => {
+        const template = EXAM_TEMPLATES[2];
+        await serve(
+            examTemplate.page,
+            new RegExp(
+                `/api/admin-api/v1/exam-template/${template.id}(?:$|\\?)`,
+            ),
+            {
+                ...template,
+                CLIENT_GROUP_TEMPLATES: [
+                    ...template.CLIENT_GROUP_TEMPLATES,
+                    {
+                        id: 3,
+                        examTemplateId: template.id,
+                        name: "e2e-tolerant-reads-beacon-group",
+                        type: "BLUETOOTH_BEACON",
+                        screenProctoringEnabled: false,
+                    },
+                ],
+            },
+        );
+
+        await examTemplate.goto(template.id);
+
+        await test.step("the groups it handles are listed as usual, the other one without actions", async () => {
+            // with the screen proctoring fallback group of the template
+            await examTemplate.clientGroups.expectRowCount(4);
+            await examTemplate.clientGroups.expectFallbackRow("Fallback Group");
+            await examTemplate.clientGroups.expectRow({
+                type: "CLIENT_OS",
+                name: VDI_TEMPLATE_OS_GROUP.name,
+                clientOS: "WINDOWS",
+            });
+            await examTemplate.clientGroups.expectRow({
+                type: "IP_V4_RANGE",
+                name: VDI_TEMPLATE_IP_GROUP.name,
+                ipRangeStart: VDI_TEMPLATE_IP_GROUP.ipRangeStart,
+                ipRangeEnd: VDI_TEMPLATE_IP_GROUP.ipRangeEnd,
+            });
+            await examTemplate.clientGroups.expectReadOnlyRow(
+                "e2e-tolerant-reads-beacon-group",
+                unknownValue("BLUETOOTH_BEACON"),
+            );
+        });
+
+        await test.step("a warning names the template and the field", async () => {
+            await expect(
+                toast(
+                    examTemplate.page,
+                    entryWarning(
+                        `"${template.name}" (${template.id})`,
+                        "CLIENT_GROUP_TEMPLATES",
+                    ),
+                ),
+            ).toBeVisible();
+        });
     });
 });

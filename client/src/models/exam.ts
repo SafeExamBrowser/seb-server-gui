@@ -14,7 +14,6 @@ import {
     requiredTolerantEnum,
     tolerantEnum,
 } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 const examTypeSchema = tolerantEnum(zExam.shape.type);
 const examStatusWire = zExam.shape.status.unwrap();
@@ -86,7 +85,7 @@ export const examPageSchema = zPageExam
     .extend({
         content: z.array(examListItemSchema).optional(),
     });
-export type ExamPage = DecodedPage<z.infer<typeof examPageSchema>>;
+export type ExamPage = z.infer<typeof examPageSchema>;
 
 // A finished exam of the analyze list, which offers the screen proctoring search of an exam that had
 // screen proctoring enabled. The wire keeps that flag among the exam's additional attributes.
@@ -130,9 +129,7 @@ export type FinishedExamListItem = z.infer<typeof finishedExamListItemSchema>;
 export const finishedExamPageSchema = examPageSchema.extend({
     content: z.array(finishedExamListItemSchema).optional(),
 });
-export type FinishedExamPage = DecodedPage<
-    z.infer<typeof finishedExamPageSchema>
->;
+export type FinishedExamPage = z.infer<typeof finishedExamPageSchema>;
 
 // the number of SEB clients connected to an exam
 export const activeSebClientCountSchema = zGetActiveSebClientsResponse;

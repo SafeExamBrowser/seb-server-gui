@@ -65,9 +65,8 @@ export const getConnectionConfigurationById = (
 export const getConnectionConfigurationNames = (
     query?: GetSebClientConfigNamesData["query"],
 ): Promise<ConnectionConfigurationName[]> =>
-    getSebClientConfigNamesSdk({ client, query }).then(
-        ({ data, config }) =>
-            decodeRows(connectionConfigurationNameSchema, data, config).rows,
+    getSebClientConfigNamesSdk({ client, query }).then(({ data, config }) =>
+        decodeRows(connectionConfigurationNameSchema, data, config),
     );
 
 export const createConnectionConfiguration = (

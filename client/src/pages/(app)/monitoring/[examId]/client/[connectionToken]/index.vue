@@ -12,8 +12,7 @@
                     :exam-id="examId"
                     :connection-token="connectionToken"
                     :connection="connection"
-                    :notifications="notifications.rows"
-                    :skipped-notifications="notifications.skipped"
+                    :notifications="notifications"
                     :client-groups="clientGroups"
                     :indicators="indicators"
                 />
@@ -51,6 +50,7 @@ import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
 import LoadingFallbackComponent from "@/components/widgets/loadingFallbackComponent/LoadingFallbackComponent.vue";
 import { useExamClientGroupsQuery } from "@/composables/useExamClientGroupsQuery.ts";
 import { useExamQuery } from "@/composables/useExamQuery.ts";
+import { isHandledClientGroup } from "@/models/clientGroup.ts";
 import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
 import { usePendingNotificationsQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/usePendingNotificationsQuery.ts";
 import { useSingleConnectionQuery } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useSingleConnectionQuery.ts";
@@ -119,10 +119,11 @@ const pageErrors = computed(() =>
     ),
 );
 
+// a group the GUI can only show has no chip (the read reports it)
 const clientGroups = computed(() =>
     findClientGroups(
         connection.value?.clientGroupIds ?? [],
-        clientGroupsPage.value?.content ?? [],
+        (clientGroupsPage.value?.content ?? []).filter(isHandledClientGroup),
     ),
 );
 

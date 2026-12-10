@@ -13,7 +13,6 @@ import {
     tolerantEnum,
     withUnknownValues,
 } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 export enum ScheduledDeleteStatusEnum {
     PENDING = "PENDING",
@@ -119,9 +118,7 @@ export const scheduledDeletePageSchema = zPageScheduledDelete
         content: z.array(scheduledDeleteSchema).optional(),
     });
 
-export type ScheduledDeletePage = DecodedPage<
-    z.infer<typeof scheduledDeletePageSchema>
->;
+export type ScheduledDeletePage = z.infer<typeof scheduledDeletePageSchema>;
 
 export const spsGroupInfoSchema = zGroupInfo.pick({
     groupName: true,

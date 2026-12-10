@@ -9,7 +9,10 @@ import {
     zScreenProctoringSettings,
     zThreshold,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { examTemplateClientGroupSchema } from "@/models/clientGroup.ts";
+import {
+    examTemplateClientGroupSchema,
+    readableExamTemplateClientGroupSchema,
+} from "@/models/clientGroup.ts";
 import {
     colorCodec,
     isKnownEnumValue,
@@ -17,7 +20,6 @@ import {
     tolerantEnum,
 } from "@/models/codecs.ts";
 import { INDICATOR_TYPE } from "@/models/indicator.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
     decode: (color, ctx) => {
@@ -80,6 +82,11 @@ export type IndicatorExisting = z.infer<typeof indicatorExistingSchema>;
 
 const examTemplateClientGroupsSchema = z.array(examTemplateClientGroupSchema);
 
+// a read keeps the groups the GUI can only show; a write sends only the groups it handles
+const readableExamTemplateClientGroupsSchema = z.array(
+    readableExamTemplateClientGroupSchema,
+);
+
 const examAttributesAppSchema = z.object({
     enableScreenProctoring: z.string().optional(),
     spsCollectingStrategy: z.string().optional(),
@@ -127,7 +134,8 @@ export const knownExamType = (examType: ExamTemplate["examType"]) =>
         ? examType
         : undefined;
 
-export const examTemplateSchema = zExamTemplate
+// an edit sends only the groups the GUI handles
+export const examTemplateEditSchema = zExamTemplate
     .pick({
         name: true,
         description: true,
@@ -151,6 +159,12 @@ export const examTemplateSchema = zExamTemplate
         CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
         EXAM_ATTRIBUTES: examAttributesCodec,
     });
+
+export type ExamTemplateEdit = z.infer<typeof examTemplateEditSchema>;
+
+export const examTemplateSchema = examTemplateEditSchema.extend({
+    CLIENT_GROUP_TEMPLATES: readableExamTemplateClientGroupsSchema,
+});
 
 export type ExamTemplate = z.infer<typeof examTemplateSchema>;
 
@@ -226,13 +240,11 @@ export const examTemplatePageSchema = zPageExamTemplate
         content: z.array(examTemplateListItemSchema).optional(),
     });
 
-export type ExamTemplatePage = DecodedPage<
-    z.infer<typeof examTemplatePageSchema>
->;
+export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
-    CLIENT_GROUP_TEMPLATES: examTemplateClientGroupsSchema,
+    CLIENT_GROUP_TEMPLATES: readableExamTemplateClientGroupsSchema,
     EXAM_ATTRIBUTES: examAttributesCodec,
 });
 
@@ -249,8 +261,8 @@ export const examTemplateSelectionPageSchema = zPageExamTemplate
         content: z.array(examTemplateSelectionSchema).optional(),
     });
 
-export type ExamTemplateSelectionPage = DecodedPage<
-    z.infer<typeof examTemplateSelectionPageSchema>
+export type ExamTemplateSelectionPage = z.infer<
+    typeof examTemplateSelectionPageSchema
 >;
 
 export const examTemplateNameSchema = zEntityName.pick({

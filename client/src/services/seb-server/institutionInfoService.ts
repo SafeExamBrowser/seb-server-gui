@@ -9,7 +9,6 @@ import { decodeRows } from "@/services/errors/wireCodec.ts";
 // Publicly reachable (listed in PUBLIC_PATHS): it backs the institution
 // dropdown of the unauthenticated register page.
 export const getInstitutions = (): Promise<InstitutionName[]> =>
-    getInstitutionInfoSdk({ client }).then(
-        ({ data, config }) =>
-            decodeRows(institutionNameSchema, data, config).rows,
+    getInstitutionInfoSdk({ client }).then(({ data, config }) =>
+        decodeRows(institutionNameSchema, data, config),
     );

@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from "vue";
 
 import { StepItem } from "@/components/widgets/stepperVertical/types.ts";
 import i18n from "@/i18n";
+import { isHandledClientGroup } from "@/models/clientGroup.ts";
 import {
     EXAM_TYPE,
     type ExamCreate,
@@ -103,8 +104,9 @@ export const useCreateExamStore = defineStore("createExam", () => {
 
     const visibleStepData = computed(() => {
         const clientGroupCount =
-            stepExamTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES
-                .length ?? 0;
+            stepExamTemplateStore.selectedExamTemplate?.CLIENT_GROUP_TEMPLATES.filter(
+                isHandledClientGroup,
+            ).length ?? 0;
         const assessmentToolCount =
             stepAssessmentToolStore.assessmentTools?.length ?? 0;
         const withURL = createWithURL.value;

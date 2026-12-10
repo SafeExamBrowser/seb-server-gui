@@ -59,7 +59,6 @@
             :headers="headers"
             :items="quizzes?.content ?? []"
             :page-count="pageCount"
-            :skipped-rows="quizzes?.skipped ?? []"
             :options="options"
             :loading="loading"
             :cell-formatters="cellFormatters"

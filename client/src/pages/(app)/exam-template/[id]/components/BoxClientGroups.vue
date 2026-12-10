@@ -11,7 +11,11 @@ import { useI18n } from "vue-i18n";
 import ClientGroupsTable from "@/components/widgets/clientGroupsTable/ClientGroupsTable.vue";
 import { ClientGroupsTableDeps } from "@/components/widgets/clientGroupsTable/types.ts";
 import DetailBox from "@/components/widgets/DetailBox.vue";
-import type { ClientGroup, ClientGroupExisting } from "@/models/clientGroup.ts";
+import type {
+    ClientGroup,
+    ClientGroupExisting,
+    ReadableClientGroup,
+} from "@/models/clientGroup.ts";
 import { useCreateExamTemplateClientGroupMutation } from "@/pages/(app)/exam-template/api/useCreateExamTemplateClientGroupMutation.ts";
 import { useDeleteExamTemplateClientGroupMutation } from "@/pages/(app)/exam-template/api/useDeleteExamTemplateClientGroupMutation.ts";
 import { useEditExamTemplateClientGroupMutation } from "@/pages/(app)/exam-template/api/useEditExamTemplateClientGroupMutation.ts";
@@ -19,7 +23,7 @@ import { notify } from "@/services/notifications/notify.ts";
 
 const { examTemplateId, clientGroups, screenProctoring } = defineProps<{
     examTemplateId: number;
-    clientGroups: ClientGroupExisting[];
+    clientGroups: ReadableClientGroup[];
     screenProctoring: ClientGroupsTableDeps["screenProctoring"];
 }>();
 

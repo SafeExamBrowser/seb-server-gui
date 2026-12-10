@@ -1,8 +1,4 @@
 <template>
-    <SkippedRowsNotice
-        :skipped-rows="deps.skippedRows?.value ?? []"
-        :data-test-id="clientGroupsTableConfig.testIdBase"
-    />
     <CrudTable :config="tableConfig" :heading-level="headingLevel">
         <template #item.type="{ item }">
             {{ getTranslatedType(item) }}
@@ -33,8 +29,12 @@ import {
     TYPE_LABEL_I18N_KEYS,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import CrudTable from "@/components/widgets/crudTable/CrudTable.vue";
-import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { HeadingLevel } from "@/components/widgets/types";
+import {
+    CLIENT_GROUP_TYPES,
+    isReadOnlyClientGroup,
+} from "@/models/clientGroup.ts";
+import { enumValueLabel } from "@/utils/enumValueLabel.ts";
 
 const { deps, headingLevel = undefined } = defineProps<{
     deps: ClientGroupsTableDeps;
@@ -55,8 +55,14 @@ const tableConfig = computed(() =>
     useTable(deps, screenProctoringAllowedForGroups, rules),
 );
 
-const getTranslatedType = (item: ClientGroupForTable) =>
-    t(TYPE_LABEL_I18N_KEYS[item.type]);
+const getTranslatedType = (item: ClientGroupForTable) => {
+    if (isReadOnlyClientGroup(item)) {
+        return enumValueLabel(CLIENT_GROUP_TYPES, item.type, (known) =>
+            t(TYPE_LABEL_I18N_KEYS[known]),
+        );
+    }
+    return t(TYPE_LABEL_I18N_KEYS[item.type]);
+};
 
 const showScreenProctoring = (item: ClientGroupForTable) =>
     screenProctoringAllowedForGroups.value || isFallbackGroup(item);

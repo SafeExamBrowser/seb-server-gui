@@ -6,7 +6,6 @@ import {
     zPageCertificateInfo,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { isoDateTimeCodec, tolerantEnum } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 // Read model: alias is the entity's identifier and required on the wire; the validity
 // bounds are date-time strings on the wire, real Dates in the app.
@@ -40,9 +39,7 @@ export const certificatePageSchema = zPageCertificateInfo
     .extend({
         content: z.array(certificateSchema).optional(),
     });
-export type CertificatePage = DecodedPage<
-    z.infer<typeof certificatePageSchema>
->;
+export type CertificatePage = z.infer<typeof certificatePageSchema>;
 
 // the keys of the certificates the delete removed; only their aliases are read
 export const certificateDeleteResponseSchema = z.array(

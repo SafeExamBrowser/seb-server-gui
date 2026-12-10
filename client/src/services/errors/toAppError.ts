@@ -9,7 +9,10 @@ import type {
     AppError,
     BackendFieldError,
 } from "@/services/errors/types.ts";
-import { UnreadableResponseError } from "@/services/errors/wireCodec.ts";
+import {
+    UnreadableResponseError,
+    UnsavableDataError,
+} from "@/services/errors/wireErrors.ts";
 
 const zApiMessageArray = z.array(zApiMessage);
 
@@ -26,6 +29,7 @@ export function isAppError(error: unknown): error is AppError {
         kind === "rate-limit" ||
         kind === "network" ||
         kind === "unreadable" ||
+        kind === "unsavable" ||
         kind === "unknown"
     );
 }
@@ -111,6 +115,10 @@ export function toAppError(error: unknown): AppError {
             url: error.request?.url,
             raw: error,
         };
+    }
+
+    if (error instanceof UnsavableDataError) {
+        return { kind: "unsavable", issues: error.issues, raw: error };
     }
 
     if (isAxiosError(error)) {
@@ -214,6 +222,7 @@ export function appErrorToMessage(error: AppError): string {
         case "rate-limit":
             return "Too many requests. Please try again later.";
         case "unreadable":
+        case "unsavable":
             return error.issues
                 .map((issue) =>
                     issue.path

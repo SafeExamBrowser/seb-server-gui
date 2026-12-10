@@ -5,8 +5,11 @@ import {
     zClientGroupTemplate,
     zPageClientGroup,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { requiredInt, requiredString } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
+import {
+    requiredInt,
+    requiredString,
+    tolerateOnRead,
+} from "@/models/codecs.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
 // Screen-Proctored Client Group). The app schemas below decode the field shapes of the
@@ -181,11 +184,71 @@ export const examClientGroupSchema = z.codec(
     },
 );
 
+// A group this GUI can show but not edit or write: its type is one this GUI doesn't know or
+// missing, or its fields don't match its type. It reads from the exam and the exam template wire.
+const readOnlyClientGroupSchema = z.codec(
+    z.object({
+        id: z.int(),
+        name: z.string().optional(),
+        type: z.string().optional(),
+        isSPSGroup: z.boolean().optional(),
+        screenProctoringEnabled: z.boolean().optional(),
+    }),
+    z.object({
+        id: z.int(),
+        name: z.string(),
+        type: z.string().optional(),
+        screenProctoringEnabled: z.boolean(),
+        readOnly: z.literal(true),
+    }),
+    {
+        decode: ({ isSPSGroup, screenProctoringEnabled, ...group }) => ({
+            ...group,
+            name: group.name ?? "",
+            // the wire's NONE is no type
+            type: group.type === "NONE" ? undefined : group.type,
+            screenProctoringEnabled:
+                isSPSGroup ?? screenProctoringEnabled ?? false,
+            readOnly: true as const,
+        }),
+        encode: (group, ctx) => {
+            ctx.issues.push({
+                code: "custom",
+                message: `Can't write the client group ${group.name}, which this version of the GUI can only show`,
+                input: group,
+            });
+            return z.NEVER;
+        },
+    },
+);
+
+export type ReadOnlyClientGroup = z.output<typeof readOnlyClientGroupSchema>;
+
+// a group as the GUI reads it: one it handles, or one it can only show
+export type ReadableClientGroup = ClientGroupExisting | ReadOnlyClientGroup;
+
+export const isReadOnlyClientGroup = (
+    group: object,
+): group is ReadOnlyClientGroup => "readOnly" in group;
+
+export const isHandledClientGroup = (
+    group: ReadableClientGroup,
+): group is ClientGroupExisting => !isReadOnlyClientGroup(group);
+
+// The read keeps a group it can only show, and still reports it (tolerateOnRead).
+export const readableExamTemplateClientGroupSchema = tolerateOnRead(
+    z.union([examTemplateClientGroupSchema, readOnlyClientGroupSchema]),
+    examTemplateClientGroupSchema,
+);
+
+const readableExamClientGroupSchema = tolerateOnRead(
+    z.union([examClientGroupSchema, readOnlyClientGroupSchema]),
+    examClientGroupSchema,
+);
+
 // the groups of an exam come as one page, of which the GUI reads the rows only
 export const examClientGroupPageSchema = zPageClientGroup
     .pick({ content: true })
-    .extend({ content: z.array(examClientGroupSchema).optional() });
+    .extend({ content: z.array(readableExamClientGroupSchema).optional() });
 
-export type ExamClientGroupPage = DecodedPage<
-    z.infer<typeof examClientGroupPageSchema>
->;
+export type ExamClientGroupPage = z.infer<typeof examClientGroupPageSchema>;

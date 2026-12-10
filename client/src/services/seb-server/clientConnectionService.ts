@@ -19,9 +19,7 @@ export const getClientConnections = async (
             client,
             query: { modelIds: chunk.join(",") },
         });
-        connections.push(
-            ...decodeRows(clientConnectionSchema, data, config).rows,
-        );
+        connections.push(...decodeRows(clientConnectionSchema, data, config));
     }
     return connections;
 };

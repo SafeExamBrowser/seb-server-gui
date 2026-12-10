@@ -16,7 +16,6 @@ import {
     requiredTolerantEnum,
     withUnknownValues,
 } from "@/models/codecs.ts";
-import type { SkippedRow } from "@/models/types.ts";
 
 const connectionStatusWire = zClientMonitoringDataView.shape.st.unwrap();
 
@@ -118,7 +117,6 @@ export type MonitoringClient = ReturnType<typeof toMonitoringClient>;
 
 export type MonitoringClients = {
     clients: MonitoringClient[];
-    skipped: SkippedRow[];
 };
 
 // the show-* request headers of the monitoring clients list

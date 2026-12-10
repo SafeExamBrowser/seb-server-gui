@@ -7,7 +7,6 @@ import {
     zPageLmsSetup,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { requiredInt, tolerantEnum } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 // The generated id / institutionId are optional (server-assigned on create).
 const requiredId = requiredInt(
@@ -57,9 +56,7 @@ export const assessmentToolPageSchema = zPageLmsSetup
     .extend({
         content: z.array(assessmentToolSchema).optional(),
     });
-export type AssessmentToolPage = DecodedPage<
-    z.infer<typeof assessmentToolPageSchema>
->;
+export type AssessmentToolPage = z.infer<typeof assessmentToolPageSchema>;
 
 // Create/edit body is the LmsSetup entity (T == M). Pick the writable fields;
 // server-managed id/active/updateTime/connectionId are assigned server-side and excluded
