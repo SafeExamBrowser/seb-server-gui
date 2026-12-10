@@ -38,7 +38,6 @@ export type MonitoringClientsFilterSection =
 
 export class MonitoringClientsModel extends BasicPageModel {
     readonly searchBar: SearchBarModel;
-    readonly skippedRowsNotice: Locator;
 
     constructor(page: Page) {
         super(page, {
@@ -47,7 +46,6 @@ export class MonitoringClientsModel extends BasicPageModel {
             pageTestId: PAGE_TEST_ID,
         });
         this.searchBar = new SearchBarModel(page, PREFIX);
-        this.skippedRowsNotice = page.getByTestId(`${PREFIX}-skipped-rows`);
     }
 
     // query e.g. { "show-states": "ACTIVE,MISSING" }

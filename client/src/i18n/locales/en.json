@@ -2635,8 +2635,19 @@
                 "title": "Data can't be shown",
                 "text": "The server sent data that this version of the GUI can't read. This usually means an old or inconsistent entry in the database, or a GUI version that doesn't match the server.",
                 "entity": "Entry: {id}",
-                "fields": "Affected fields: {fields}",
-                "skippedRows": "No entry couldn't be displayed. | 1 entry couldn't be displayed because it contains data that this version of the GUI can't read. | {count} entries couldn't be displayed because they contain data that this version of the GUI can't read."
+                "fields": "Affected fields: {fields}"
+            },
+            "unexpectedFormat": {
+                "title": "Data in an unexpected format",
+                "entry": "Entry {entry} contains data in an unexpected format: {fields}.",
+                "response": "The server sent data in an unexpected format: {fields}.",
+                "entries": "{count} entries contain data in an unexpected format: {entries}.",
+                "row": "in row {row}",
+                "more": "and {count} more"
+            },
+            "unsavable": {
+                "title": "Can't be saved",
+                "text": "It contains data in an unexpected format: {fields}. Please contact a system administrator."
             },
             "codes": {
                 "GENERIC": "Generic error",

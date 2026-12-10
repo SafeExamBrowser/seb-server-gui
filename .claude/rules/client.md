@@ -43,7 +43,10 @@ on the filesystem if they clash:
   `tolerantEnum` (`client/src/models/codecs.ts`). A value the GUI doesn't know shows as "Unknown (…)" (`enumValueLabel`),
   matches no known value (gate actions on allow-lists, not deny-lists) and is never guessed or written back: a form that
   edits the field makes the user pick a known value, and a save that would send it back is disabled. Never replace a
-  field of an entity with a fallback value.
+  field of an entity with a fallback value. A value that doesn't match the model is kept as it came in, and a warning
+  toast (once per session, with "Copy details") names the entry and the fields; a list skips only a row without a
+  readable id, and names it too. `encodeWire` still checks the strict model, so a save that would send such a value
+  sends nothing and shows "Can't be saved … contact a system administrator" with the fields. Don't block a page for it.
 - Avoid writing custom CSS. Use Vuetify utility classes whenever possible.
 - Comments:
   - Make sure, existing comments are updated when the underlying code is updated

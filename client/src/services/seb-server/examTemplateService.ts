@@ -176,9 +176,8 @@ export const getExamTemplateSelectionById = (
     );
 
 export const getExamTemplateNames = (): Promise<ExamTemplateName[]> =>
-    getExamTemplateNamesSdk({ client }).then(
-        ({ data, config }) =>
-            decodeRows(examTemplateNameSchema, data, config).rows,
+    getExamTemplateNamesSdk({ client }).then(({ data, config }) =>
+        decodeRows(examTemplateNameSchema, data, config),
     );
 
 export const getExamTemplateScreenProctoringSettings = (

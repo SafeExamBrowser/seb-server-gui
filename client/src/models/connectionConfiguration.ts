@@ -10,7 +10,6 @@ import {
     requiredInt,
     tolerantEnum,
 } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 // The generated id / institutionId are optional (server-assigned on create).
 const requiredId = requiredInt(
@@ -69,8 +68,8 @@ export const connectionConfigurationPageSchema = zPageSebClientConfig
     .extend({
         content: z.array(connectionConfigurationSchema).optional(),
     });
-export type ConnectionConfigurationPage = DecodedPage<
-    z.infer<typeof connectionConfigurationPageSchema>
+export type ConnectionConfigurationPage = z.infer<
+    typeof connectionConfigurationPageSchema
 >;
 
 export const connectionConfigurationNameSchema = zEntityName.pick({

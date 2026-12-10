@@ -85,7 +85,6 @@
                 :items-per-page="options.itemsPerPage"
                 :options="options"
                 :loading="isFetching"
-                :skipped-rows="clientLogs?.skipped ?? []"
                 :cell-formatters="cellFormatters"
                 data-test-id="monitoring-client-logs"
                 item-key="id"

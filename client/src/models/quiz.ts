@@ -4,7 +4,6 @@ import {
     zPageQuizData,
     zQuizData,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 export const quizSchema = zQuizData.pick({
     quiz_id: true,
@@ -28,4 +27,4 @@ export const quizPageSchema = zPageQuizData
         content: z.array(quizSchema).optional(),
     });
 
-export type QuizPage = DecodedPage<z.infer<typeof quizPageSchema>>;
+export type QuizPage = z.infer<typeof quizPageSchema>;

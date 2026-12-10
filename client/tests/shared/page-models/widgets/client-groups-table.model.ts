@@ -78,9 +78,6 @@ export class ClientGroupsTableModel {
     // one per row, so it is opened from the row
     readonly editDialog: FormDialogModel;
     readonly deleteDialog: ConfirmDialogModel;
-    // the notice above the table for groups the GUI couldn't read, and its "Copy details"
-    readonly skippedRowsNotice: Locator;
-    readonly skippedRowsCopyButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -88,10 +85,6 @@ export class ClientGroupsTableModel {
         this.addDialog = new FormDialogModel(page, testIdBase);
         this.editDialog = new FormDialogModel(page, `${testIdBase}-edit`);
         this.deleteDialog = new ConfirmDialogModel(page, testIdBase, "delete");
-        this.skippedRowsNotice = page.getByTestId(`${testIdBase}-skipped-rows`);
-        this.skippedRowsCopyButton = page.getByTestId(
-            `${testIdBase}-skipped-rows-copy`,
-        );
     }
 
     //only body rows, the header row can contain the same text

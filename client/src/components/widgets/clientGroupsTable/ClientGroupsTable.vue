@@ -1,8 +1,4 @@
 <template>
-    <SkippedRowsNotice
-        :skipped-rows="deps.skippedRows?.value ?? []"
-        :data-test-id="clientGroupsTableConfig.testIdBase"
-    />
     <CrudTable :config="tableConfig" :heading-level="headingLevel">
         <template #item.type="{ item }">
             {{ getTranslatedType(item) }}
@@ -33,7 +29,6 @@ import {
     TYPE_LABEL_I18N_KEYS,
 } from "@/components/widgets/clientGroupsTable/types.ts";
 import CrudTable from "@/components/widgets/crudTable/CrudTable.vue";
-import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { HeadingLevel } from "@/components/widgets/types";
 
 const { deps, headingLevel = undefined } = defineProps<{

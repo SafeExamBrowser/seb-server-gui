@@ -6,6 +6,7 @@ import type {
     AppError,
     BackendFieldError,
 } from "@/services/errors/types.ts";
+import { fieldsOf } from "@/services/errors/wireErrors.ts";
 
 export const ERROR_CODE_NAMES: Record<string, string> = Object.fromEntries(
     Object.entries(ErrorCode).map(([name, code]) => [code, name]),
@@ -123,7 +124,11 @@ export function hasUntranslatableContent(
             (message) => !isApiMessageTranslatable(message),
         );
     }
-    return error.kind === "unknown" || error.kind === "unreadable";
+    return (
+        error.kind === "unknown" ||
+        error.kind === "unreadable" ||
+        error.kind === "unsavable"
+    );
 }
 
 function serverStatusTitle(status: number | undefined): string | undefined {
@@ -143,6 +148,9 @@ export function getBackendMessageTitle(
 ): string {
     if (error.kind === "unreadable") {
         return translate("errors.backend.unreadable.title");
+    }
+    if (error.kind === "unsavable") {
+        return translate("errors.backend.unsavable.title");
     }
     const contextLabel = context?.contextLabel;
     const method = context?.method?.toLowerCase();
@@ -211,6 +219,13 @@ export function getBackendMessageLines(
     }
     if (error.kind === "unreadable") {
         return unreadableLines(error);
+    }
+    if (error.kind === "unsavable") {
+        return [
+            translate("errors.backend.unsavable.text", {
+                fields: fieldsOf(error.issues),
+            }),
+        ];
     }
     return [translate("errors.backend.unexpected.text")];
 }

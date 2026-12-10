@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/vue-query";
 
-import { UnreadableResponseError } from "@/services/errors/wireCodec.ts";
+import { UnreadableResponseError } from "@/services/errors/wireErrors.ts";
 
 // TODO @andrei: consider using the TanStackQuery default options here
 // - they are generally chosen for a good reason

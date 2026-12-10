@@ -12,8 +12,7 @@
                     :exam-id="examId"
                     :connection-token="connectionToken"
                     :connection="connection"
-                    :notifications="notifications.rows"
-                    :skipped-notifications="notifications.skipped"
+                    :notifications="notifications"
                     :client-groups="clientGroups"
                     :indicators="indicators"
                 />

@@ -118,7 +118,7 @@ export const getMonitoringClients = async (
         knownClients.map((knownClient) => [knownClient.id, knownClient]),
     );
     const outdatedIds = new Set(
-        connections.rows
+        connections
             .filter(
                 (connection) =>
                     knownById.get(connection.id)?.status !== connection.st,
@@ -128,24 +128,21 @@ export const getMonitoringClients = async (
     const freshStaticData =
         outdatedIds.size > 0
             ? await getStaticClientData(examId, [...outdatedIds])
-            : { rows: [], skipped: [] };
+            : [];
     const freshById = new Map(
-        freshStaticData.rows.map((staticData) => [
+        freshStaticData.map((staticData) => [
             staticData.id,
             toClientStaticInfo(staticData),
         ]),
     );
 
-    const clients = connections.rows.flatMap((connection) => {
+    const clients = connections.flatMap((connection) => {
         const staticInfo = outdatedIds.has(connection.id)
             ? freshById.get(connection.id)
             : knownById.get(connection.id);
         return staticInfo ? [toMonitoringClient(connection, staticInfo)] : [];
     });
-    return {
-        clients,
-        skipped: [...connections.skipped, ...freshStaticData.skipped],
-    };
+    return { clients };
 };
 
 export const getSingleConnection = (examId: number, connectionToken: string) =>

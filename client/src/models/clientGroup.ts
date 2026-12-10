@@ -6,7 +6,6 @@ import {
     zPageClientGroup,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
 import { requiredInt, requiredString } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 // The Client Group of an exam template and of an exam (glossary: Client Group,
 // Screen-Proctored Client Group). The app schemas below decode the field shapes of the
@@ -186,6 +185,4 @@ export const examClientGroupPageSchema = zPageClientGroup
     .pick({ content: true })
     .extend({ content: z.array(examClientGroupSchema).optional() });
 
-export type ExamClientGroupPage = DecodedPage<
-    z.infer<typeof examClientGroupPageSchema>
->;
+export type ExamClientGroupPage = z.infer<typeof examClientGroupPageSchema>;

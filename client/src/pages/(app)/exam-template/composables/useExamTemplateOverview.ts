@@ -38,7 +38,6 @@ export const useExamTemplateOverview = () => {
     const {
         items,
         pageCount,
-        skippedRows,
         loading,
         errors,
         options,
@@ -84,7 +83,6 @@ export const useExamTemplateOverview = () => {
         list: reactive({
             items,
             pageCount,
-            skippedRows,
             errors,
             options,
             headers,

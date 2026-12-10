@@ -55,10 +55,6 @@
                     @remove="onRemovePill"
                     @clear-all="handleClearAll"
                 />
-                <SkippedRowsNotice
-                    :skipped-rows="monitoringClients?.skipped ?? []"
-                    :data-test-id="dataTestId"
-                />
                 <LoadingFallbackComponent
                     :loading="false"
                     :errors="monitoringClientsErrors"
@@ -83,7 +79,6 @@ import { VIcon, VSheet } from "vuetify/components";
 
 import BasicPage from "@/components/layout/pages/BasicPage.vue";
 import type { BreadCrumbItem } from "@/components/widgets/breadCrumb/types.ts";
-import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import type { TableFilters } from "@/components/widgets/entity-table/types.ts";
 import FilterControlsRow from "@/components/widgets/filters/FilterControlsRow.vue";
 import { useListFilterPanel } from "@/components/widgets/filters/useListFilterPanel.ts";

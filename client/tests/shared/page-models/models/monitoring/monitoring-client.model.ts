@@ -32,7 +32,6 @@ const DIALOG = en.monitoringDialog.instructionConfirm;
 
 export class MonitoringClientModel extends BasicPageModel {
     readonly logTable: EntityTableModel;
-    readonly notificationsSkippedNotice: Locator;
 
     constructor(page: Page) {
         super(page, {
@@ -41,9 +40,6 @@ export class MonitoringClientModel extends BasicPageModel {
             pageTestId: PAGE_TEST_ID,
         });
         this.logTable = new EntityTableModel(page, "monitoring-client-logs");
-        this.notificationsSkippedNotice = page.getByTestId(
-            "monitoring-client-detail-notifications-skipped-rows",
-        );
     }
 
     async gotoClient(examId: number, connectionToken: string) {

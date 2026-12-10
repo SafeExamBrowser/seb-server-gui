@@ -12,7 +12,6 @@ import {
     isoDateTimeCodec,
     tolerantEnum,
 } from "@/models/codecs.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 // Other SEB Server clients store a missing email as "" — accept that on the
 // wire, but keep the app model at "valid email or undefined" and never send
@@ -53,9 +52,7 @@ export const userAccountPageSchema = zPageUserInfo
         sort: true,
     })
     .extend({ content: z.array(userAccountSchema).optional() });
-export type UserAccountPage = DecodedPage<
-    z.infer<typeof userAccountPageSchema>
->;
+export type UserAccountPage = z.infer<typeof userAccountPageSchema>;
 
 export const userAccountCreateSchema = zUserMod.pick({
     institutionId: true,

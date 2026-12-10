@@ -17,7 +17,6 @@ import {
     tolerantEnum,
 } from "@/models/codecs.ts";
 import { INDICATOR_TYPE } from "@/models/indicator.ts";
-import type { DecodedPage } from "@/models/types.ts";
 
 const thresholdColorCodec = z.codec(zThreshold.shape.color, z.string(), {
     decode: (color, ctx) => {
@@ -226,9 +225,7 @@ export const examTemplatePageSchema = zPageExamTemplate
         content: z.array(examTemplateListItemSchema).optional(),
     });
 
-export type ExamTemplatePage = DecodedPage<
-    z.infer<typeof examTemplatePageSchema>
->;
+export type ExamTemplatePage = z.infer<typeof examTemplatePageSchema>;
 
 export const examTemplateSelectionSchema = examTemplateListItemSchema.extend({
     supporter: supporterCodec,
@@ -249,8 +246,8 @@ export const examTemplateSelectionPageSchema = zPageExamTemplate
         content: z.array(examTemplateSelectionSchema).optional(),
     });
 
-export type ExamTemplateSelectionPage = DecodedPage<
-    z.infer<typeof examTemplateSelectionPageSchema>
+export type ExamTemplateSelectionPage = z.infer<
+    typeof examTemplateSelectionPageSchema
 >;
 
 export const examTemplateNameSchema = zEntityName.pick({

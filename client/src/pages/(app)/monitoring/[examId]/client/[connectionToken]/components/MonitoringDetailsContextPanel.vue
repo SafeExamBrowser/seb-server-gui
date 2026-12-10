@@ -44,11 +44,6 @@
                         {{ $t("monitoringDetails.main.notifications") }}
                     </h2>
 
-                    <SkippedRowsNotice
-                        :skipped-rows="skippedNotifications"
-                        data-test-id="monitoring-client-detail-notifications"
-                    />
-
                     <v-card
                         v-for="card in notificationCards"
                         :key="card.id"
@@ -236,7 +231,6 @@ import {
     VSheet,
 } from "vuetify/components";
 
-import SkippedRowsNotice from "@/components/widgets/entity-table/components/SkippedRowsNotice.vue";
 import i18n from "@/i18n";
 import {
     type ClientNotification,
@@ -260,7 +254,6 @@ import {
     type DisplayedClientState,
     type SingleConnection,
 } from "@/models/monitoringConnection.ts";
-import type { SkippedRow } from "@/models/types.ts";
 import { useConfirmNotificationMutation } from "@/pages/(app)/monitoring/[examId]/client/[connectionToken]/api/useConfirmNotificationMutation.ts";
 import InstructionConfirmDialog from "@/pages/(app)/monitoring/[examId]/client/components/InstructionConfirmDialog.vue";
 import { MonitoringBulkActionEnum } from "@/pages/(app)/monitoring/[examId]/client/types.ts";
@@ -278,8 +271,6 @@ const props = defineProps<{
     connectionToken: string;
     connection: SingleConnection;
     notifications: ClientNotification[];
-    // pending notifications the GUI couldn't read
-    skippedNotifications: SkippedRow[];
     clientGroups: ClientGroupExisting[];
     indicators: ExamIndicator[];
 }>();
@@ -536,10 +527,7 @@ const notificationCards = computed(() =>
     ),
 );
 
-const hasNotifications = computed(
-    () =>
-        props.notifications.length > 0 || props.skippedNotifications.length > 0,
-);
+const hasNotifications = computed(() => props.notifications.length > 0);
 
 // scroll a freshly arrived notification into view within the panel
 watch(
