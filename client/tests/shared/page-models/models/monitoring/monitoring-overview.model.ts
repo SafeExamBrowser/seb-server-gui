@@ -81,6 +81,13 @@ export class MonitoringOverviewModel extends BasicPageModel {
         ).toHaveText(String(count));
     }
 
+    // color is the computed CSS value, e.g. "rgb(255, 152, 0)"
+    async expectIndicatorColor(label: string, color: string) {
+        await expect(
+            this.indicatorRow(label).locator(".v-avatar").last(),
+        ).toHaveCSS("background-color", color);
+    }
+
     async clickIndicator(label: string) {
         await this.indicatorRow(label).click();
     }

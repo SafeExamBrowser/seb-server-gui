@@ -2,9 +2,11 @@ import { z } from "zod";
 
 import {
     zExamMonitoringOverviewData,
+    zIndicatorData,
+    zIndicators,
     zMonitoringOverviewClientGroup,
 } from "@/api/seb-server/generated/hey-api/zod.gen.ts";
-import { requiredInt, tolerantEnum } from "@/models/codecs.ts";
+import { colorCodec, requiredInt, tolerantEnum } from "@/models/codecs.ts";
 
 export const OVERVIEW_CLIENT_GROUP_TYPE =
     zMonitoringOverviewClientGroup.shape.type.unwrap().enum;
@@ -32,7 +34,17 @@ const overviewClientGroupSchema = zMonitoringOverviewClientGroup
     });
 export type OverviewClientGroup = z.infer<typeof overviewClientGroupSchema>;
 
+const overviewIndicatorSchema = zIndicatorData.extend({
+    color: colorCodec.optional(),
+});
+
 export const monitoringOverviewSchema = zExamMonitoringOverviewData.extend({
     clientGroups: z.array(overviewClientGroupSchema).optional(),
+    indicators: zIndicators
+        .extend({
+            WLAN_STATUS: overviewIndicatorSchema.optional(),
+            BATTERY_STATUS: overviewIndicatorSchema.optional(),
+        })
+        .optional(),
 });
 export type MonitoringOverview = z.infer<typeof monitoringOverviewSchema>;
