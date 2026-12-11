@@ -42,10 +42,8 @@
                             </div>
                         </div>
 
-                        <v-avatar color="#BDBDBD" size="36">
-                            <span
-                                class="text-body-medium font-weight-bold text-white"
-                            >
+                        <v-avatar :color="indicator.color" size="36">
+                            <span class="text-body-medium font-weight-bold">
                                 {{ indicator.count }}
                             </span>
                         </v-avatar>
@@ -86,6 +84,7 @@ const indicators = computed(() => {
         icon: string;
         info: string;
         count: number;
+        color: string;
     }[] = [];
 
     if (data.BATTERY_STATUS != null) {
@@ -96,6 +95,10 @@ const indicators = computed(() => {
             count: getIndicatorNumber(
                 data.BATTERY_STATUS.incident,
                 data.BATTERY_STATUS.warning,
+            ),
+            color: getIndicatorColor(
+                monitoringStore.batteryStatusDefaultColor,
+                data.BATTERY_STATUS.color,
             ),
         });
     }
@@ -109,11 +112,23 @@ const indicators = computed(() => {
                 data.WLAN_STATUS.incident,
                 data.WLAN_STATUS.warning,
             ),
+            color: getIndicatorColor(
+                monitoringStore.wlanStatusDefaultColor,
+                data.WLAN_STATUS.color,
+            ),
         });
     }
 
     return result;
 });
+
+function getIndicatorColor(defaultColor: string, color?: string) {
+    if (!color) {
+        return defaultColor;
+    }
+
+    return "#" + color;
+}
 
 function getIndicatorNumber(
     incident: number | undefined,
