@@ -42,10 +42,8 @@
                             </div>
                         </div>
 
-                        <v-avatar color="#BDBDBD" size="36">
-                            <span
-                                class="text-body-medium font-weight-bold text-white"
-                            >
+                        <v-avatar :color="indicator.color" size="36">
+                            <span class="text-body-medium font-weight-bold">
                                 {{ indicator.count }}
                             </span>
                         </v-avatar>
@@ -62,6 +60,7 @@ import { VAvatar, VCard, VDivider, VHover, VIcon } from "vuetify/components";
 
 import { INDICATOR_TYPE, type IndicatorType } from "@/models/indicator.ts";
 import type { MonitoringOverview } from "@/models/monitoringOverview.ts";
+import { useExamIndicatorsQuery } from "@/pages/(app)/monitoring/[examId]/api/useExamIndicatorsQuery.ts";
 import { goToMonitoring } from "@/pages/(app)/monitoring/[examId]/composables/useMonitoringNavigation.ts";
 import { MonitoringHeaderEnum } from "@/pages/(app)/monitoring/[examId]/types.ts";
 import { translate } from "@/utils/generalUtils.ts";
@@ -72,6 +71,8 @@ const props = defineProps<{
 }>();
 
 const examId = props.examId;
+
+const { data: examIndicators } = useExamIndicatorsQuery(Number(examId));
 
 const indicators = computed(() => {
     const data = props.overview.indicators;
@@ -84,6 +85,7 @@ const indicators = computed(() => {
         icon: string;
         info: string;
         count: number;
+        color: string;
     }[] = [];
 
     if (data.BATTERY_STATUS != null) {
@@ -94,6 +96,10 @@ const indicators = computed(() => {
             count: getIndicatorNumber(
                 data.BATTERY_STATUS.incident,
                 data.BATTERY_STATUS.warning,
+            ),
+            color: getIndicatorColor(
+                getDefaultColor(INDICATOR_TYPE.BATTERY_STATUS),
+                data.BATTERY_STATUS.color,
             ),
         });
     }
@@ -107,11 +113,30 @@ const indicators = computed(() => {
                 data.WLAN_STATUS.incident,
                 data.WLAN_STATUS.warning,
             ),
+            color: getIndicatorColor(
+                getDefaultColor(INDICATOR_TYPE.WLAN_STATUS),
+                data.WLAN_STATUS.color,
+            ),
         });
     }
 
     return result;
 });
+
+function getDefaultColor(type: IndicatorType) {
+    return (
+        examIndicators.value?.find((indicator) => indicator.type === type)
+            ?.color ?? "#f0f0f0"
+    );
+}
+
+function getIndicatorColor(defaultColor: string, color?: string) {
+    if (!color) {
+        return defaultColor;
+    }
+
+    return "#" + color;
+}
 
 function getIndicatorNumber(
     incident: number | undefined,
