@@ -135,7 +135,7 @@ function getIndicatorColor(defaultColor: string, color?: string) {
         return defaultColor;
     }
 
-    return "#" + color;
+    return color;
 }
 
 function getIndicatorNumber(

@@ -12,6 +12,7 @@ import {
     MONITORED_EXAM_ID,
     MONITORING_CLIENT_GROUPS,
     MONITORING_CONNECTIONS,
+    MONITORING_INDICATORS,
     NOT_RUNNING_EXAM_ID,
     NOTIFICATION_FLAGS,
 } from "../mocks/monitoring-mock-data.ts";
@@ -302,6 +303,60 @@ test.describe("07 Monitoring - Overview", () => {
             await monitoringClients.expectQuery(MONITORED_EXAM_ID, {
                 "show-indicators": "BATTERY_STATUS",
             });
+        });
+    });
+
+    test("K an indicator shows the color of its highest warning or incident, else its default color", async ({
+        page,
+        monitoringOverview,
+    }) => {
+        await page.route(
+            /\/api\/admin-api\/v1\/indicator(?:$|\?)/,
+            getOnly((route) =>
+                json(route, {
+                    number_of_pages: 1,
+                    page_number: 1,
+                    page_size: MONITORING_INDICATORS.length,
+                    content: MONITORING_INDICATORS.map((indicator) => ({
+                        ...indicator,
+                        color:
+                            indicator.type === "BATTERY_STATUS"
+                                ? "4caf50"
+                                : "2196f3",
+                    })),
+                }),
+            ),
+        );
+        await page.route(
+            /\/api\/admin-api\/v1\/monitoring\/overview\/\d+(?:$|\?)/,
+            getOnly((route) =>
+                json(route, {
+                    ...buildMonitoringOverview(MONITORING_CONNECTIONS),
+                    indicators: {
+                        BATTERY_STATUS: {
+                            color: "ff9800",
+                            incident: 0,
+                            warning: 1,
+                        },
+                        WLAN_STATUS: { incident: 0, warning: 0 },
+                    },
+                }),
+            ),
+        );
+        await monitoringOverview.goto(MONITORED_EXAM_ID);
+
+        await test.step("a reached threshold shows its color", async () => {
+            await monitoringOverview.expectIndicatorColor(
+                en.BATTERY_STATUS,
+                "rgb(255, 152, 0)",
+            );
+        });
+
+        await test.step("nothing indicated shows the indicator's default color", async () => {
+            await monitoringOverview.expectIndicatorColor(
+                en.WLAN_STATUS,
+                "rgb(33, 150, 243)",
+            );
         });
     });
 });
