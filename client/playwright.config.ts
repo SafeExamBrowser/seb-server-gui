@@ -29,7 +29,11 @@ const outputDir = process.env.E2E_OUTPUT_DIR || "test-results";
 const reportDir = process.env.E2E_REPORT_DIR || "playwright-report";
 
 const reporters: ReporterDescription[] = isCI
-    ? [["line"], ["html", { outputFolder: reportDir, open: "never" }]]
+    ? [
+          ["line"],
+          ["github"],
+          ["html", { outputFolder: reportDir, open: "never" }],
+      ]
     : [["html", { outputFolder: reportDir, open: "never" }]];
 
 export default defineConfig({
