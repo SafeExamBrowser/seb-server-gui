@@ -146,13 +146,12 @@ test.describe("01 User Accounts - READ Get All", () => {
             );
         });
 
-        await test.step("go to page 2 if available", async () => {
-            if (await userAccounts.table.hasPage(2)) {
-                await userAccounts.expectListRequestSucceeded(
-                    () => userAccounts.table.goToPage(2),
-                    { urlMustContain: [/[?&]page_number=2/i] },
-                );
-            }
+        await test.step("go to page 2", async () => {
+            await expect(userAccounts.table.pageButton(2)).toBeVisible();
+            await userAccounts.expectListRequestSucceeded(
+                () => userAccounts.table.goToPage(2),
+                { urlMustContain: [/[?&]page_number=2/i] },
+            );
         });
     });
 
