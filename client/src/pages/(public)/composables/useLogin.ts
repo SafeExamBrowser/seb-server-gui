@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { useAuthStore } from "@/composables/store/useAuthStore.ts";
@@ -22,8 +22,6 @@ export const useLogin = () => {
             });
 
             authStore.updateAuthData(authResponse);
-
-            await router.push({ name: "/(app)/" });
         } catch (err) {
             const appError = toAppError(err);
             const status =
@@ -37,6 +35,17 @@ export const useLogin = () => {
             loading.value = false;
         }
     };
+
+    const handleRefreshBeforeChange = (refreshBefore?: string) => {
+        if (refreshBefore) {
+            router.push({ name: "/(app)/" });
+        }
+    };
+
+    // also covers users that are already logged in or log in in another tab
+    watch(() => authStore.refreshBefore, handleRefreshBeforeChange, {
+        immediate: true,
+    });
 
     return { errorI18nKey, loading, login };
 };
