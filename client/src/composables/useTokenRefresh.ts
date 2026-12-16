@@ -6,6 +6,17 @@ import * as authenticationService from "@/services/authenticationService";
 import { setTokenRefreshPromise } from "@/services/http/configureApiAxios.ts";
 
 const REFRESH_SAFETY_MARGIN_MILLISECONDS = 60 * 1000; // 60 seconds in milliseconds
+const TAB_SYNC_MILLISECONDS = 200;
+
+// refresh tokens can only be used once, so only one tab may refresh at a time
+const runInOneTabAtATime = async (callback: () => Promise<void>) => {
+    // the Web Locks API is not available on plain http
+    if (!("locks" in navigator)) {
+        return callback();
+    }
+
+    await navigator.locks.request("auth-token-refresh", callback);
+};
 
 export const useTokenRefresh = () => {
     const authStore = useAuthStore();
@@ -14,6 +25,9 @@ export const useTokenRefresh = () => {
     const refresh = async () => {
         const sebRefreshToken = authStore.sebRefreshToken;
         const spsRefreshToken = authStore.spRefreshToken;
+        const refreshBefore = authStore.refreshBefore;
+        const hasChangedMeanwhile = () =>
+            authStore.refreshBefore !== refreshBefore;
 
         if (!sebRefreshToken || !spsRefreshToken) {
             // one of the refresh tokens is missing:
@@ -23,16 +37,31 @@ export const useTokenRefresh = () => {
             return;
         }
 
-        try {
-            const refreshResponse = await authenticationService.refresh({
-                sebRefreshToken,
-                spsRefreshToken,
-            });
+        await runInOneTabAtATime(async () => {
+            if (hasChangedMeanwhile()) {
+                return;
+            }
 
-            authStore.updateAuthData(refreshResponse);
-        } catch {
-            useLogout().logout(true);
-        }
+            try {
+                const refreshResponse = await authenticationService.refresh({
+                    sebRefreshToken,
+                    spsRefreshToken,
+                });
+
+                if (!hasChangedMeanwhile()) {
+                    authStore.updateAuthData(refreshResponse);
+                    // keep the lock until the new tokens have reached the other tabs
+                    await new Promise((resolve) =>
+                        setTimeout(resolve, TAB_SYNC_MILLISECONDS),
+                    );
+                }
+            } catch {
+                // the new tokens of another tab may only arrive here after we got the lock
+                if (!hasChangedMeanwhile()) {
+                    useLogout().logout(true);
+                }
+            }
+        });
     };
 
     const replaceRefreshTimer = (millisecondsUntilRefresh?: number) => {
@@ -46,10 +75,18 @@ export const useTokenRefresh = () => {
         }
     };
 
-    const handleRefreshBeforeChange = (newRefreshBefore?: string) => {
+    const handleRefreshBeforeChange = (
+        newRefreshBefore?: string,
+        oldRefreshBefore?: string,
+    ) => {
         if (!newRefreshBefore) {
             // user is not logged in – no refresh timer needed
             replaceRefreshTimer(undefined);
+
+            if (oldRefreshBefore) {
+                // logged out, possibly in another tab
+                useLogout().logout(true);
+            }
             return;
         }
 

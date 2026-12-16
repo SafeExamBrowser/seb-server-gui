@@ -19,5 +19,11 @@ export const usePersistedRef = <T extends string>(
         localStorage.setItem(storageKey, newValue);
     });
 
+    window.addEventListener("storage", (event) => {
+        if (event.key === storageKey) {
+            myRef.value = localStorage.getItem(storageKey) ?? undefined;
+        }
+    });
+
     return myRef;
 };
