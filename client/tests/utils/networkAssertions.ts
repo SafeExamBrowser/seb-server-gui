@@ -100,6 +100,20 @@ export async function expectNoRequest(params: {
     }
 }
 
+export function recordRequests(
+    page: Page,
+    method: HttpMethod,
+    urlRegex: RegExp,
+): string[] {
+    const urls: string[] = [];
+    page.on("request", (request) => {
+        if (request.method() === method && urlRegex.test(request.url())) {
+            urls.push(request.url());
+        }
+    });
+    return urls;
+}
+
 // The parameters of a form request, wherever it sends them: in a form body or in the query string
 // (the backend reads both, e.g. a DELETE may carry either).
 export function formParams(request: Request) {
