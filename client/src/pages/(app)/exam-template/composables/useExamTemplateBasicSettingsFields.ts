@@ -73,6 +73,7 @@ export const useExamTemplateBasicSettingsFields = (
     });
 
     const { isRequired, fieldRules } = useZodFormRules();
+    const rules = useRules();
 
     const formFields = computed<FormField[]>(() => {
         if (loading.value) {
@@ -91,7 +92,7 @@ export const useExamTemplateBasicSettingsFields = (
                 required: isRequired(examTemplateCreateSchema.shape.name),
                 rules: [
                     ...fieldRules(examTemplateCreateSchema.shape.name),
-                    useRules().blacklisted(
+                    rules.blacklisted(
                         blacklistedNames.value,
                         i18n.global.t(
                             "examTemplate.fields.name.validationErrorUniqueName",
