@@ -60,8 +60,10 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
-      - if: ${{ failure() }}
+      # TEMPORARY (demo, do not merge): replaces `npm run test:e2e`, and uploads the report also when green.
+      - name: "Demo: flaky mock test (expected: green, with an annotation)"
+        run: npx playwright test tests/mock-tests/00-demo/demo-flaky.spec.ts
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-report
