@@ -5,6 +5,8 @@ import { expect, test } from "../fixtures/table-list-fixtures";
 const searchName = "e2e-getall-exam";
 const upcomingId = 9201;
 const runningId = 9203;
+const finishedByodId = 9204;
+const finishedUndefinedId = 9206;
 
 test.describe("06 Exams - READ Get All", () => {
     test("A searches by name and shows the matching row", async ({ exams }) => {
@@ -43,34 +45,36 @@ test.describe("06 Exams - READ Get All", () => {
             await exams.table.expectRowVisible(runningId);
             await exams.table.expectRowAbsent(upcomingId);
         });
+    });
 
-        // await test.step("status=FINISHED shows both finished exams", async () => {
-        //     await exams.expectListRequestSucceeded(() =>
-        //         exams.toggleStatusFilter("RUNNING"),
-        //     );
-        //     await exams.expectListRequestSucceeded(
-        //         () => exams.toggleStatusFilter("FINISHED"),
-        //         { urlMustContain: [/[?&]status=FINISHED/i] },
-        //     );
-        //     await exams.table.expectRowVisible(finishedByodId);
-        //     await exams.table.expectRowVisible(finishedUndefinedId);
-        //     await exams.table.expectRowAbsent(runningId);
-        // });
-        //
-        // await test.step("type=BYOD (multi-select) narrows within the status filter", async () => {
-        //     await exams.expectListRequestSucceeded(
-        //         () => exams.toggleTypeFilter("BYOD"),
-        //         { urlMustContain: [/[?&]type=BYOD/i] },
-        //     );
-        //     await exams.table.expectRowVisible(finishedByodId);
-        //     await exams.table.expectRowAbsent(finishedUndefinedId);
-        // });
-        //
-        // await test.step("clearAll resets search and filters", async () => {
-        //     await exams.clearSearchAndFilters();
-        //     await exams.searchBar.expectInputEmpty();
-        //     await expect(exams.searchBar.clearAllButton).toBeHidden();
-        // });
+    // Commented out in October 2026, reason unknown. Remove "fixme" to run it again.
+    test.fixme("B2 filters by finished status and type", async ({ exams }) => {
+        await exams.goto();
+
+        await test.step("status=FINISHED shows both finished exams", async () => {
+            await exams.expectListRequestSucceeded(
+                () => exams.toggleStatusFilter("FINISHED"),
+                { urlMustContain: [/[?&]status=FINISHED/i] },
+            );
+            await exams.table.expectRowVisible(finishedByodId);
+            await exams.table.expectRowVisible(finishedUndefinedId);
+            await exams.table.expectRowAbsent(runningId);
+        });
+
+        await test.step("type=BYOD (multi-select) narrows within the status filter", async () => {
+            await exams.expectListRequestSucceeded(
+                () => exams.toggleTypeFilter("BYOD"),
+                { urlMustContain: [/[?&]type=BYOD/i] },
+            );
+            await exams.table.expectRowVisible(finishedByodId);
+            await exams.table.expectRowAbsent(finishedUndefinedId);
+        });
+
+        await test.step("clearAll resets search and filters", async () => {
+            await exams.clearSearchAndFilters();
+            await exams.searchBar.expectInputEmpty();
+            await expect(exams.searchBar.clearAllButton).toBeHidden();
+        });
     });
 
     test("C sorts and paginates", async ({ exams }) => {
