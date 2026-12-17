@@ -1,7 +1,7 @@
 # Playwright tests
 
 - **Mock tests** (`mock-tests/`, `playwright.config.ts`): check the GUI against a mocked backend. GitHub runs them on pull requests and nightly.
-- **e2e tests** (`e2e-tests/`, `playwright.full-e2e.config.ts`): check the GUI with a real SEB Server and the e2e data. Nothing runs them automatically, only you, by hand.
+- **e2e tests** (`e2e-tests/`, `playwright.full-e2e.config.ts`): check the GUI with a real SEB Server and the e2e data. Nothing runs them automatically.
 
 `npm run test:e2e` runs the **mock tests**, despite its name. The e2e tests have no npm script.
 
@@ -45,12 +45,9 @@ Run the e2e tests only against a backend whose data you may throw away.
 3. Start the gateway in `server/`: `npm run dev`
 4. Run the tests in `client/`: `npx playwright test -c playwright.full-e2e.config.ts`
 
-**Expected result:** all tests pass, in about 6 minutes. Playwright counts the login check as one more test: today 90 = 89 tests + the check.
+**Expected result:** all tests pass. A login check runs first. If it fails, the run stops and the message names the server.
 
-The login check runs first. If one of the two servers refuses the login, the run stops at once and the message names the server.
-
-**Reset before every full run:** repeat the steps from 1. The tests change the data, so many fail on a second run.
-Only `down -v` resets the data. A restart doesn't, even though it writes the same log line.
+**Reset before every full run:** start again at step 1. The tests change the data, so many fail on a second run. A restart doesn't reset it.
 
 The tests log in as `testmain` / `testmain`. The demo user `super-admin` doesn't exist in this data.
 To get the demo data back, run `down -v` and `up -d` with only `docker-compose.yml`.
