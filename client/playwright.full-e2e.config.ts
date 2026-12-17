@@ -11,6 +11,7 @@ export default defineConfig({
     testDir: "tests/e2e-tests",
     // One worker: the tests share the backend's data and some build on each other.
     workers: 1,
+    forbidOnly: !!process.env.CI,
     reporter: [["html", { open: "never" }]],
 
     webServer: process.env.BASE_URL
@@ -19,7 +20,8 @@ export default defineConfig({
 
     use: {
         baseURL,
-        trace: "on-first-retry",
+        trace: "retain-on-failure",
+        screenshot: "only-on-failure",
         ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "true",
     },
 
