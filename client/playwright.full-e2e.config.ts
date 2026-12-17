@@ -11,6 +11,8 @@ export default defineConfig({
     testDir: "tests/e2e-tests",
     // One worker: the tests share the backend's data and some build on each other.
     workers: 1,
+    // On CI (the nightly e2e) a failed test is retried up to 2 times, as in the mocked suite.
+    retries: process.env.CI ? 2 : 0,
     reporter: [["html", { open: "never" }]],
 
     webServer: process.env.BASE_URL
