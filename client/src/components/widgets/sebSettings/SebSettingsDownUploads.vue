@@ -9,15 +9,6 @@
                 <v-row>
                     <CheckboxSetting
                         v-model="singleValues"
-                        name="allowDownUploads"
-                        label="sebSettings.updownloadView.allow"
-                        :tooltip="true"
-                        :disabled="context.readonly"
-                    />
-                </v-row>
-                <v-row>
-                    <CheckboxSetting
-                        v-model="singleValues"
                         name="allowDownloads"
                         label="sebSettings.updownloadView.allowDownload"
                         :tooltip="false"
