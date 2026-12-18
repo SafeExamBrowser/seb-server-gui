@@ -1,5 +1,5 @@
 # The nightly e2e. Goes through the lines one after the other (development, then every dev-x.y):
-# tests the image build.yml last pushed for the line, writes ✓/✗ on the commit it was built from
+# tests the image image.yml last pushed for the line, writes ✓/✗ on the commit it was built from
 # and, only if green, gives exactly that image the name <line>-tested (development-tested,
 # dev-3.0-tested), which uat runs. Nothing is rebuilt. The steps are in
 # .github/scripts/nightly-e2e.sh. See .github/PIPELINE.md.
@@ -31,7 +31,7 @@ permissions:
 env:
   HUSKY: 0
 
-# Job names must not be client, server, e2e or allowed-source: those are required PR checks.
+# Job names must not be checks or allowed-source: those are required PR checks.
 jobs:
   lines:
     name: lines
