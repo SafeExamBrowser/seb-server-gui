@@ -203,9 +203,14 @@ export function getOnly(
 
 export async function installMockBackend(page: Page, browser: string) {
     // Registered first, so it is the LAST resort after every other route:
-    // anything under /api/ that nothing else served answers with an empty
-    // object instead of reaching a real backend.
-    await page.route(/:\/\/[^/]+\/api\//, (route) => json(route, {}));
+    // anything under /api/ that nothing else served fails the test instead of
+    // reaching a real backend.
+    await page.route(/:\/\/[^/]+\/api\//, (route) => {
+        const request = route.request();
+        throw new Error(
+            `No mock for ${request.method()} ${new URL(request.url()).pathname}. Add it to the mock backend or to the spec.`,
+        );
+    });
 
     // --- auth ---------------------------------------------------------------
     await page.route(/\/api(?:\/sps)?\/oauth\/token(?:$|\?)/, (route) => {
@@ -450,8 +455,7 @@ export async function installMockBackend(page: Page, browser: string) {
 
     // --- action prerequisites (SEBSERV-997): the reads behind "is this action
     // available yet". The mocked institution is fully set up, so every gated
-    // action stays enabled; without these the catch-all's empty object would
-    // read as "nothing exists" and disable them.
+    // action stays enabled.
     await page.route(
         /\/api\/admin-api\/v1\/client_configuration\/names(?:$|\?)/,
         getOnly((route, url) =>
@@ -527,6 +531,24 @@ export async function installMockBackend(page: Page, browser: string) {
                 return json(route, createdExamTemplate);
             }
             return json(route, EXAM_TEMPLATE_1);
+        }),
+    );
+
+    await page.route(
+        /\/api\/admin-api\/v1\/exam-template\/\d+\/screen-proctoring(?:$|\?)/,
+        getOnly((route, url) => {
+            const id = Number(url.pathname.split("/").at(-2));
+            const template = EXAM_TEMPLATES.find((t) => t.id === id);
+            if (!template) {
+                return json(route, [], 404);
+            }
+            const attributes = template.EXAM_ATTRIBUTES;
+            return json(route, {
+                ...attributes,
+                id,
+                enableScreenProctoring:
+                    attributes.enableScreenProctoring === "true",
+            });
         }),
     );
 
@@ -753,6 +775,26 @@ export async function installMockBackend(page: Page, browser: string) {
             }
             examChanges.set(id, { ...examChanges.get(id), status: "ARCHIVED" });
             return json(route, { ...exam, status: "ARCHIVED" });
+        },
+    );
+
+    // the exclusion from deletion switched off in the archive list (9.1); like the backend without
+    // a pending scheduled deletion, the answer has no body
+    await page.route(
+        /\/api\/admin-api\/v1\/scheduled-delete\/\d+\/unmark-exclude(?:$|\?)/,
+        (route) => {
+            if (route.request().method() !== "POST") {
+                return route.fallback();
+            }
+            const id = examIdOf(route.request().url());
+            if (!currentExam(id)) {
+                return json(route, {}, 404);
+            }
+            examChanges.set(id, {
+                ...examChanges.get(id),
+                excludeFromDeletion: false,
+            });
+            return route.fulfill({ status: 200 });
         },
     );
 
@@ -1031,6 +1073,11 @@ export async function installMockBackend(page: Page, browser: string) {
         getOnly((route, url) =>
             json(route, pagedSpecificEnvelope(FINISHED_EXAMS, url, "exam")),
         ),
+    );
+
+    await page.route(
+        /\/api\/sps\/proctoring\/search\/sessions\/day(?:$|\?)/,
+        getOnly((route) => json(route, ["2026-01-13"])),
     );
 
     // --- SEB client log export (downloadSEBLogs row action on 08-analyze) ------
