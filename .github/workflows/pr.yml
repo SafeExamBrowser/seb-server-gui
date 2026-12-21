@@ -2,9 +2,9 @@ name: PR
 
 on:
   pull_request:
-    # client, server and e2e are required checks on these branches (rulesets in .github/rulesets/).
-    # main only requires allowed-source. Don't add paths: filters: a skipped required check
-    # stays pending and blocks the merge.
+    # checks is a required check on these branches (the rulesets are in the pipeline repo,
+    # seb-server-pipeline). main only requires allowed-source. Don't add paths: filters: a
+    # skipped required check stays pending and blocks the merge.
     branches: [development, "dev-[0-9]*"]
 
 permissions:
@@ -89,3 +89,20 @@ jobs:
       # Check only; fixing is up to the dev (npm run format:fix:all). --if-present: dev-3.0 predates
       # the server lint setup, so the step is skipped there.
       - run: npm run format:check:all --if-present
+
+  # The one required check of this repo: passes only if client, e2e and server all passed.
+  # It has to run always and look at their results itself: with a plain needs:, a failed job
+  # would skip this one, and GitHub counts a skipped job as passed.
+  checks:
+    name: checks # must match the required check in the rulesets
+    needs: [client, e2e, server]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: client, e2e and server passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
