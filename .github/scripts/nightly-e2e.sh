@@ -58,7 +58,7 @@ pin() {
   local line=$1 image digest revision state test=true
   image="$(internal_image):$line"
   if ! digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}'); then
-    echo "::error::No image $image. Has build.yml run on $line yet?" >&2
+    echo "::error::No image $image. Has image.yml run on $line yet?" >&2
     exit 1
   fi
   image="$(internal_image)@$digest"
@@ -67,7 +67,7 @@ pin() {
     --format '{{index .Image.Config.Labels "org.opencontainers.image.revision"}}')
   if [[ ! $revision =~ ^[0-9a-f]{40}$ ]]; then
     echo "::error::$image has no commit in its label org.opencontainers.image.revision." \
-      "Images from build.yml have one." >&2
+      "Images from image.yml have one." >&2
     exit 1
   fi
 

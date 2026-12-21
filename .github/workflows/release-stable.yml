@@ -34,7 +34,7 @@ permissions:
 env:
   PUBLIC_IMAGE: ${{ vars.PUBLIC_IMAGE }}
 
-# Job names must not be client, server, e2e or allowed-source: those are required PR checks.
+# Job names must not be checks or allowed-source: those are required PR checks.
 jobs:
   release:
     name: release stable
