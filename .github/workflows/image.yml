@@ -4,7 +4,7 @@
 # for seb-server-gui, seb-server and seb-screen-proctoring-server: it scans the repo, runs
 # `docker build .` and deletes old untagged versions. This is the only place images get built:
 # the nightly e2e and the release buttons only add names to an image built here, they never
-# rebuild. See .github/PIPELINE.md.
+# rebuild. See the README of the pipeline repo.
 # Keep this file byte-identical on development and every dev-x.y.
 name: Image
 
