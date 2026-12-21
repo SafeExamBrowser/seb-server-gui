@@ -6,20 +6,25 @@ Testing and releasing only add names to that image; it's never rebuilt, so what 
 byte for byte what gets released. The one exception is **Release dev image**: it builds a branch
 for a test server outside the pipeline, and nothing in the pipeline ever uses that image.
 
-The pipeline is being built in stages. Rows marked **placeholder** exist but wait for the
-servers. The old tag-driven workflows are deleted (see "Legacy").
+The pipeline is being built in stages: what waits for the servers is under "Placeholders". The
+old tag-driven workflows are deleted (see "Legacy").
+
+The build, the `allowed-source` check and the rulesets are shared with `seb-server` and
+`seb-screen-proctoring-server`. They live in the pipeline repo (`seb-server-pipeline`, see its
+`README.md`); this repo only calls them. The nightly e2e is the pipeline repo's too. The buttons
+described here stay until the shared ones in the pipeline repo are live. Then they go, and this
+file with them.
 
 ## Workflows
 
-| File                           | Runs on                               | Does                                                                                                                                        |
-| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workflows/pr.yml`             | PRs into `development` and `dev-x.y`  | Required checks `client`, `server`, `e2e` (mocked suite)                                                                                    |
-| `workflows/allowed-source.yml` | every PR                              | Required check: which branch may be merged into which                                                                                       |
-| `workflows/build.yml`          | push to `development` and `dev-x.y`   | Scan, build, push `ghcr…:<branch>`; delete old untagged versions                                                                            |
-| `workflows/nightly-e2e.yml`    | every night at 01:23 UTC, and by hand | One line after the other: test the newest image, ✓/✗ on its commit; if green, move `<branch>-tested` to it                                  |
-| `workflows/release-latest.yml` | button, run from a `dev-x.y`          | Give `dev-x.y-tested` a version `vX.Y.Z` (its own or the next free one), publish it, move `vX.Y-latest` there; git tag `vX.Y.Z`             |
-| `workflows/release-stable.yml` | button, run from a `dev-x.y`          | The same, but moves `vX.Y-stable` and `vX.Y-latest`; git tags `vX.Y.Z` and `vX.Y-stable`                                                    |
-| `workflows/dev-image.yml`      | button, any branch                    | Scan and build the selected branch, push `sebadmin/seb-server-gui:dev-testing` (or the name typed in) to Docker Hub. No git tag, no version |
+| File                           | Runs on                              | Does                                                                                                                                        |
+| ------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workflows/pr.yml`             | PRs into `development` and `dev-x.y` | Required check `checks`: passes if `client`, `server` and `e2e` (mocked suite) passed                                                       |
+| `workflows/allowed-source.yml` | every PR                             | Calls the pipeline repo's check: which branch may be merged into which. Required as `allowed-source / allowed-source`                       |
+| `workflows/image.yml`          | push to `development` and `dev-x.y`  | Calls the pipeline repo's build: scan, build, push `ghcr…:<branch>`; delete old untagged versions                                           |
+| `workflows/release-latest.yml` | button, run from a `dev-x.y`         | Give `dev-x.y-tested` a version `vX.Y.Z` (its own or the next free one), publish it, move `vX.Y-latest` there; git tag `vX.Y.Z`             |
+| `workflows/release-stable.yml` | button, run from a `dev-x.y`         | The same, but moves `vX.Y-stable` and `vX.Y-latest`; git tags `vX.Y.Z` and `vX.Y-stable`                                                    |
+| `workflows/dev-image.yml`      | button, any branch                   | Scan and build the selected branch, push `sebadmin/seb-server-gui:dev-testing` (or the name typed in) to Docker Hub. No git tag, no version |
 
 ## Images
 
@@ -29,7 +34,7 @@ Docker Hub too, so a test server outside the pipeline can pull them without a gh
 
 | Name                                   | Where                                             | Moved by                                                            | Used by                                                                        |
 | -------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `development`, `dev-x.y`               | `ghcr.io/safeexambrowser/seb-server-gui`, private | every push (`build.yml`)                                            | dev (playground), nightly e2e                                                  |
+| `development`, `dev-x.y`               | `ghcr.io/safeexambrowser/seb-server-gui`, private | every push (`image.yml`)                                            | dev (playground), nightly e2e                                                  |
 | `development-tested`, `dev-x.y-tested` | `ghcr.io/safeexambrowser/seb-server-gui`, private | a green nightly e2e                                                 | uat                                                                            |
 | `vX.Y.Z`                               | `docker.io/sebadmin/seb-server-gui`, public       | the button that gives the image its version; never moves            | prod, institutions pinning a version                                           |
 | `vX.Y-stable`                          | `docker.io/sebadmin/seb-server-gui`, public       | Release stable                                                      | institutions following the newest stable release                               |
@@ -38,7 +43,7 @@ Docker Hub too, so a test server outside the pipeline can pull them without a gh
 
 There's deliberately no plain `latest`, so pulling without a tag never gets a dev image.
 
-Every image built by `build.yml` records the commit it was built from in the label
+Every image built by `image.yml` records the commit it was built from in the label
 `org.opencontainers.image.revision`. To see it (ghcr is private: log in with a token that has
 `read:packages`, e.g. `gh auth refresh -s read:packages` first):
 
@@ -51,20 +56,15 @@ docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revisi
 
 ## Nightly e2e
 
-Every night at 01:23 UTC, and by hand: Actions › Nightly e2e › Run workflow, from `development`.
-For each line (`development`, then every `dev-x.y`), one after the other:
+It runs in the pipeline repo: `seb-server-pipeline` › Actions › Nightly e2e, every night at
+01:23 UTC and by hand. For each line (`development`, then every `dev-x.y`) it pins the newest
+images of the GUI, `seb-server` and `seb-screen-proctoring-server`, checks out the GUI commit the
+image was built from, starts the GUI's image in the runner and runs the mocked suite against it.
+Only if green, it gives the three images the name `<line>-tested`. The details are in the
+pipeline repo's `README.md`.
 
-1. Pins the line's image by digest and reads the commit it was built from. A push during the run
-   can't change what's tested.
-2. Skips the line if that commit already has a ✓ or ✗. A ✗ stays until the next push to the line,
-   or until a run by hand with **Test a commit with ✗ again** ticked (e.g. after a flaky failure).
-   A run that couldn't test (setup failed, cancelled) writes an error instead, and the next run
-   tests the commit again.
-3. Checks out that commit (tests and app match), starts the image in the runner with dummy backend
-   settings and runs the mocked suite against it.
-4. Uploads the Playwright report (`e2e-report-<line>`, kept 30 days) and writes `e2e/image` ✓/✗
-   on the commit, linking to the run.
-5. Only if green: gives exactly that image (same digest) the name `<line>-tested` too.
+This repo's own nightly, which tested the GUI's image alone, is deleted: two nightlies would
+both move `<line>-tested`.
 
 ## Releasing
 
@@ -106,8 +106,8 @@ API too.
 - Unlike `GITHUB_TOKEN`'s, the App's tags start workflows: every workflow of the tagged commit
   that listens to tag pushes. The legacy ones would rebuild from source and publish under the
   tag's name, so the buttons refuse while any such workflow isn't disabled (see "Legacy").
-- Only the App may create, move or delete tags (ruleset `rulesets/tags.json`). A tag pushed by
-  hand is refused.
+- Only the App may create, move or delete tags (ruleset `tags`, kept in the pipeline repo). A tag
+  pushed by hand is refused.
 
 Afterwards, as before: a PR `dev-x.y` → `main` as the archive (merge commit).
 
@@ -184,7 +184,7 @@ For a test server outside the pipeline, e.g. to try a feature branch before it's
   Docker Hub, and the next run with the same name overwrites it. Type another one (e.g.
   `dev-<feature>`) to keep two side by side.
 
-It scans the branch like `build.yml`, builds it from source and pushes it. No git tag, no version:
+It scans the branch like the build, builds it from source and pushes it. No git tag, no version:
 the nightly e2e and the release buttons never look at it, so it's neither tested nor a real
 release. Like everything on Docker Hub it's public. The names of the release pipeline (`v…`,
 `latest`, `stable`, `development`, `dev-x.y`, `…-tested`) are refused, so a dev image can't
@@ -196,28 +196,20 @@ with that name.
 
 ## Scripts
 
-| File                       | Does                                                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `scripts/images.sh`        | The image names, in one place (sourced by the workflows and scripts)                   |
-| `scripts/nightly-e2e.sh`   | The nightly e2e, per line: pin, skip, test, report, move `-tested`                     |
-| `scripts/release.sh`       | The release buttons: pin, version, publish, git tags                                   |
-| `scripts/dev-image.sh`     | Release dev image: checks the name, refuses those of the release pipeline              |
-| `scripts/ghcr-cleanup.sh`  | Deletes old untagged ghcr versions, keeps the newest 20; tagged ones are never touched |
-| `scripts/e2e-on-server.sh` | **Placeholder**: deploy one image to the e2e server and run the full suite against it  |
+| File                   | Does                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `scripts/images.sh`    | The image names, in one place (sourced by the workflows and scripts)      |
+| `scripts/release.sh`   | The release buttons: pin, version, publish, git tags                      |
+| `scripts/dev-image.sh` | Release dev image: checks the name, refuses those of the release pipeline |
 
 ## Placeholders
 
-These wait for the servers. Each has one switch, so nothing else needs to change.
+This waits for the servers. The placeholders of the nightly e2e (the e2e server, where it runs)
+are in the pipeline repo now.
 
-| What                                                                  | Needs                                                                                  | Switch                          |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------- |
-| `scripts/e2e-on-server.sh`                                            | how a job deploys an exact image to the e2e server and resets its data; the full suite | repo variable `E2E_MODE=server` |
-| Where the nightly e2e runs                                            | GitHub-hosted if the e2e server is reachable, else our own runner inside ETH           | `runs-on` in `nightly-e2e.yml`  |
-| Servers: dev on `development`, uat on `-tested`, pull secret for ghcr | Rancher setup (sysadmins)                                                              | nothing in this repo            |
-
-Until `E2E_MODE=server`, the nightly e2e starts the image inside the GitHub runner and runs the
-mocked suite against it (commit status `e2e/image`). With the server it runs the full suite
-(commit status `e2e/full`).
+| What                                                                  | Needs                     | Switch               |
+| --------------------------------------------------------------------- | ------------------------- | -------------------- |
+| Servers: dev on `development`, uat on `-tested`, pull secret for ghcr | Rancher setup (sysadmins) | nothing in this repo |
 
 ## Legacy: what's left
 
@@ -231,7 +223,8 @@ is still disabled. Deleting the files on 2 Dec 2026 made GitHub call `legacy-tag
 deleted and forget `legacy-auto-testing-deploy.yml`; it won't disable either any more. Commits
 from 20 Nov to 2 Dec 2026 still have both. Two things keep them from running:
 
-- **Nobody can push a tag by hand** (ruleset `rulesets/tags.json`); only the release App can.
+- **Nobody can push a tag by hand** (ruleset `tags`, kept in the pipeline repo); only the release
+  App can.
 - **The buttons refuse** to tag a commit with a workflow that listens to tag pushes and isn't
   disabled. They only ever tag `dev-x.y-tested`, which moves forward, so this only matters until
   it's a commit from after 2 Dec 2026.
@@ -253,8 +246,9 @@ Still to do, by hand:
   Copy with `git checkout origin/development -- <file>` on a branch cut from `dev-x.y`.
 - **Workflow files stay flat in `workflows/`**: GitHub doesn't read subfolders. Scripts go to
   `scripts/`.
-- **New job names must not be `client`, `server`, `e2e` or `allowed-source`**: those are the
-  required PR checks (`rulesets/README.md`).
+- **New job names must not be `checks` or `allowed-source`**: those are the required PR checks
+  (the rulesets are in the pipeline repo). `client`, `server` and `e2e` are what `checks` waits
+  for.
 - **No `paths:` or `branches:` filters on required checks**: a skipped required check stays
   pending and blocks the merge.
 - **A self-hosted runner must never take pull-request workflows** (public repo, fork PRs):

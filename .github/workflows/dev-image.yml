@@ -23,7 +23,7 @@ concurrency:
 permissions:
   contents: read
 
-# Job names must not be client, server, e2e or allowed-source: those are required PR checks.
+# Job names must not be checks or allowed-source: those are required PR checks.
 # Every checkout gets the same commit: the head of the branch when the button was pressed.
 jobs:
   # Checks the name before anything else runs.
@@ -40,8 +40,8 @@ jobs:
         env:
           NAME: ${{ inputs.name }}
 
-  # The same scan as build.yml. It runs a script from another repo, so this job gets no write
-  # permissions and no credentials.
+  # The same scan as the shared build's (image.yml). It runs a script from another repo, so this
+  # job gets no write permissions and no credentials.
   scan:
     name: scan
     needs: check
