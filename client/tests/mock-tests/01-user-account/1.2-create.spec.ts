@@ -2,7 +2,7 @@ import { USER_ACCOUNT_FIELD } from "@/pages/(app)/user-account/userAccountFormCo
 
 import { USER_ACCOUNT_CREATE_REQUEST } from "../../shared/page-models/models/user-account/user-account-create.model.ts";
 import { expectToHaveUrl } from "../../utils/helpers";
-import { expectNoRequest, waitForRequest } from "../../utils/networkAssertions";
+import { recordRequests, waitForRequest } from "../../utils/networkAssertions";
 import { expect, test } from "../fixtures/table-list-fixtures";
 
 const input = {
@@ -85,19 +85,20 @@ test.describe("01 User Accounts - CREATE", () => {
         userAccountCreate,
     }) => {
         const page = userAccountCreate.page;
+        const creates = recordRequests(
+            page,
+            "POST",
+            USER_ACCOUNT_CREATE_REQUEST,
+        );
         await userAccountCreate.goto();
 
-        await expectNoRequest({
-            page,
-            method: "POST",
-            urlRegex: USER_ACCOUNT_CREATE_REQUEST,
-            action: () => userAccountCreate.submit(),
-        });
+        await userAccountCreate.submit();
 
         await userAccountCreate
             .field(USER_ACCOUNT_FIELD.username)
             .expectError();
         await expect(page).toHaveURL(/\/user-account\/create/);
+        expect(creates).toEqual([]);
     });
 
     test("C cancel returns to the user account list", async ({

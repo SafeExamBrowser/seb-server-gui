@@ -52,10 +52,12 @@ const indicators = [
     {
         name: "Battery Low",
         type: en.indicators.fields.type.types.BATTERY_STATUS,
+        thresholds: ["20% / #ffc20e", "10% / #ed1c24"],
     },
     {
         name: "Wifi Weak",
         type: en.indicators.fields.type.types.WLAN_STATUS,
+        thresholds: ["40% / #ed1c24"],
     },
 ];
 
@@ -275,12 +277,11 @@ test.describe("11 Exam Template - Create", () => {
                 supervisor2.fullName,
             );
 
-            //indicators were added without thresholds
             for (const indicator of indicators) {
                 await examTemplate.expectIndicatorRowVisible(
                     indicator.name,
                     indicator.type,
-                    [],
+                    indicator.thresholds,
                 );
             }
 
