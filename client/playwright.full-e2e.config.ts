@@ -25,5 +25,17 @@ export default defineConfig({
         ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "true",
     },
 
-    projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+    projects: [
+        {
+            name: "chromium",
+            use: { ...devices["Desktop Chrome"] },
+            dependencies: ["setup"],
+        },
+        {
+            name: "setup",
+            testMatch: /backend\.setup\.ts/,
+            // A trace would contain the password and the token responses.
+            use: { trace: "off" },
+        },
+    ],
 });

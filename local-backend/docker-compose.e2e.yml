@@ -1,0 +1,13 @@
+# Override for the e2e tests: loads their data instead of the demo data.
+# Used together with docker-compose.yml, see client/tests/README.md.
+services:
+  seb-server:
+    environment:
+      # prod keeps the settings the container needs, e2e adds those for the tests
+      - spring_profiles_active=prod,e2e
+      # docker-compose.yml sets the demo locations, which would win over the e2e profile
+      - spring_flyway_locations=classpath:config/sql/base,classpath:config/sql/e2e
+      # the e2e profile cleans the database before migrating, but cleaning is disabled by default
+      - SPRING_FLYWAY_CLEAN_DISABLED=false
+      # 6.2 A expects this address as the start URL of the imported exam
+      - sebserver_webservice_lms_address_alias=lms.mockup.com=lms.address.alias
