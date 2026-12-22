@@ -97,6 +97,7 @@ export type MonitoringFilterHeaders = {
 // POST /admin-api/v1/monitoring/:examId/quitAll
 // GET  /admin-api/v1/seb-client-event/search         CLIENT_EVENTS, paged and filtered
 // GET  /sps/proctoring/screenshot-data/*             404, so the proctoring view hides itself
+// GET  /sps/proctoring/screenshot-timestamps/*       no screenshots
 // Resolves with the state the routes serve.
 export async function installMonitoringMocks(
     page: Page,
@@ -128,7 +129,6 @@ export async function installMonitoringMocks(
         ),
     );
 
-    // the catch-all's {} isn't a list, which both reads expect
     await page.route(
         /\/api\/admin-api\/v1\/exam\/(\d+)\/sebkeyinfo(?:$|\?)/,
         getOnly((route, url) => {
@@ -350,6 +350,11 @@ export async function installMonitoringMocks(
 
     await page.route(/\/api\/sps\/proctoring\/screenshot-data\//, (route) =>
         json(route, {}, 404),
+    );
+
+    await page.route(
+        /\/api\/sps\/proctoring\/screenshot-timestamps\//,
+        getOnly((route) => json(route, [])),
     );
 
     await page.route(
